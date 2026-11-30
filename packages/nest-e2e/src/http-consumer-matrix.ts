@@ -126,13 +126,16 @@ export function httpConsumerMatrix(
         manager === 'yarn'
           ? (['corepack', ['yarn', '--version']] as const)
           : (['npm', ['--version']] as const);
-      expect(
-        execFileSync(versionCommand[0], [...versionCommand[1]], {
-          cwd: root,
-          env,
-          encoding: 'utf8',
-        }).trim()
-      ).toBe(manager === 'yarn' ? '4.17.0' : '11.19.1');
+      const managerVersion = execFileSync(
+        versionCommand[0],
+        [...versionCommand[1]],
+        { cwd: root, env, encoding: 'utf8' }
+      ).trim();
+      // Yarn follows the repository pin; npm is pinned by the consumer harness.
+      // Corepack's optional integrity suffix is not part of CLI version output.
+      expect(`${manager}@${managerVersion}`).toBe(
+        json('package.json').packageManager.split('+')[0]
+      );
       write('nx.json', {
         plugins: ['@anarchitects/nest/plugin'],
         generators: {
