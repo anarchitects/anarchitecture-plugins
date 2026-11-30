@@ -10,7 +10,102 @@ Johan as target architecture and convergence direction on 30 November 2026
 the [capability guide](nest-nx-workspace-integration.md#upstream-convergence-amendment--30-november-2026)
 contains dispositions, retirement gates R1–R6, execution focus and comparative proof.
 
-## Evidence classification and reproducibility
+## Post-663 evidence refresh — 30 November 2026
+
+This additive record follows the original review below. It updates the execution
+handoff without rewriting earlier artifact identities, consumer audits or
+acceptance. The [proof-plan refinement](nest-nx-workspace-integration.md#nx-241-follow-up-after-pr-663)
+is proposed for Johan's capability-owner/technical review. No new runtime suite,
+artifact download or independent upstream reproduction was performed during this
+documentation follow-up. Existing source/artifact findings retain their scope.
+
+### Merged workspace evidence
+
+[PR #663](https://github.com/anarchitects/anarchitecture-plugins/pull/663) merged
+as `deacf5d896dac5e0feb9d6b50c8c6abb246e0ce8`. Its final tested branch head was
+`e12d8e70e5f53e7d54a686d6e7d33f5af0a730c1`:
+
+| Workspace fact                      | Exact value / limit                                                                                                                                                |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Root Nx / companion Nx integrations | 24.1.0                                                                                                                                                             |
+| Root ESLint / typescript-eslint     | 10.9.1 / 8.74.0                                                                                                                                                    |
+| Root Nest CLI / schematics          | 12.0.15 / 12.0.17, exact stable declarations                                                                                                                       |
+| Root TypeScript / Yarn              | 6.0.3 / 4.19.0                                                                                                                                                     |
+| Nest package-owned controls         | CLI 12.0.0 development pin; schematics 12.0.13 dependency; unchanged                                                                                               |
+| Independent consumer lanes          | Existing exact Nx 23.2.0 / 24.0.1 and Nest pins remain; the HTTP harness verifies the executed manager against its consumer manifest, inheriting the root Yarn pin |
+
+GitHub reports all three workflows successful at that branch head:
+[Main CI](https://github.com/anarchitects/anarchitecture-plugins/actions/runs/46447000305),
+[Nx compatibility](https://github.com/anarchitects/anarchitecture-plugins/actions/runs/46447001606)
+and [TypeORM PostgreSQL compatibility](https://github.com/anarchitects/anarchitecture-plugins/actions/runs/46447001020).
+These are checked workflow conclusions for the identified commit, not a new
+assertion that every consumer executes Nx 24.1 or that official Nx and Anarchitects
+have equivalent native behavior. #660's expanded comparative proof remains open.
+
+Earlier local #663 checks passed immutable installation, Nest build/typecheck/lint
+and 678/679 tests; the affected packed suite subsequently passed 23/23 with a
+writable SWC cache after a sandbox cache-permission failure. The CI fix separately
+passed representative Node 22/24/26 installed-consumer scenarios and E2E
+lint/typecheck before push. Those local observations retain their own commands
+and limits; the workflow links above supply the subsequent complete CI outcome.
+Root Prettier/SWC peer warnings and other dependency findings were not cleared.
+Neither #663 nor this document publishes a new Nest plugin version.
+
+### Released Nx changes to assess
+
+The [stable 24.1.0 release](https://github.com/nrwl/nx/releases/tag/24.1.0)
+records Nest 12 support (#36937), ESLint 10 defaults/migration (#37774), and
+ESLint/Vitest workspace-root execution and conversion (#37754/#37770). It also
+records dependent-output hashing fixes (#38009/#38044), hashing package-script
+bodies with explicit inputs (#37704), and continuous-task failure/readiness fixes
+(including #37756/#37591). These release/source signals identify bounded proof
+targets in C04/C06–C08/C10/C11/C16. They are not evidence that native Nest tasks
+automatically obtain every bundler-specific fix or that all configurations migrate.
+
+The tagged Nest application still calls Nx Node and
+[selects Webpack](https://github.com/nrwl/nx/blob/24.1.0/packages/nest/src/generators/application/lib/normalize-options.ts).
+The original inspected artifact has no native Nest inference export. The released
+Nest-major migration is a separate prerequisite candidate for applicable older
+hosts, not #558's native compilation/start/packaging conversion. #558's existing
+Nest-12-only migration boundary and independent library ownership remain binding.
+
+### Updated upstream handoff, not released parity
+
+[Nx PR #35551](https://github.com/nrwl/nx/pull/35551) was re-read at head
+[`0113cc2b6e79e84aa6153e651ade9038863606ff`](https://github.com/vrxj81/nx/commit/0113cc2b6e79e84aa6153e651ade9038863606ff),
+open and unmerged. Its current description reports:
+
+- Native discovery/build/continuous-start inference with inherited-config cache
+  tracking, including package configs; untrackable outside-workspace configs
+  disable build caching.
+- Johnny Huirilef's Vitest conversion cherry-picked with authorship preserved;
+  24 original scenarios/35 assertions retained, plus five cache regressions.
+- Package build/test/lint/oxlint, prepush and typechecks passed; 171 unit tests
+  passed with one existing skipped test; real native/cache probes and 14 selected
+  E2E scenarios plus the library import-path scenario passed in its Linux sandbox.
+
+These are **contributor-reported results**, not independently reproduced or
+upstream-approved results from this follow-up. The earlier head, fork ancestry,
+review/check observations and unexecuted plan below remain a dated record.
+#661's next action is to inspect the new exact-head diff, original assertion
+preservation, cache proofs, remaining library-generator rationale and current
+maintainer feedback/checks, rather than assuming those earlier tasks are still
+unstarted. Preserve attribution and admitted scope. Public branch mutation,
+merge and release are outside this documentation assignment. After publication,
+#660 must assess the released artifact against R1–R6 before replacement.
+
+### Issue and authority reconciliation
+
+The follow-up is recorded in existing #646/#660/#661/#652/#558. It adds no
+delivery issue, project field, parent/blocker relationship, scheduling commitment
+or completion claim. Original inventories and Project #23 receipts below remain
+dated evidence, not a fresh project reconciliation. Manual RVB reassessment under
+Meta #72 remains usable independently of Blueprint #105 automation. This update
+does not activate automation or amend ecosystem policy. Native First, adapter
+selection/defaults, required tooling, public API/library ownership and independent
+consumer acceptance retain the already-reviewed constraints.
+
+## Original reconciliation: evidence classification and reproducibility
 
 This review downloaded the two exact npm tarballs without installation or
 lifecycle execution, verified their SHA-512 against registry metadata, inspected

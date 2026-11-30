@@ -244,13 +244,17 @@ ESLint config or root/toolchain migration. Shared imports require resolved-polic
 and cache evidence. Preserve enabled type-aware/boundary rules without imposing
 them on consumers who did not choose them.
 
-The first candidate matrix is one Nx 24 / matching Nx ESLint / ESLint 9 /
+The original candidate matrix is one Nx 24 / matching Nx ESLint / ESLint 9 /
 supported Node 24 / node-modules package-manager lane, for both ESM and CJS.
 The inspected Nx 24.0.6 is a candidate only. Fix exact versions and package manager
 before code work. Existing plugin peers remain `>=23.2.0 <25`; narrower new-feature
 admission must be documented and diagnosed without silently withdrawing native
 support on existing lanes. Additional ESLint/OS/package-manager lanes need evidence,
 not a Cartesian-product test obligation.
+
+The [post-#663 follow-up](#nx-241-follow-up-after-pr-663) proposes a primary
+Nx 24.1.0 / ESLint 10 lane for the same bounded scope. Owner admission remains
+pending; the earlier candidate and its dated source observations are retained.
 
 Before implementation, record: (1) acceptance of the bounded non-additive refinement,
 (2) exact option/default and destination-policy detection semantics, (3) exact
@@ -503,6 +507,9 @@ do not create a duplicate full CI matrix or weaken an inconvenient assertion.
    first: if no common supported intersection exists, report separate lanes and
    the conflict rather than forcing peers/overrides. Latest framework/tooling
    candidates require a separate rebaseline; TypeScript 7 is not admitted here.
+   The post-#663 follow-up proposes Yarn 4.19.0 instead for the new execution
+   lane; select and record the exact lane before running it. Root CLI/schematics
+   updates do not silently replace the comparison's independent Nest pins.
 2. **Use matched fixtures.** Same empty/mixed workspace, product/host nested roots,
    ESM/CJS, independent app and native owner/member shapes. Compare native CLI
    control, released Anarchitects and released Nx paths. Document unsupported
@@ -526,6 +533,39 @@ do not create a duplicate full CI matrix or weaken an inconvenient assertion.
    cache provenance, failures, untested limits, reviewer and consumer acceptance.
    Add Nx peer-floor and additional OS/manager lanes only for affected claims.
    Compare implementation/fixture maintenance before accepting each disposition.
+
+### Nx 24.1 follow-up after PR #663
+
+Recorded 30 November 2026. This is a proposed proof-plan refinement and evidence
+refresh within the accepted convergence direction. It preserves every C01–C16,
+S01–S14 and W1–W8 contract, disposition and R1–R6 gate. The
+[dated follow-up evidence](nest-upstream-convergence-review.md#post-663-evidence-refresh--30-november-2026)
+separates merged workspace validation, released Nx functionality and open upstream
+contribution reports. No additional runtime proof was executed for this document.
+
+| Delivery home | Documentation and next bounded assessment                                                                                                                                                                                                                                                                                                                                                   | Capability / scenario coverage                     |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| #660          | Append #663's exact workspace baseline and successful CI, while preserving older independently pinned consumers. Execute the matched native CLI / released Nx / released Anarchitects comparison only after lane admission.                                                                                                                                                                 | C01–C16; selected S01–S14, W1/W8                   |
+| #652          | Propose Nx and `@nx/eslint` 24.1.0, ESLint 10.9.1, typescript-eslint 8.74.0, TypeScript 6.0.3, Node 24.22.3 and Yarn 4.19.0/node-modules, ESM/CJS, as the primary candidate. Freeze compatible plugin/parser/transitive versions and OS at entry. Preserve all four design gates and required consumer tooling. ESLint 9 remains separately assessed when an admitted consumer requires it. | C02/C04/C07/C08/C16; S02/S03/S07–S11/S14, W1–W3/W8 |
+| #646 / #660   | Exercise workspace-root versus project-root ESLint/Vitest execution: actual config lookup, shared imports, parser/type resolution, selected rules, report paths, custom target names and imported-config invalidation. Inspect effective tasks; a new root-cwd capability does not imply every existing task has migrated.                                                                  | C04/C06/C07/C08/C16; S02/S07–S10/S14, W3/W5/W8     |
+| #646 / #660   | Verify dependency-output hashing where supported and preservation of native inputs/outputs. Mutate a built dependency, delete and restore outputs, change package scripts with explicit inputs, and check continuous start readiness/failure propagation and cleanup. Reuse Nx mechanisms only after these positive/negative proofs; no competing cache engine.                             | C07/C08/C10/C11/C16; S06/S08–S10/S14, W4/W5/W8     |
+| #661          | Refresh the handoff for upstream head `0113cc2b6e79e84aa6153e651ade9038863606ff`. Review its reported validation, inherited-config cache fixes and preserved attribution; distinguish these from independent reproduction, upstream approval, merge and publication. Keep the admitted discovery/native build/start scope.                                                                  | C01/C07/C08/C15; S04/S08/S09/S12/S13, W1/W5/W7/W8  |
+| #558          | Assess the released Nest 11→12 migration as an optional, separately validated framework-upgrade prerequisite where applicable. It does not perform native lifecycle conversion or change #558's stable-Nest-12 entry requirement. Preserve #559–#568's safety sequence, source/adapter/library ownership, custom-build manual review and rollback.                                          | C13 with C07/C11/C16; S04/S11/S13/S14, W6/W8       |
+
+For #652, retain the pending non-additive fresh-Oxlint omission refinement,
+selection/default/durable-owner identification decision, compatibility/SemVer
+decision and exact admission decision. The repository's ESLint 10 upgrade proves
+neither native scaffold integration nor arbitrary consumer-policy compatibility.
+Its explicit TypeORM E2E config selection is repository evidence, not a generic
+instruction to rewrite consumer lint commands or configurations.
+
+The priorities remain unchanged: #660 and #661 proceed in parallel; #652,
+independent consumer-critical work and Blueprint development acquire no upstream
+merge dependency. #635/#636 stay demand-driven. No issue completion, capability
+retirement, support-range narrowing, framework default change, package release or
+RVB automation activation follows from this update. Johan reviews the proposed
+proof-lane refinements; affected consumer owners retain adoption authority and
+actual ecosystem-policy changes go to PWG under Meta ADR-0016.
 
 ### Rolling re-evaluation and outstanding decisions
 

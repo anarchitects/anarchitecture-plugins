@@ -176,10 +176,13 @@ policy are repaired or upgraded automatically. No local ESLint config is created
 in this first slice. A config elsewhere in the workspace is not sufficient evidence
 that it applies here.
 
-Initial candidate proof is bounded to one Nx 24 lane with matching `@nx/eslint`,
-ESLint 9, a supported Node 24 lane and one node-modules package-manager layout,
-covering ESM and CJS. Record exact versions before implementation; the observed
-24.0.6 is a candidate, not verified support. Other lanes need separate evidence.
+The original candidate proof used Nx 24 / matching `@nx/eslint` / ESLint 9,
+with observed 24.0.6 remaining unverified. The
+[post-#663 follow-up](../guides/nest-nx-workspace-integration.md#nx-241-follow-up-after-pr-663)
+proposes Nx 24.1.0 / ESLint 10 as the primary new proof lane, on supported Node 24
+with node-modules, covering ESM and CJS. This candidate change is not accepted
+new-feature support or implementation authority. Record owner admission of exact
+versions before implementation; other lanes need separate evidence.
 Preserve the plugin's existing support contract and native path; a narrower new
 ESLint capability must not silently narrow existing Nx peers or generation support.
 
