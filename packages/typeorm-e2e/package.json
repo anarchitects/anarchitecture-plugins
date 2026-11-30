@@ -20,6 +20,13 @@
       "nx-typeorm"
     ],
     "targets": {
+      "lint": {
+        "options": {
+          "args": [
+            "--config=eslint.config.mjs"
+          ]
+        }
+      },
       "e2e": {
         "dependsOn": [
           "^build"
