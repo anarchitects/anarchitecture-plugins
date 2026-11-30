@@ -2,6 +2,7 @@
 
 - Status: Proposed; implementation and compatibility acceptance are pending.
 - Date: 2026-11-20
+- Convergence amendment: 2026-11-30; Proposed, for Johan's capability-owner and technical review.
 - Scope: The portable `@anarchitects/nest` plugin and its supported consumers.
 - Capability owner and technical maintainer: Johan. Ecosystem policy changes remain with the applicable Meta authority.
 - Delivery: [Epic #646](https://github.com/anarchitects/anarchitecture-plugins/issues/646)
@@ -35,6 +36,66 @@ integration responsibility. It does not revive the
 the shipped package README with unimplemented promises.
 
 ## Proposed decision
+
+### 0. Preserve requirements while converging on released upstream capabilities
+
+The plugin remains a production-oriented native Nest integration and an
+upstream-compatible incubator. Maintaining a competing implementation is not a
+goal. Prefer released official Nx capabilities where independent installed-artifact
+evidence demonstrates that they satisfy the same accepted requirements. Native
+First means Nest retains scaffolding, configuration, compilation and startup;
+Nx retains project graph, orchestration and cache ownership. An official package
+name, peer range, open PR or merged source change does not establish that parity.
+
+The [convergence matrix and execution roadmap](../guides/nest-nx-workspace-integration.md#upstream-convergence-amendment--30-november-2026)
+extend, without removing, C01–C16, S01–S14 and W1–W8. Each capability has a
+proposed disposition, evidence gap, verification, maintenance cost and long-term
+owner. RETAIN preserves required integration while a gap exists; REUSE delegates
+to an existing released owner; CONTRIBUTE UPSTREAM prepares a portable bounded
+change; RETIRE removes redundant implementation only after the gates below;
+DEFER retains a requirement or optional opportunity with explicit demand and
+revisit criteria. These dispositions are proposals, not implementation approval.
+No required capability is currently proposed for unconditional retirement.
+
+Before replacing or retiring a plugin-owned implementation:
+
+1. Identify the exact released upstream package, immutable source and integrity,
+   admitted versions and capabilities. Review its actual executable surface.
+2. Independently pass the applicable original acceptance scenarios in clean
+   packed consumers, including failures, restored outputs, inheritance and
+   invalidation. Preserve native ownership, adapters/default policy, required
+   tooling, canonical contracts and independent library/publication ownership.
+3. Review effective targets, scopes, graph, tool selection and TypeORM/other
+   plugin composition; prove supported migration, coexistence and rollback
+   without replacing consumer policy or silently narrowing public compatibility.
+4. Record residual gaps, maintenance benefit and the proposed next owner.
+   Johan accepts technical/capability readiness; affected consumer owners accept
+   their adoption. Escalate an actual ecosystem-policy change to PWG under Meta
+   ADR-0016 before implementation. Requirements cannot be deleted to manufacture
+   parity; an accepted owner decision is needed for any scope reduction.
+5. Separately authorize implementation, versioned deprecation/removal and release
+   under Meta ADRs 0013/0017/0028. Update public guidance and verify the published
+   replacement artifact before consumer cutover. Keep a tested recovery path.
+
+Partial parity permits capability-level reuse and a thin complementary plugin.
+It does not justify removing the whole package. Required-tooling and upstream-only
+remediation policies remain binding: no consumer fork, override, patch or tool
+substitution is introduced to bypass a missing upstream capability.
+
+[#660](https://github.com/anarchitects/anarchitecture-plugins/issues/660) owns
+released capability comparison. [#661](https://github.com/anarchitects/anarchitecture-plugins/issues/661)
+independently owns bounded readiness for Nx PR #35551's discovery and native
+build/start inference. They proceed in parallel. Neither is a blanket blocker
+for #652, #558, consumer-critical fixes or Blueprint development. The
+[dated evidence review](../guides/nest-upstream-convergence-review.md) distinguishes
+release evidence, source findings, upstream proposals and pending comparative proof.
+
+Rolling Validated Baseline policy and automation acceptance remain separate.
+Meta #72 records PWG acceptance despite stale Proposed wording in the merged
+ADR-0014 amendment; Blueprint #105 still needs its own implementation entry.
+Manual release-triggered, evidence-based review remains sufficient until approved
+automation exists. This amendment activates no automation and grants no new
+release, consumer-tooling or public upstream branch authority.
 
 ### 1. Maintain explicit ownership
 
