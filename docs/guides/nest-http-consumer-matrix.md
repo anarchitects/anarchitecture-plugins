@@ -36,6 +36,12 @@ retain their separate contracts.
 | node26 | 26.0.0  | 24.0.1          | Yarn 4.17.0, node-modules | off     |
 | npm    | 24.21.0 | 24.0.1          | npm 11.19.1               | on      |
 
+The Yarn versions above describe the recorded validation baseline. Current
+consumer runs inherit the repository's exact `packageManager` pin (Yarn 4.19.0
+in PR #663) and verify that the executed CLI matches the consumer manifest.
+Changing that pin requires fresh execution evidence; it does not rewrite the
+historical audits or change the frozen registry dependency records.
+
 Every lane exercises Node, Express and Fastify applications in ESM and CommonJS:
 24 scenarios, using TypeScript 6.0.3 and CLI 12.0.13. Observe-on cases assert
 0.3.26. The Yarn lanes rotate the new member's selection by zero, one and two
