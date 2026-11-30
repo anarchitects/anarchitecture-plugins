@@ -1,8 +1,9 @@
 # ADR: Nest projects participate fully in the Nx workspace lifecycle
 
-- Status: Proposed; implementation and compatibility acceptance are pending.
+- Status: Accepted target architecture and convergence direction; implementation and compatibility evidence remain pending.
 - Date: 2026-11-20
-- Convergence amendment: 2026-11-30; Proposed, for Johan's capability-owner and technical review.
+- Acceptance: 2026-11-30 by Johan in capability-owner and technical-maintainer roles; [approval record](https://github.com/anarchitects/anarchitecture-plugins/pull/662#issuecomment-7281028014).
+- Convergence amendment: 2026-11-30; accepted as architecture and planning direction.
 - Scope: The portable `@anarchitects/nest` plugin and its supported consumers.
 - Capability owner and technical maintainer: Johan. Ecosystem policy changes remain with the applicable Meta authority.
 - Delivery: [Epic #646](https://github.com/anarchitects/anarchitecture-plugins/issues/646)
@@ -35,7 +36,7 @@ integration responsibility. It does not revive the
 [HTTP default contract](adr-nest-http-platform-scaffolding.md), or replace
 the shipped package README with unimplemented promises.
 
-## Proposed decision
+## Decision
 
 ### 0. Preserve requirements while converging on released upstream capabilities
 
@@ -54,7 +55,7 @@ owner. RETAIN preserves required integration while a gap exists; REUSE delegates
 to an existing released owner; CONTRIBUTE UPSTREAM prepares a portable bounded
 change; RETIRE removes redundant implementation only after the gates below;
 DEFER retains a requirement or optional opportunity with explicit demand and
-revisit criteria. These dispositions are proposals, not implementation approval.
+revisit criteria. These dispositions are accepted planning direction, not implementation approval.
 No required capability is currently proposed for unconditional retirement.
 
 Before replacing or retiring a plugin-owned implementation:
@@ -327,6 +328,11 @@ compatibility decision. Listing guidance is not evidence that the current runtim
 is broken and does not authorize an untested dependency rewrite.
 
 ## Acceptance and rollout
+
+Johan accepted the target architecture and convergence roadmap on 30 November 2026. This does not accept the expressly reserved #652 lint-specific refinement,
+exact comparison lanes or future capability replacement without its evidence
+gates. Implementation, automation, publication and consumer adoption remain
+separate; approval of this document does not waive those conditions.
 
 The linked matrix defines capability IDs, positive/negative expectations,
 evidence records, compatibility dimensions and phased work. Acceptance of this

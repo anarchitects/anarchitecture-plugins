@@ -1,15 +1,16 @@
 # Nest Nx workspace integration: capabilities and acceptance
 
-Date: 2026-11-20. Status: proposed delivery contract; expanded acceptance is pending.
+Date: 2026-11-20. Architecture and convergence direction accepted by Johan on
+2026-11-30; expanded implementation/compatibility evidence remains pending.
 
 Convergence amendment: 2026-11-30. The original capability, scenario and workstream
 contracts remain intact. See the [current evidence review](nest-upstream-convergence-review.md)
-and [proposed convergence overlay](#upstream-convergence-amendment--30-november-2026).
+and [accepted convergence direction](#upstream-convergence-amendment--30-november-2026).
 
-- [Proposed architecture decision](../adr/adr-nest-nx-workspace-integration.md)
+- [Accepted architecture decision](../adr/adr-nest-nx-workspace-integration.md)
 - Delivery epic: [Epic #646](https://github.com/anarchitects/anarchitecture-plugins/issues/646)
 - Capability owner / technical maintainer: Johan; no implementation assignees or dates are allocated here.
-- Document executor: Codex at the maintainer's request. Critical design review is recorded below; owner acceptance and implementation evidence remain pending.
+- Document executor: Codex at the maintainer's request. Critical design review is recorded below; Johan's capability-owner and technical approval is recorded below; implementation evidence remains pending.
 
 ## Review baseline and evidence limits
 
@@ -172,7 +173,9 @@ No schedule or implementation assignee is implied.
 Tracking: [#652](https://github.com/anarchitects/anarchitecture-plugins/issues/652),
 under [#646](https://github.com/anarchitects/anarchitecture-plugins/issues/646).
 The maintainer requested design review and documentation only. Implementation and
-all acceptance remain pending; the ADR remains Proposed.
+runtime acceptance remained pending at that review. Johan subsequently accepted
+the architecture/convergence direction on 30 November; the implementation and
+expressly reserved slice-specific decisions remain pending.
 
 ### Dated source evidence
 
@@ -351,8 +354,11 @@ advertised Nx version.
 
 ## Upstream convergence amendment — 30 November 2026
 
-**Proposed; capability-owner/technical acceptance and comparative runtime proof
-remain pending.** This amends the proposal delivered by merged [#647](https://github.com/anarchitects/anarchitecture-plugins/pull/647).
+**Accepted architecture/planning direction on 30 November 2026; comparative
+runtime proof remains pending.** [Johan's capability-owner and technical approval](https://github.com/anarchitects/anarchitecture-plugins/pull/662#issuecomment-7281028014)
+covers the reviewed roadmap and target contract. Proposed disposition/owner and
+proof-lane labels below identify future implementation choices subject to their
+recorded gates; they do not authorize execution or transfer ownership. This amends the proposal delivered by merged [#647](https://github.com/anarchitects/anarchitecture-plugins/pull/647).
 It preserves every C01–C16 capability, S01–S14 scenario and W1–W8 workstream above.
 The plugin is both a viable production-oriented integration and a portable
 incubator for upstream Nx integration. Its continued existence is justified by
@@ -540,7 +546,7 @@ retains local implementation/automation entry and its existing Meta relationship
 This plan supplies an assessment input, not permission to activate RVB or block
 Blueprint development. Manual evidence works before automation is available.
 
-Outstanding decisions: Johan's acceptance of this Proposed ADR/matrix; #652's
+Outstanding decisions after Johan's architecture/roadmap acceptance: #652's
 four explicit design gates; exact #660 lanes and packaging/builder admission;
 maintainer agreement on #661's bounded correctness fixes and synchronization;
 distribution/peer strategy and measured graph budget; consumer-specific parity,

@@ -4,7 +4,9 @@ Reviewed **30 November 2026** for [#646](https://github.com/anarchitects/anarchi
 [#660](https://github.com/anarchitects/anarchitecture-plugins/issues/660) and
 [#661](https://github.com/anarchitects/anarchitecture-plugins/issues/661).
 Executor: Codex at Johan's request. Capability owner and technical reviewer: Johan.
-The [existing ADR](../adr/adr-nest-nx-workspace-integration.md) remains Proposed;
+The [existing ADR](../adr/adr-nest-nx-workspace-integration.md) was accepted by
+Johan as target architecture and convergence direction on 30 November 2026
+([approval record](https://github.com/anarchitects/anarchitecture-plugins/pull/662#issuecomment-7281028014));
 the [capability guide](nest-nx-workspace-integration.md#upstream-convergence-amendment--30-november-2026)
 contains dispositions, retirement gates R1–R6, execution focus and comparative proof.
 
@@ -316,6 +318,11 @@ runtime, migration, release or adoption gates. The existing proposal's outstandi
 decisions and the matrix's R1–R6 remain explicit implementation-entry conditions.
 
 ### Complete ADR inventory
+
+The inventory records status at the original preflight baseline. The workspace
+integration ADR was subsequently accepted by Johan as recorded above; this
+acceptance-only amendment changes no reviewed architecture scope or other ADR.
+Meta main and the Plugins base still match the complete preflight revisions.
 
 <!-- Reviewed inventory follows; statuses are evaluated with the exceptions above. -->
 
