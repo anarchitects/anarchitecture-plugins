@@ -1,15 +1,20 @@
 # Nest Nx workspace integration: capabilities and acceptance
 
-Date: 2026-11-20. Status: proposed delivery contract; expanded acceptance is pending.
+Date: 2026-11-20. Architecture and convergence direction accepted by Johan on
+2026-11-30; expanded implementation/compatibility evidence remains pending.
 
-- [Proposed architecture decision](../adr/adr-nest-nx-workspace-integration.md)
+Convergence amendment: 2026-11-30. The original capability, scenario and workstream
+contracts remain intact. See the [current evidence review](nest-upstream-convergence-review.md)
+and [accepted convergence direction](#upstream-convergence-amendment--30-november-2026).
+
+- [Accepted architecture decision](../adr/adr-nest-nx-workspace-integration.md)
 - Delivery epic: [Epic #646](https://github.com/anarchitects/anarchitecture-plugins/issues/646)
 - Capability owner / technical maintainer: Johan; no implementation assignees or dates are allocated here.
-- Document executor: Codex at the maintainer's request. Critical design review is recorded below; owner acceptance and implementation evidence remain pending.
+- Document executor: Codex at the maintainer's request. Critical design review is recorded below; Johan's capability-owner and technical approval is recorded below; implementation evidence remains pending.
 
 ## Review baseline and evidence limits
 
-The baseline is published `@anarchitects/nest@0.1.1`, inspected in an installed
+The original 20 November baseline is published `@anarchitects/nest@0.1.1`, inspected in an installed
 consumer and against Plugins main at
 `31a5e31bdf00c4a408db5b59bf3fc9391a0ef165`. Meta main was checked at
 `dd0bda9ca3692a45366fb3156ca7b57d5fdf5f0b`. This documentation change does not
@@ -168,7 +173,9 @@ No schedule or implementation assignee is implied.
 Tracking: [#652](https://github.com/anarchitects/anarchitecture-plugins/issues/652),
 under [#646](https://github.com/anarchitects/anarchitecture-plugins/issues/646).
 The maintainer requested design review and documentation only. Implementation and
-all acceptance remain pending; the ADR remains Proposed.
+runtime acceptance remained pending at that review. Johan subsequently accepted
+the architecture/convergence direction on 30 November; the implementation and
+expressly reserved slice-specific decisions remain pending.
 
 ### Dated source evidence
 
@@ -344,3 +351,208 @@ separate authorizations. No future package version is reserved by this plan.
 Consulted on 2026-11-20. Recheck exact installed-version APIs during each
 implementation slice; a current web page is not proof that an API exists at every
 advertised Nx version.
+
+## Upstream convergence amendment — 30 November 2026
+
+**Accepted architecture/planning direction on 30 November 2026; comparative
+runtime proof remains pending.** [Johan's capability-owner and technical approval](https://github.com/anarchitects/anarchitecture-plugins/pull/662#issuecomment-7281028014)
+covers the reviewed roadmap and target contract. Proposed disposition/owner and
+proof-lane labels below identify future implementation choices subject to their
+recorded gates; they do not authorize execution or transfer ownership. This amends the proposal delivered by merged [#647](https://github.com/anarchitects/anarchitecture-plugins/pull/647).
+It preserves every C01–C16 capability, S01–S14 scenario and W1–W8 workstream above.
+The plugin is both a viable production-oriented integration and a portable
+incubator for upstream Nx integration. Its continued existence is justified by
+verified gaps, rather than a preference for permanent duplication.
+
+The [dated review](nest-upstream-convergence-review.md) records the complete
+architecture preflight, exact released artifacts, source revisions, upstream
+ancestry, security reconciliation and actual Project #23 changes. Its source
+observations are **not** new packed-consumer passes. The earlier E01–E08 evidence
+retains its original date; published 0.1.2 and Nx 24.1.0 are the new comparison
+baseline, not a retroactive rewrite of the original audit.
+
+### Capability ownership and convergence matrix
+
+Read the following two tables together by C ID. Each row retains the original
+requirement and authoritative S/W mapping above. Additional authorities:
+
+- **N:** accepted local first-party Nest/HTTP ADRs and Meta 0008 HTTP, 0009,
+  0010, 0011 and 0022: native ownership, explicit adapters, security and latest
+  stable framework lifecycle. Omission follows the supported Nest default;
+  the plugin does not switch to Node ahead of Nest.
+- **X:** Meta 0015 and #646: Nx graph/orchestration/cache; consumer-owned tools,
+  scopes and task policy. Meta 0026 applies product/host layout to Anarchitects
+  consumers without imposing it on unrelated public users.
+- **L:** accepted #585 evidence, Meta 0012 and 0021: independent publishable
+  libraries, canonical Contracts ownership and public upstream reuse.
+- **G:** Meta 0013/0016/0017/0018/0024/0028: compatibility, architecture and
+  release authority, required-tooling/upstream remediation, public documentation.
+  Accepted consumer requirements, including Blueprint ADR-0012, remain binding.
+
+“Nx released” below means the inspected **24.1.0** artifact, including its use
+of companion Nx integrations. It is not a claim of fresh execution. “U1” is open
+Nx #35551 (native discovery/build/start); “U2” is open #36881 (bundler selection);
+“U3” is #35503 (native integration direction). Follow-ups are proposals, not
+upstream commitments. No Nx native Nest inference entry point was found in the
+24.1.0 archive. `@anarchitects/nest` observations refer to **0.1.2**.
+
+| Capability / authority                          | Current Anarchitects implementation                                                                  | Released Nx equivalent                                                     | Upstream opportunity                                                 | Remaining gap                                                                                            |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| C01 — topology; N/X                             | Read-only owner/member discovery with metadata and scope checks                                      | Nx project discovery exists; no released native Nest owner/member plugin   | U1/U3; member topology separately                                    | Released native discovery parity; custom paths and measured graph cost                                   |
+| C02 — policy resolution; N/X/G                  | Native scaffolding, explicit HTTP defaults and bounded metadata overlays; no general tooling planner | Generator linter/formatter/test choices via Nx Node integration            | Separate native-generation/policy integration after U1               | Consumer-policy precedence, ambiguity and safe native integration                                        |
+| C03 — formatting/editor/ignore; X               | Native local formatting; shared-policy integration gap                                               | Nx formatter selection and workspace format tooling                        | Separate policy adapter; no new formatter engine                     | Real shared resolution and avoiding unintended local shadowing                                           |
+| C04 — lint; X/G, #652                           | Native Oxlint/member scope; independent shared ESLint gap                                            | Existing Nx ESLint inference/execution and generator integration           | #652 reuse; generic native policy seam separately                    | Fresh Oxlint omission needs accepted local refinement; effective rules/cache/member safeguards           |
+| C05 — TS/linking/sync; N/X/L                    | Model-aware library aliases/references; local Nest config                                            | Nx JS linking, graph and sync mechanisms                                   | Native composition follow-up                                         | Native app → transitive libraries across admitted models without root policy rewrite                     |
+| C06 — tests/coverage/typecheck; N/X             | Native ESM Vitest/CJS Jest; member SWC setup; uneven independent composition                         | Nx 24.1 Vitest/Vite 8 metadata guard and Jest 30.5/Node 24.9 gate          | Separate native test integration; fork #2 only fixes plugin tests    | Nontrivial DI, all scopes/reports and native/custom runner parity                                        |
+| C07 — task ownership; N/X                       | Configurable registration-wide build/start names; collisions remain a risk                           | Nx precedence/orchestration exists; generated Webpack/Node tasks differ    | U1 native build/start; collision follow-up if outside admitted scope | Effective script/explicit/inferred target behavior and safe naming migration                             |
+| C08 — cache/affected/parallel; X                | Config-chain inputs, outputs, owner-wide inputs and dependency builds                                | Nx cache/affected/scheduling; no released native Nest metadata adapter     | U1 related correctness; broader member/cache follow-up               | Prove inference-cache and task-cache invalidation independently; restoration and isolation               |
+| C09 — dependencies/linking; N/X/L               | Workspace registration, dependency ownership, deferred install and installed-host checks             | Nx generators/package-manager integration                                  | Separate native setup/adoption follow-up                             | Native owner resolution, strict peers and consumer-policy preservation                                   |
+| C10 — libraries/boundaries; N/X/L               | Native members, independent source libraries, preserved external publishable builds                  | Nx JS/library builds, exports and selected boundary integrations           | Separate native composition/compatibility follow-up                  | Transitive source and published artifacts; no forced conversion to Nest members                          |
+| C11 — production artifacts; N/X/L               | Native outputs and existing consumer recipes; arbitrary packaging unaudited                          | Nx JS prune/copy/deployment mechanisms exist                               | U2 concerns Nx bundlers; packaging integration separately            | Exact native assets, dependency manifests, module format and clean production runtime                    |
+| C12 — safe generation/adoption; N/G             | Official schematics, staged transforms, init/dry-run and deferred installs                           | Nx Tree/callback/setup mechanisms; app generation owns different templates | Separate native generator/adoption PRs under U3                      | Native source preservation, members, explicit adapters, custom rejection and rollback                    |
+| C13 — upgrades/migration; N/G, #558             | No public migrate-to-native generator or package migration collection                                | Released Nest 11→12 migration, not legacy Nx→native lifecycle conversion   | Separate migration PR after supported target exists                  | Effective build/deploy parity, versioned upgrades and safe single-project rollback                       |
+| C14 — UX/docs; G                                | Packaged README, schemas, aliases, exact limitations                                                 | Nx help/list/add and public docs                                           | Focused inference docs after U1; later native lifecycle docs         | Consistent public contract and verified quick start for each replacement                                 |
+| C15 — portability/distribution/performance; X/G | MIT core/E2E; public Nx API boundary and explicit peer strategy                                      | Nx-owned package distribution/internal APIs in core                        | U1 portable core; distribution agreement separately                  | Exact Nx 24.1 proof, OS/manager coverage, graph budget and external-plugin API discipline                |
+| C16 — cross-plugin composition; N/X/L/G         | Generic Nest integration; TypeORM and other owners remain separate                                   | Nx graph/task composition plus tool plugins                                | Separate composition fixtures/issues                                 | Effective inferred persistence tasks and mixed Angular/JS/tool ownership; no runtime policy substitution |
+
+Maintenance cost is a qualitative estimate of the **residual adapter**, not a
+staffing commitment: low = documentation/configuration glue; medium = bounded
+versioned integration and fixtures; high = transformation, migration or broad
+composition maintenance. The proposed long-term owner does not transfer authority
+before acceptance. Every replacement criterion also requires gates R1–R6 below.
+
+| ID  | Proposed disposition | Verification required                                                         | Consumer impact                                                 | Maintenance cost | Proposed long-term owner                                       | Evidence-driven replacement criterion                                                            |
+| --- | -------------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------- | ---------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| C01 | CONTRIBUTE UPSTREAM  | S01–S04/S12; root/nested/member/excluded paths and cold/warm graph            | Preserve names/roots/member identities                          | Medium           | Nx native integration; Nest config owner                       | Released discovery passes every admitted topology; retain member adapter until its parity passes |
+| C02 | RETAIN               | S01–S04/S11; explicit/default/destination/fallback and ambiguity              | Preserve chosen tooling and custom configs                      | High             | Consumer policy; Nx native integration                         | Released planner preserves accepted precedence and diagnostics with no policy substitution       |
+| C03 | REUSE                | S02/S03/S10/S11; check vs write, ancestor/imported config                     | Avoid config shadowing or extra tool installs                   | Low–medium       | Selected formatter and Nx                                      | Native generation composes selected policy; remove only redundant formatting glue                |
+| C04 | REUSE                | #652 gates plus S02/S03/S07/S10/S11; actual ESLint failure/cache probes       | Existing lint/native routes preserved; new default needs review | Medium           | Nx ESLint + consumer policy                                    | Released native path passes accepted lint-specific selection/omission/member contract            |
+| C05 | REUSE                | S02/S05/S06/S10; references and aliases separately                            | Preserve TS model and library build owners                      | Medium           | Nx JS/sync + consumer TS policy                                | Native app/library chains pass without competing sync or path workarounds                        |
+| C06 | REUSE                | S05/S07/S08; DI metadata, positive/negative tests and isolated reports        | Runner changes require explicit consumer decision               | Medium           | Native Nest conventions + selected Nx test tools               | Same admitted native runner/typecheck behavior and published-library DI pass                     |
+| C07 | CONTRIBUTE UPSTREAM  | S04/S07/S11; resolved tasks, names, continuous/cache semantics                | No silent target rename or script shadowing                     | Medium           | Nx native inference + consumer targets                         | Released inference and reviewed migration preserve ordinary command semantics                    |
+| C08 | CONTRIBUTE UPSTREAM  | S08–S10/S12; inherited/package config, lock/tool inputs, restore/affected     | Prevent stale or incomplete build reuse                         | High             | Nx cache/graph; native metadata adapter                        | Released adapter passes task and graph-cache mutations, restoration and parallel isolation       |
+| C09 | REUSE                | S01/S05/S06/S13; clean strict install, owner-local resolution                 | Keep manifests/lock/workspaces and library peers                | Medium           | Package manager + Nx setup; consumer deps                      | Released native setup preserves ownership and unsupported-install diagnostics                    |
+| C10 | RETAIN               | S05/S06/S10; source chains, import/require/declarations without Nx at runtime | Preserve independent packages, exports and releases             | High             | Library owner + Nx JS; bounded native bridge                   | Released native integration passes #585 preservation and transitive consumption evidence         |
+| C11 | REUSE                | S06/S08/S11; clean delivered runtime, assets, custom negative                 | Deployment owner accepts packaging changes                      | High             | Native builder + existing Nx packaging + App PO                | Proven native output/packaging mapping; custom unsupported shapes remain manual review           |
+| C12 | RETAIN               | S01/S04/S11/S13; native-byte parity, HTTP selection, failed stages/dry-run    | No overwrite, automatic conversion or adapter switch            | High             | Nest schematics + Nx native adoption adapter                   | Released native generation/adoption preserves all admitted source/member/adapter/safety behavior |
+| C13 | CONTRIBUTE UPSTREAM  | S04/S11/S13 and #559–#568; exact before/after and rollback                    | Opt-in per app; library/deploy targets preserved                | High             | Nx migration APIs + native integration owner                   | Released conversion meets #558 independently of framework-major migration                        |
+| C14 | REUSE                | S01/S13; packed help/schema/quick-start/public license checks                 | Document exact limits and migration/deprecation                 | Low              | Nx public UX + package documentation owner                     | Replacement docs and executable public workflow match the accepted artifact                      |
+| C15 | RETAIN               | S12/S13; declared peers vs tested lanes, API boundary, cost                   | No unsupported narrowing or dependency rewrite                  | Medium           | Nx core for upstream portion; Plugins for residual MIT adapter | Released parity, compatible distribution and measured performance accepted by owners             |
+| C16 | REUSE                | S14 plus relevant S05/S08/S09; real inferred tasks and failures               | Preserve required tooling, Contracts and plugin ownership       | High             | Respective plugins + consumer owners                           | Released composition passes exact consumer lanes; no direct CLI bypass as substitute             |
+
+No C row currently selects RETIRE: absence of released full parity prevents that
+decision. RETIRE remains the intended disposition for **proven redundant local
+implementation**, never for an accepted requirement. DEFER applies to optional
+#635/#636 and unadmitted expansions of these rows; it cannot hide a required
+consumer gap or mark an unrun scenario passed. Existing #581 contract verification
+remains independent and does not transfer canonical contract ownership to Nest.
+
+### Replacement and retirement gates
+
+- **R1 — Released identity:** published version, source tag/commit, digest,
+  executable exports/schemas and dependency/engine intersection recorded. An
+  open/merged PR, roadmap or compatible-looking peer range is insufficient.
+- **R2 — Behavioral parity:** relevant original S scenarios pass independently
+  using packed artifacts, positive/negative assertions and clean installs.
+  Record unsupported dimensions honestly; preserve accepted requirements.
+- **R3 — Composition and recovery:** effective graph/tasks, shared policy,
+  HTTP/defaults, independent libraries, canonical contracts, required tooling,
+  packaging, upgrade/coexistence and rollback accepted by affected consumers.
+- **R4 — Ownership and benefit:** per-capability residual gap and maintenance
+  comparison reviewed by Johan. Keep a complementary adapter where upstream
+  parity is incomplete; do not fork released native framework behavior.
+- **R5 — Authority and compatibility:** consumer-owner acceptance and any
+  required PWG amendment precede changed policy. Separately review deprecation,
+  migration, public API/SemVer and release intent; no silent support withdrawal.
+- **R6 — Verified delivery:** released replacement and migration guidance checked
+  in the actual consumer before cutover. Retain a rollback checkpoint and
+  record the exact removed implementation; close only its supported scope.
+
+### Reconciled execution roadmap
+
+| Execution focus                                  | Delivery home                                                          | Entry and evidence boundary                                                                                                                  |
+| ------------------------------------------------ | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Priority 0 — security and continuity             | #653/#654/0.1.2; other required-tooling findings keep their own issues | Plugin-owned minimatch fix has release/consumer evidence; never infer whole-tree clearance. Urgent independent fixes continue.               |
+| Priority 1A — released comparison                | #660; bounded W1/W8                                                    | Exact Nx 24.1.0 vs plugin 0.1.2 proof plan below; source review is complete only for the stated surfaces, comparative runtime proof pending. |
+| Priority 1B — upstream contribution readiness    | #661; bounded W1/W5/W7/W8                                              | Parallel with #660; discovery/native build/start and related correctness only. Separate execution plan in the dated review.                  |
+| Priority 2 — shared tooling and policy           | #652; bounded W1/W2/W3                                                 | Retain pending lint refinement, selection, SemVer and member safeguards; re-evaluate exact ESLint 9/10 candidates, not automatic upgrades.   |
+| Priority 3 — native correctness and composition  | W2/W4/W5; C01/C05–C12/C15/C16                                          | Split bounded residual gaps using released evidence; independent consumer-critical work can proceed under its existing authority.            |
+| Priority 4 — safe legacy application migration   | #558 and #559–#568; W6                                                 | Preserve native children, safety order and real consumer manual-review cases; not a Nest-major or HTTP conversion.                           |
+| Priority 5 — demand-driven optional capabilities | #635/#636; #581 retains its own authority                              | Repeated real demand and accepted scope before implementation; no bulk/preset dependency on first migration delivery.                        |
+
+W7 documentation and W8 packed evidence accompany each delivered slice. Priority
+numbers express execution focus, **not blanket completion dependencies**. Existing
+bounded W1/W2 decisions and #558's real safety prerequisites remain meaningful.
+#660 and #661 run in parallel; #652, migration safety, required-tooling repairs
+and Blueprint work need not wait for an upstream PR to merge. No Blueprint →
+#661/#35551 dependency is introduced. Project field values use the actual P0/P1/P2
+schema, not invented “Priority 1A” options.
+
+### Proposed comparative proof plan — #660
+
+All new execution below is pending separate implementation/test authorization.
+This assignment inspected artifacts and source without generating consumers or
+running runtime suites. Reuse existing #585/#611–#613 fixtures and assertions;
+do not create a duplicate full CI matrix or weaken an inconvenient assertion.
+
+1. **Freeze the lane.** Candidate first comparison: Node 24.22.3, Nx/devkit and
+   companion Nx tools 24.1.0, TypeScript 6.0.3, Yarn 4.17.0/node-modules,
+   Nest runtime 12.5.0, native CLI 12.0.13 and pinned plugin schematics 12.0.13.
+   Record actual transitive resolutions, OS and integrity. These are proposed
+   comparison pins, not a fresh certified lane. Inspect both dependency graphs
+   first: if no common supported intersection exists, report separate lanes and
+   the conflict rather than forcing peers/overrides. Latest framework/tooling
+   candidates require a separate rebaseline; TypeScript 7 is not admitted here.
+2. **Use matched fixtures.** Same empty/mixed workspace, product/host nested roots,
+   ESM/CJS, independent app and native owner/member shapes. Compare native CLI
+   control, released Anarchitects and released Nx paths. Document unsupported
+   paths as gaps rather than adapting the requirements to Nx's generated shape.
+   Open PR builds may form a separately labelled experiment, never release proof.
+3. **Inspect generation and ownership.** Capture native source/config differences,
+   explicit/omitted adapters, install/dry-run/failure/repeat behavior, resolved
+   `nx show project`, project and task graphs, target precedence and tool scopes.
+   Compare transitive source libraries and independently packed libraries with
+   dual-major peers, import/require/typed exports and no Nx in the runtime.
+4. **Exercise behavior.** Native build/start, real HTTP/DI, tests, lint, typecheck,
+   check-vs-fix formatting, production assets and dependency packaging; positive
+   and controlled failure cases. Include selected existing TypeORM inferred
+   operations with disposable resources only under that slice's authority.
+5. **Prove caches separately.** Cold/warm inference, task miss/hit, delete outputs
+   and restore/run; mutate non-root inherited TS config, package-provided config,
+   source, transitive library, builder/tool version, lockfile and admitted env
+   inputs. Check affected closure, exclusion scopes and parallel report/port
+   isolation. Local cache evidence is not remote-cache certification.
+6. **Report by C/S ID.** Record exact artifact, commands/exit codes, assertions,
+   cache provenance, failures, untested limits, reviewer and consumer acceptance.
+   Add Nx peer-floor and additional OS/manager lanes only for affected claims.
+   Compare implementation/fixture maintenance before accepting each disposition.
+
+### Rolling re-evaluation and outstanding decisions
+
+Johan coordinates a **manual** reassessment under #660/#646 when a stable Nx
+release changes native Nest discovery/inference, generation, migration, test
+transforms, lint policy, outputs/cache or supported APIs; when U1/U2 merge (a
+source-review trigger only) and subsequently publish; when Nest/CLI/schematics,
+Node or TypeScript change the compatibility intersection; or when a concrete
+consumer regression, security finding or repeated optional demand appears.
+Inspect release notes, tag and artifact, map affected C/S IDs, select bounded
+proof, record a disposition and obtain the applicable owner decision. Do not
+periodically rerun every scenario without a changed claim or risk.
+
+[Meta #72](https://github.com/anarchitects/anarchitecture-meta/issues/72) records
+PWG's accepted Rolling Validated Baseline policy. Its stale merged ADR wording
+needs Meta-owned reconciliation. [Blueprint #105](https://github.com/anarchitects/anarchitecture-blueprint/issues/105)
+retains local implementation/automation entry and its existing Meta relationship.
+This plan supplies an assessment input, not permission to activate RVB or block
+Blueprint development. Manual evidence works before automation is available.
+
+Outstanding decisions after Johan's architecture/roadmap acceptance: #652's
+four explicit design gates; exact #660 lanes and packaging/builder admission;
+maintainer agreement on #661's bounded correctness fixes and synchronization;
+distribution/peer strategy and measured graph budget; consumer-specific parity,
+cutover/deprecation/rollback and any requested policy exception. No retirement,
+new tooling mandate, default switch, runtime implementation, automation activation
+or release is authorized here. Actual ecosystem-policy changes go to PWG;
+affected consumer owners coordinate under Meta ADR-0016. A later bounded execution
+instruction, fresh architecture preflight and these slice-specific decisions are
+implementation-entry conditions, not an invented dependency on the whole epic.
