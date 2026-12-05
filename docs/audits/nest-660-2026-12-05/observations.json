@@ -1,0 +1,683 @@
+{
+  "control": {
+    "rootManifest": {
+      "name": "proof-control",
+      "private": true,
+      "packageManager": "yarn@4.19.0",
+      "workspaces": ["apps/*"],
+      "dependencies": {
+        "@nestjs/cli": "12.0.13",
+        "@nestjs/common": "12.5.0",
+        "@nestjs/core": "12.5.0",
+        "@nestjs/platform-express": "12.5.0",
+        "@nestjs/schematics": "12.0.13",
+        "@types/node": "24.10.0",
+        "reflect-metadata": "0.2.2",
+        "rxjs": "7.8.2",
+        "typescript": "6.0.3"
+      }
+    },
+    "appManifest": {
+      "name": "api",
+      "version": "0.0.1",
+      "description": "",
+      "author": "",
+      "private": true,
+      "license": "UNLICENSED",
+      "type": "module",
+      "scripts": {
+        "build": "nest build",
+        "deploy": "nest deploy",
+        "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
+        "start": "nest start",
+        "start:dev": "nest start --watch",
+        "start:debug": "nest start --debug --watch",
+        "start:prod": "node dist/main",
+        "lint": "oxlint --type-aware src/ test/",
+        "test": "vitest run",
+        "test:watch": "vitest",
+        "test:cov": "vitest run --coverage",
+        "test:debug": "vitest --inspect-brk --no-file-parallelism",
+        "test:e2e": "vitest run --config ./vitest.config.e2e.ts"
+      },
+      "dependencies": {
+        "@nestjs/common": "12.5.0",
+        "@nestjs/core": "12.5.0",
+        "@nestjs/platform-express": "12.5.0",
+        "reflect-metadata": "0.2.2",
+        "rxjs": "7.8.2"
+      },
+      "devDependencies": {
+        "@nestjs/cli": "12.0.13",
+        "@nestjs/mau": "^0.2.6",
+        "@nestjs/schematics": "12.0.13",
+        "@nestjs/testing": "12.5.0",
+        "@types/express": "^5.0.0",
+        "@types/node": "24.10.0",
+        "@types/supertest": "^7.0.0",
+        "@vitest/coverage-v8": "^4.1.2",
+        "oxlint": "^1.58.0",
+        "oxlint-tsgolint": "^7.0.2001",
+        "prettier": "^3.4.2",
+        "source-map-support": "^0.5.21",
+        "supertest": "^7.0.0",
+        "typescript": "6.0.3",
+        "vite": "^8.0.0",
+        "vitest": "^4.1.2"
+      }
+    },
+    "lockSha256": "449e69f79770e4eac8cc3017e57243b7784e27ebf367c0a0e1d325ace56565b4"
+  },
+  "aa": {
+    "rootManifest": {
+      "name": "proof-aa",
+      "private": true,
+      "packageManager": "yarn@4.19.0",
+      "workspaces": ["apps/*"],
+      "dependencies": {
+        "@anarchitects/nest": "0.1.2",
+        "@nestjs/cli": "12.0.13",
+        "@nestjs/common": "12.5.0",
+        "@nestjs/core": "12.5.0",
+        "@nestjs/platform-express": "12.5.0",
+        "@nestjs/schematics": "12.0.13",
+        "@nx/devkit": "24.1.0",
+        "@types/node": "24.10.0",
+        "nx": "24.1.0",
+        "reflect-metadata": "0.2.2",
+        "rxjs": "7.8.2",
+        "typescript": "6.0.3"
+      }
+    },
+    "appManifest": {
+      "name": "api",
+      "version": "0.0.1",
+      "description": "",
+      "author": "",
+      "private": true,
+      "license": "UNLICENSED",
+      "type": "module",
+      "scripts": {
+        "build": "nest build",
+        "deploy": "nest deploy",
+        "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
+        "start": "nest start",
+        "start:dev": "nest start --watch",
+        "start:debug": "nest start --debug --watch",
+        "start:prod": "node dist/main",
+        "lint": "oxlint --type-aware src/ test/",
+        "test": "vitest run",
+        "test:watch": "vitest",
+        "test:cov": "vitest run --coverage",
+        "test:debug": "vitest --inspect-brk --no-file-parallelism",
+        "test:e2e": "vitest run --config ./vitest.config.e2e.ts"
+      },
+      "dependencies": {
+        "@nestjs/common": "12.5.0",
+        "@nestjs/core": "12.5.0",
+        "@nestjs/platform-express": "12.5.0",
+        "reflect-metadata": "0.2.2",
+        "rxjs": "7.8.2"
+      },
+      "devDependencies": {
+        "@nestjs/cli": "12.0.13",
+        "@nestjs/mau": "^0.2.6",
+        "@nestjs/schematics": "12.0.13",
+        "@nestjs/testing": "12.5.0",
+        "@types/express": "^5.0.0",
+        "@types/node": "24.10.0",
+        "@types/supertest": "^7.0.0",
+        "@vitest/coverage-v8": "^4.1.2",
+        "oxlint": "^1.58.0",
+        "oxlint-tsgolint": "^7.0.2001",
+        "prettier": "^3.4.2",
+        "source-map-support": "^0.5.21",
+        "supertest": "^7.0.0",
+        "typescript": "6.0.3",
+        "vite": "^8.0.0",
+        "vitest": "^4.1.2"
+      }
+    },
+    "lockSha256": "fbe294987385dc345ace06afd17c3ec32c4714726671dc286f50c60fdd721462",
+    "targets": {
+      "generated": {
+        "build": {
+          "executor": "nx:run-script",
+          "metadata": {
+            "technologies": ["nest"],
+            "description": "Build the Nest project.",
+            "scriptContent": "nest build",
+            "runCommand": "yarn build"
+          },
+          "options": {
+            "script": "build"
+          },
+          "configurations": {},
+          "parallelism": true
+        },
+        "start": {
+          "executor": "nx:run-script",
+          "metadata": {
+            "technologies": ["nest"],
+            "description": "Start the Nest project.",
+            "scriptContent": "nest start",
+            "runCommand": "yarn start"
+          },
+          "options": {
+            "script": "start"
+          },
+          "configurations": {},
+          "parallelism": true
+        }
+      },
+      "inherited": {
+        "compile": {
+          "cache": true,
+          "dependsOn": ["^compile"],
+          "inputs": [
+            "default",
+            "^default",
+            {
+              "externalDependencies": ["@nestjs/cli"]
+            },
+            "{workspaceRoot}/tsconfig.json",
+            "{workspaceRoot}/tsconfig.base.json",
+            "{workspaceRoot}/apps/api/tsconfig.build.json",
+            "{workspaceRoot}/apps/api/tsconfig.json",
+            "{workspaceRoot}/shared/base.json"
+          ],
+          "outputs": ["{projectRoot}/dist"],
+          "metadata": {
+            "technologies": ["nest"],
+            "description": "Build the Nest project."
+          },
+          "executor": "nx:run-commands",
+          "options": {
+            "cwd": "apps/api",
+            "command": "nest build"
+          },
+          "configurations": {},
+          "parallelism": true
+        },
+        "launch": {
+          "continuous": true,
+          "cache": false,
+          "metadata": {
+            "technologies": ["nest"],
+            "description": "Start the Nest project."
+          },
+          "executor": "nx:run-commands",
+          "options": {
+            "cwd": "apps/api",
+            "command": "nest start"
+          },
+          "configurations": {},
+          "parallelism": true
+        },
+        "build": {
+          "executor": "nx:run-script",
+          "metadata": {
+            "scriptContent": "nest build",
+            "runCommand": "yarn build"
+          },
+          "options": {
+            "script": "build"
+          },
+          "configurations": {},
+          "parallelism": true
+        },
+        "start": {
+          "executor": "nx:run-script",
+          "metadata": {
+            "scriptContent": "nest start",
+            "runCommand": "yarn start"
+          },
+          "options": {
+            "script": "start"
+          },
+          "configurations": {},
+          "parallelism": true
+        }
+      },
+      "mutated": {
+        "compile": {
+          "cache": true,
+          "dependsOn": ["^compile"],
+          "inputs": [
+            "default",
+            "^default",
+            {
+              "externalDependencies": ["@nestjs/cli"]
+            },
+            "{workspaceRoot}/tsconfig.json",
+            "{workspaceRoot}/tsconfig.base.json",
+            "{workspaceRoot}/apps/api/tsconfig.build.json",
+            "{workspaceRoot}/apps/api/tsconfig.json",
+            "{workspaceRoot}/shared/base.json"
+          ],
+          "outputs": ["{projectRoot}/build-alt"],
+          "metadata": {
+            "technologies": ["nest"],
+            "description": "Build the Nest project."
+          },
+          "executor": "nx:run-commands",
+          "options": {
+            "cwd": "apps/api",
+            "command": "nest build"
+          },
+          "configurations": {},
+          "parallelism": true
+        },
+        "launch": {
+          "continuous": true,
+          "cache": false,
+          "metadata": {
+            "technologies": ["nest"],
+            "description": "Start the Nest project."
+          },
+          "executor": "nx:run-commands",
+          "options": {
+            "cwd": "apps/api",
+            "command": "nest start"
+          },
+          "configurations": {},
+          "parallelism": true
+        },
+        "build": {
+          "executor": "nx:run-script",
+          "metadata": {
+            "scriptContent": "nest build",
+            "runCommand": "yarn build"
+          },
+          "options": {
+            "script": "build"
+          },
+          "configurations": {},
+          "parallelism": true
+        },
+        "start": {
+          "executor": "nx:run-script",
+          "metadata": {
+            "scriptContent": "nest start",
+            "runCommand": "yarn start"
+          },
+          "options": {
+            "script": "start"
+          },
+          "configurations": {},
+          "parallelism": true
+        }
+      }
+    },
+    "restoredFilesSha256": {
+      "app.controller.d.ts": "4c5977a60c9c6c07964e8abbb91b2408fe8129d2808f00852a9972b5fb8563df",
+      "app.controller.js": "ddddb06b523abdb7f46a2e107cc95ddce15336f8dc60f75528da6ed89b3b6897",
+      "app.controller.js.map": "749f5ea9d3c62ad8dbd48f6d05890d5643eefd204dadd2fb935c373875022254",
+      "app.module.d.ts": "b82491e2990291580288c5602d4c017238977749d52b17391f0e45d9a29be644",
+      "app.module.js": "e212b5b066cef66abc372b3e70a12d2e3841bfa5269fdb8205f5796af34e0909",
+      "app.module.js.map": "8b80a50c5750ea50e82d96ff02af954a20cc3d4f1cc56ea37df6bf6cadaf8bc6",
+      "app.service.d.ts": "653711fba8904aa27fd8911b63cf526e7b334e13a292da4cefdbbe179ac3f3f2",
+      "app.service.js": "95e26ee6771971df6dce4cee7aae958acc6166abebf83a3903bb221b73c9e3ef",
+      "app.service.js.map": "6c671a9fe505f6b7b42d806dd55d7f72f86573052b832ad50b98c1ca54e8e732",
+      "compiler.tsbuildinfo": "edd9d1f64f9a4f9f4b7aea0c8c9709f0e2e3fd770ed3282ab5f34e214ff19005",
+      "main.d.ts": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881",
+      "main.js": "a10866a5b41bcc0e283d6c4c772d499cec5a701c26b0fd6f57b32dca95e2b577",
+      "main.js.map": "91fdef5e84a6d1f8ba667b6cefdaf0d712dea49d9dd96e87b26d28469e5ed878"
+    },
+    "commands": {
+      "default1": ["> nx run api:build", "Cache:             0/1 hit (0%)"],
+      "default2": ["> nx run api:build", "Cache:             0/1 hit (0%)"],
+      "cold": [
+        "> nx run api:compile",
+        "> nest build",
+        "Cache:             0/1 hit (0%)"
+      ],
+      "restore": [
+        "> nx run api:compile  [local cache]",
+        "> nest build",
+        "Cache:             1/1 hit (100%)"
+      ],
+      "parent": [
+        "> nx run api:compile",
+        "> nest build",
+        "Cache:             0/1 hit (0%)"
+      ],
+      "source": [
+        "> nx run api:compile",
+        "> nest build",
+        "Cache:             0/1 hit (0%)"
+      ],
+      "runtimeprime": [
+        "> nx run api:compile",
+        "> nest build",
+        "Cache:             0/1 hit (0%)"
+      ],
+      "runtimerestore": [
+        "> nx run api:compile  [local cache]",
+        "> nest build",
+        "Cache:             1/1 hit (100%)"
+      ]
+    }
+  },
+  "official": {
+    "rootManifest": {
+      "name": "proof-official",
+      "private": true,
+      "packageManager": "yarn@4.19.0",
+      "workspaces": ["apps/*"],
+      "dependencies": {
+        "@nestjs/cli": "12.0.13",
+        "@nestjs/common": "12.5.0",
+        "@nestjs/core": "12.5.0",
+        "@nestjs/platform-express": "12.5.0",
+        "@nestjs/schematics": "12.0.13",
+        "@nx/devkit": "24.1.0",
+        "@nx/nest": "24.1.0",
+        "@types/node": "24.10.0",
+        "nx": "24.1.0",
+        "reflect-metadata": "0.2.2",
+        "rxjs": "7.8.2",
+        "typescript": "6.0.3"
+      },
+      "devDependencies": {
+        "@nestjs/testing": "12.5.0",
+        "@nx/js": "24.1.0",
+        "@nx/node": "24.1.0",
+        "@nx/web": "24.1.0",
+        "@nx/webpack": "24.1.0",
+        "@swc/helpers": "~0.5.18",
+        "tslib": "^2.3.0",
+        "webpack": "~5.110.0",
+        "webpack-cli": "^7.0.0",
+        "webpack-dev-server": "^5.2.1"
+      }
+    },
+    "appManifest": {
+      "name": "api",
+      "version": "0.0.1",
+      "private": true,
+      "dependencies": {
+        "@nestjs/common": "12.5.0",
+        "@nestjs/core": "12.5.0",
+        "@nestjs/platform-express": "12.5.0",
+        "reflect-metadata": "^0.2.0",
+        "rxjs": "^7.8.0",
+        "tslib": "^2.3.0"
+      },
+      "devDependencies": {
+        "@nestjs/testing": "12.5.0"
+      }
+    },
+    "lockSha256": "f2773e19cfb22d21dae4b1663c71fa0ac56f53ef694fa8e49a52aee82efd5ca9",
+    "targets": {
+      "generated": {
+        "build": {
+          "cache": true,
+          "dependsOn": ["^build"],
+          "inputs": [
+            "default",
+            "^default",
+            {
+              "externalDependencies": ["webpack-cli"]
+            },
+            {
+              "json": "{workspaceRoot}/tsconfig.json",
+              "fields": ["extends", "files", "include"]
+            },
+            {
+              "dependentTasksOutputFiles": "**/*",
+              "transitive": true
+            }
+          ],
+          "outputs": ["{workspaceRoot}/apps/api/dist"],
+          "metadata": {
+            "technologies": ["webpack"],
+            "description": "Runs Webpack build",
+            "help": {
+              "command": "yarn webpack-cli build --help",
+              "example": {
+                "options": {
+                  "json": "stats.json"
+                },
+                "args": ["--profile"]
+              }
+            }
+          },
+          "syncGenerators": ["@nx/js:typescript-sync"],
+          "executor": "nx:run-commands",
+          "options": {
+            "cwd": "apps/api",
+            "env": {
+              "NODE_ENV": "production"
+            },
+            "command": "webpack-cli build"
+          },
+          "configurations": {
+            "development": {
+              "env": {
+                "NODE_ENV": "development"
+              }
+            }
+          },
+          "parallelism": true
+        },
+        "serve": {
+          "continuous": true,
+          "executor": "@nx/js:node",
+          "defaultConfiguration": "development",
+          "dependsOn": ["build"],
+          "readyWhen": {
+            "signal": true
+          },
+          "options": {
+            "buildTarget": "api:build",
+            "runBuildTargetDependencies": false
+          },
+          "configurations": {
+            "development": {
+              "buildTarget": "api:build:development"
+            },
+            "production": {
+              "buildTarget": "api:build:production"
+            }
+          },
+          "parallelism": true
+        }
+      },
+      "inherited": {
+        "build": {
+          "cache": true,
+          "dependsOn": ["^build"],
+          "inputs": [
+            "default",
+            "^default",
+            {
+              "externalDependencies": ["webpack-cli"]
+            },
+            {
+              "json": "{workspaceRoot}/tsconfig.json",
+              "fields": ["extends", "files", "include"]
+            },
+            {
+              "dependentTasksOutputFiles": "**/*",
+              "transitive": true
+            }
+          ],
+          "outputs": ["{workspaceRoot}/apps/api/dist"],
+          "metadata": {
+            "technologies": ["webpack"],
+            "description": "Runs Webpack build",
+            "help": {
+              "command": "yarn webpack-cli build --help",
+              "example": {
+                "options": {
+                  "json": "stats.json"
+                },
+                "args": ["--profile"]
+              }
+            }
+          },
+          "syncGenerators": ["@nx/js:typescript-sync"],
+          "executor": "nx:run-commands",
+          "options": {
+            "cwd": "apps/api",
+            "env": {
+              "NODE_ENV": "production"
+            },
+            "command": "webpack-cli build"
+          },
+          "configurations": {
+            "development": {
+              "env": {
+                "NODE_ENV": "development"
+              }
+            }
+          },
+          "parallelism": true
+        },
+        "serve": {
+          "continuous": true,
+          "executor": "@nx/js:node",
+          "defaultConfiguration": "development",
+          "dependsOn": ["build"],
+          "readyWhen": {
+            "signal": true
+          },
+          "options": {
+            "buildTarget": "api:build",
+            "runBuildTargetDependencies": false
+          },
+          "configurations": {
+            "development": {
+              "buildTarget": "api:build:development"
+            },
+            "production": {
+              "buildTarget": "api:build:production"
+            }
+          },
+          "parallelism": true
+        }
+      },
+      "mutated": {
+        "build": {
+          "cache": true,
+          "dependsOn": ["^build"],
+          "inputs": [
+            "default",
+            "^default",
+            {
+              "externalDependencies": ["webpack-cli"]
+            },
+            {
+              "json": "{workspaceRoot}/tsconfig.json",
+              "fields": ["extends", "files", "include"]
+            },
+            {
+              "dependentTasksOutputFiles": "**/*",
+              "transitive": true
+            }
+          ],
+          "outputs": ["{workspaceRoot}/apps/api/dist"],
+          "metadata": {
+            "technologies": ["webpack"],
+            "description": "Runs Webpack build",
+            "help": {
+              "command": "yarn webpack-cli build --help",
+              "example": {
+                "options": {
+                  "json": "stats.json"
+                },
+                "args": ["--profile"]
+              }
+            }
+          },
+          "syncGenerators": ["@nx/js:typescript-sync"],
+          "executor": "nx:run-commands",
+          "options": {
+            "cwd": "apps/api",
+            "env": {
+              "NODE_ENV": "production"
+            },
+            "command": "webpack-cli build"
+          },
+          "configurations": {
+            "development": {
+              "env": {
+                "NODE_ENV": "development"
+              }
+            }
+          },
+          "parallelism": true
+        },
+        "serve": {
+          "continuous": true,
+          "executor": "@nx/js:node",
+          "defaultConfiguration": "development",
+          "dependsOn": ["build"],
+          "readyWhen": {
+            "signal": true
+          },
+          "options": {
+            "buildTarget": "api:build",
+            "runBuildTargetDependencies": false
+          },
+          "configurations": {
+            "development": {
+              "buildTarget": "api:build:development"
+            },
+            "production": {
+              "buildTarget": "api:build:production"
+            }
+          },
+          "parallelism": true
+        }
+      }
+    },
+    "restoredFilesSha256": {
+      "main.js": "22a4b22183e51a4d95b9ace4b160be0ddac969074868852aad580bb36f62e26a",
+      "main.js.map": "99c17d9a0028d7f7a91d703323cf148d9e7761360e86b685ab4b2fe2c493dd4b"
+    },
+    "commands": {
+      "default1": [
+        "> nx run api:build",
+        "> webpack-cli build",
+        "Cache:             0/1 hit (0%)"
+      ],
+      "default2": [
+        "> nx run api:build  [local cache]",
+        "> webpack-cli build",
+        "Cache:             1/1 hit (100%)"
+      ],
+      "cold": [
+        "> nx run api:build",
+        "> webpack-cli build",
+        "Cache:             0/1 hit (0%)"
+      ],
+      "restore": [
+        "> nx run api:build  [local cache]",
+        "> webpack-cli build",
+        "Cache:             1/1 hit (100%)"
+      ],
+      "parent": [
+        "> nx run api:build  [local cache]",
+        "> webpack-cli build",
+        "Cache:             1/1 hit (100%)"
+      ],
+      "source": [
+        "> nx run api:build",
+        "> webpack-cli build",
+        "Cache:             0/1 hit (0%)"
+      ],
+      "runtimeprime": [
+        "> nx run api:build  [local cache]",
+        "> webpack-cli build",
+        "Cache:             1/1 hit (100%)"
+      ],
+      "runtimerestore": [
+        "> nx run api:build  [local cache]",
+        "> webpack-cli build",
+        "Cache:             1/1 hit (100%)"
+      ]
+    }
+  }
+}
