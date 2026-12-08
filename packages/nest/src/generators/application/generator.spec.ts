@@ -6,7 +6,7 @@ import { dirname, join, resolve } from 'node:path';
 
 // Real Node exercises native ESM factories and the emitted generator, avoiding
 // Jest's CommonJS transform of import(). Host side effects are forbidden.
-function runApplication(assertions: string) {
+function runApplication(assertions: string, eslintWorkspace = false) {
   const cwd = mkdtempSync(join(tmpdir(), 'nest-application-'));
   try {
     const output = execFileSync(
@@ -26,6 +26,21 @@ function runApplication(assertions: string) {
       const { runNestSchematic } = local('./dist/generation-adapter/run-nest-schematic.js');
       const { snapshotNxTree } = local('./dist/generation-adapter/tree-snapshot.js');
       const tree = createTreeWithEmptyWorkspace();
+      if (${eslintWorkspace}) {
+        // Nx stores workspace-context data here when it sees a physical root.
+        fs.mkdirSync('.nx');
+        // Model the supported consumer install independently of the test runner.
+        Object.defineProperty(tree, 'root', { value: process.cwd() });
+        for (const [name, version] of [['nx','24.1.0'],['@nx/eslint','24.1.0'],['eslint','10.9.1']]) {
+          const dir = 'node_modules/' + name;
+          fs.mkdirSync(dir,{recursive:true});
+          fs.writeFileSync(dir+'/package.json',JSON.stringify({name,version}));
+          fs.writeFileSync(dir+'/index.js','');
+          if (name==='@nx/eslint') fs.writeFileSync(dir+'/plugin.js','');
+        }
+        tree.write('nx.json','{}');
+        tree.write('package.json','{"name":"consumer","private":true,"workspaces":["apps/*"]}');
+      }
       const forbidden = operation => () => { throw new Error('Forbidden host side effect: ' + operation); };
       for (const key of ['exec','execSync','execFile','execFileSync','spawn','spawnSync','fork']) cp[key] = forbidden(key);
       for (const key of ['writeFile','appendFile','mkdir','rm','rmdir','unlink','rename','copyFile','symlink']) {
@@ -56,7 +71,9 @@ function runApplication(assertions: string) {
       }
     );
     expect(output).toContain('APPLICATION_OK');
-    expect(readdirSync(cwd)).toEqual([]);
+    expect(readdirSync(cwd)).toEqual(
+      eslintWorkspace ? ['.nx', 'node_modules'] : []
+    );
   } finally {
     rmSync(cwd, { recursive: true, force: true });
   }
@@ -76,7 +93,9 @@ describe('native Nest application generator', () => {
         'utf8'
       )
     );
-    const { skipInstall, platform, ...properties } = wrapper.properties;
+    const { skipInstall, platform, linter, ...properties } = wrapper.properties;
+    expect(linter.enum).toEqual(['native', 'eslint']);
+    expect(linter.default).toBeUndefined();
     expect(skipInstall.type).toBe('boolean');
     expect(platform.enum).toEqual(['node', 'express', 'fastify']);
     expect(platform.default).toBeUndefined();
@@ -503,3 +522,70 @@ describe.each([
     });
   }
 );
+
+describe('explicit ESLint application ownership', () => {
+  it('rejects unsupported routes and explicit Oxlint additions without changing pending Tree writes', () => {
+    runApplication(`
+      tree.write('occupied/keep.txt','consumer');
+      const before = snapshotNxTree(tree), changes = tree.listChanges();
+      for (const options of [{minimal:true}, {language:'js'}, {directory:'occupied'},
+        {dependencies:'oxlint@1.58.0'}, {devDependencies:'{"oxlint-tsgolint":"^7.0.2001"}'}]) {
+        await assert.rejects(() => applicationGenerator(tree, {name:'api', linter:'eslint', ...options}),
+          /empty destination|Explicit Oxlint dependencies/);
+        assert.deepEqual(snapshotNxTree(tree),before);
+        assert.deepEqual(tree.listChanges(),changes);
+      }
+    `);
+  });
+
+  it('omits only recognized scaffold tooling and preserves consumer metadata', () => {
+    runApplication(`
+      const { prepareEslintManifest } = local('./dist/generators/application/eslint.js');
+      await applicationGenerator(tree,{name:'api',spec:false,skipInstall:true});
+      const original=tree.read('api/.oxlintrc.json');
+      tree.write('api/.oxlintrc.json','{"rules":{}}');
+      const before=snapshotNxTree(tree);
+      assert.throws(() => prepareEslintManifest(tree,'api'), /Unrecognized native Oxlint/);
+      assert.deepEqual(snapshotNxTree(tree),before);
+      tree.write('api/.oxlintrc.json', original);
+      const project=JSON.parse(tree.read('api/project.json'));
+      project.metadata={'@anarchitects/nest':{custom:true},owner:'consumer'};
+      tree.write('api/project.json',JSON.stringify(project));
+      prepareEslintManifest(tree,'api');
+      assert.deepEqual(JSON.parse(tree.read('api/project.json')).metadata,
+        {'@anarchitects/nest':{custom:true,linter:'eslint'},owner:'consumer'});
+      assert.equal(tree.exists('api/.oxlintrc.json'),false);
+      const pkg=JSON.parse(tree.read('api/package.json'));
+      assert.equal(pkg.scripts.lint,undefined);
+      assert.equal(pkg.devDependencies.oxlint,undefined);
+      assert.ok(pkg.devDependencies.prettier);
+    `);
+  });
+
+  it('rejects scoped exclusions and late target collisions without committing the staged application', () => {
+    runApplication(
+      `
+      tree.write('eslint.config.mjs','export default []');
+      const nx = JSON.parse(tree.read('nx.json'));
+      for (const registration of [
+        {plugin:'@nx/eslint/plugin',exclude:['apps/api/**']},
+        {plugin:'@nx/eslint/plugin',options:{targetName:'format'}},
+      ]) {
+        nx.plugins=[registration];tree.write('nx.json',JSON.stringify(nx));
+        const before=snapshotNxTree(tree), changes=tree.listChanges();
+        await assert.rejects(() => applicationGenerator(tree,{name:'api',directory:'apps/api',linter:'eslint',skipInstall:true}),/registration|competing owner/);
+        assert.deepEqual(snapshotNxTree(tree),before);
+        assert.deepEqual(tree.listChanges(),changes);
+      }
+      nx.plugins=[{plugin:'@nx/eslint/plugin',options:{targetName:'quality'}}];
+      tree.write('nx.json',JSON.stringify(nx));
+      const config=tree.read('eslint.config.mjs');
+      assert.equal(await applicationGenerator(tree,{name:'api',directory:'apps/api',linter:'eslint',skipInstall:true}),undefined);
+      assert.equal(tree.exists('apps/api/eslint.config.mjs'),false);
+      assert.deepEqual(tree.read('eslint.config.mjs'),config);
+      assert.equal(JSON.parse(tree.read('apps/api/project.json')).metadata['@anarchitects/nest'].linter,'eslint');
+    `,
+      true
+    );
+  });
+});

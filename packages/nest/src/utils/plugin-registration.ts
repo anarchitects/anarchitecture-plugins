@@ -13,7 +13,7 @@ function isNestPlugin(entry: Plugins[number]) {
 
 // Nx matches plugin scopes against the discovered config path. Later matching
 // patterns override earlier ones, including ordered negations.
-function matchesScope(
+export function matchesScope(
   file: string,
   patterns: string[] | undefined,
   empty: boolean

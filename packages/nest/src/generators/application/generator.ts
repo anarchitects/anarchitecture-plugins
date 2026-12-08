@@ -8,6 +8,12 @@ import {
   type GeneratorCallback,
   type Tree,
 } from '@nx/devkit';
+import { stageTree } from '../../generation-adapter/staged-tree';
+import {
+  planApplicationEslint,
+  prepareEslintManifest,
+  applicationLintTarget,
+} from './eslint';
 import { posix } from 'node:path';
 import { runNestSchematic } from '../../generation-adapter/run-nest-schematic';
 import { treePath } from '../../generation-adapter/tree-snapshot';
@@ -50,6 +56,26 @@ export async function applicationGenerator(
   tree: Tree,
   options: ApplicationGeneratorSchema
 ): Promise<GeneratorCallback | undefined> {
+  const { linter, ...native } = options;
+  if (linter === undefined || linter === 'native')
+    return generateNative(tree, native);
+  if (linter !== 'eslint')
+    throw new Error('Choose --linter=eslint or --linter=native.');
+  const { root, name } = applicationLocation(native);
+  const setup = await planApplicationEslint(tree, root, native);
+  const target = await stageTree(tree, async (staged) => {
+    await generateNative(staged, { ...native, skipInstall: true });
+    prepareEslintManifest(staged, root);
+    if (setup) await setup(staged, name);
+    return applicationLintTarget(staged, root);
+  });
+  logger.info(
+    `Use nx run ${name}:${target} to lint this application with the workspace ESLint policy.`
+  );
+  return installAfterGeneration(tree, native.skipInstall, true);
+}
+
+async function generateNative(tree: Tree, options: ApplicationGeneratorSchema) {
   if (options.platform !== undefined && !isHttpPlatform(options.platform)) {
     throw new Error(
       'Unsupported HTTP platform. Use --platform=node, --platform=express or --platform=fastify, or omit platform for native Nest generation.'

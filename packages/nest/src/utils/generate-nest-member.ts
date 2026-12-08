@@ -130,6 +130,15 @@ async function generateMember(
   }
   const ownerRoot = selected.root === '.' ? '' : treePath(selected.root);
   const at = (path: string) => posix.join(ownerRoot, path);
+  if (
+    tree.exists(at('project.json')) &&
+    readJson(tree, at('project.json')).metadata?.['@anarchitects/nest']
+      ?.linter === 'eslint'
+  ) {
+    throw new Error(
+      'Native Nest member generation is unavailable for this ESLint-selected app. Generate an independent project with --directory instead.'
+    );
+  }
   if (!tree.exists(at('package.json')) || !tree.exists(at('tsconfig.json'))) {
     throw new Error(
       'The selected Nest workspace must contain package.json and tsconfig.json.'
