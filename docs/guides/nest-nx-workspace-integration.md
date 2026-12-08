@@ -502,14 +502,14 @@ path. The [8 December target-ownership proof](../audits/nest-646-2026-12-08/READ
 tested ordinary build, start and lint in ESM and CJS apps. A per-app script
 allowlist exposed native lifecycle and workspace ESLint inference. A shared
 lint helper needed an explicit cache input. Both reports feed #646 and #652.
-The [proposed target ownership decision](../adr/adr-nest-nx-workspace-integration.md#proposed-target-ownership-for-newly-generated-independent-applications)
-selects ordinary inferred lifecycle names for fresh apps using the default
-registration. Johan's review covers the resulting distinction between direct
-scripts and Nx commands, the upkeep of a per-app allowlist, and compatibility
-with existing script overrides.
+Johan accepted ordinary inferred build and start targets for fresh independent
+TypeScript apps using default registration. Consumers maintain the app-local
+allowlist when exposing later-added scripts to Nx. Existing projects retain
+their script overrides and configured target names.
+[Target ownership decision](../adr/adr-nest-nx-workspace-integration.md#target-ownership-for-newly-generated-independent-applications)
 
-For implementation entry under #646, record owner acceptance and the
-generation-behavior/SemVer assessment. For delivery, compare a fresh default
+Before implementation under #646, record the SemVer impact of changing
+generator behavior. For delivery, compare a fresh default
 app with a workspace using distinct names. Verify effective commands, cwd,
 build restoration and HTTP startup, preservation of a custom direct script,
 visibility of a later-added script, and preservation of existing apps on

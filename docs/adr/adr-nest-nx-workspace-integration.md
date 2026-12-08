@@ -114,17 +114,19 @@ Package scripts and native CLI usage may coexist with Nx, but advertised Nx
 commands must retain the promised task semantics. The core remains portable and
 MIT-licensed under the repository's existing package exception.
 
-#### Proposed target ownership for newly generated independent applications
+#### Target ownership for newly generated independent applications
 
-**Pending Johan's capability-owner and technical review under #646.** For a new
-full TypeScript ESM or CommonJS app in an empty destination, prefer ordinary
+**Accepted on 8 December 2026 by Johan as capability owner and technical
+maintainer under #646.** [Acceptance record](https://github.com/anarchitects/anarchitecture-plugins/pull/667#issuecomment-7521901743)
+
+For a new full TypeScript ESM or CommonJS app in an empty destination, use ordinary
 `nx build <app>` and `nx start <app>` when the workspace uses the default Nest
 inference names. Nest runs both commands from the app root. Nx supplies build
 inputs, outputs and caching, and marks start continuous and uncached. Direct
 package-manager commands retain the generated Nest scripts.
 
-Where a known fresh script collides with its intended inferred target, propose
-adding `nx.includedScripts` to the **app's package.json**. Derive the list from
+Where a known fresh script collides with its intended inferred target, add
+`nx.includedScripts` to the **app's package.json**. Derive the list from
 the actual scaffold and exclude only those verified collisions. Retain every
 other generated script in the list. When there is no collision, ordinary Nx
 script discovery can continue without an allowlist. Once an allowlist exists,
