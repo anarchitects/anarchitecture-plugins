@@ -494,6 +494,12 @@ schema, not invented “Priority 1A” options.
 
 ### Proposed comparative proof plan — #660
 
+The [5 December installed-consumer proof](../audits/nest-660-2026-12-05/README.md)
+records the first executed native lifecycle and local cache comparison, including
+resolved target collisions, restored HTTP responses and an invalid inherited
+TypeScript configuration that produced a cached success on the official Webpack
+path. Its residual gaps feed #646 and #652. The original plan follows.
+
 All new execution below is pending separate implementation/test authorization.
 This assignment inspected artifacts and source without generating consumers or
 running runtime suites. Reuse existing #585/#611–#613 fixtures and assertions;
