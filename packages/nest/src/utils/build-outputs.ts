@@ -2,9 +2,11 @@
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 
 export interface NestCliConfig {
+  monorepo?: boolean;
   projects?: Record<string, NestCliConfig>;
   compilerOptions?: {
     tsConfigPath?: string;
+    webpack?: boolean;
     builder?: string | { type?: string; options?: { configPath?: string } };
   };
 }

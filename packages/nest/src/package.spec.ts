@@ -554,7 +554,10 @@ describe('published Nest plugin', () => {
         expect(project.targets.build).toMatchObject({
           executor: 'nx:run-commands',
           options: { command: 'nest build', cwd: 'apps/api' },
-          outputs: ['{projectRoot}/dist'],
+          outputs: [
+            '{projectRoot}/dist',
+            '{projectRoot}/tsconfig.build.tsbuildinfo',
+          ],
           cache: true,
         });
         expect(project.targets.start).toMatchObject({

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 import { readJsonFile } from '@nx/devkit';
-import { existsSync, realpathSync } from 'node:fs';
-import { join, relative, resolve, sep } from 'node:path';
+import { existsSync, lstatSync, realpathSync } from 'node:fs';
+import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import * as ts from 'typescript';
 import {
   normalizeBuildOutput,
@@ -13,6 +13,8 @@ import {
 export interface NestBuildOutputs {
   outputs: string[];
   configInputs: string[];
+  /** Compiler-generated input to exclude from the build that produces it. */
+  buildInfoFile?: string;
   /** Let Nx hash all external dependencies when installed config packages are read. */
   usesPackageConfigs?: boolean;
 }
@@ -47,6 +49,16 @@ export function readBuildOutputs(
   );
   const configFiles = new Set<string>();
   let outDir: string | undefined;
+  let buildInfoFile: string | undefined;
+  const lexicalRoot = resolve(workspaceRoot);
+  function canonicalWorkspacePath(path: string | undefined) {
+    if (!path) return undefined;
+    path = resolve(path);
+    if (path === lexicalRoot) return realWorkspaceRoot;
+    if (path.startsWith(lexicalRoot + sep))
+      return join(realWorkspaceRoot, path.slice(lexicalRoot.length + 1));
+    return path;
+  }
 
   if (existsSync(configPath)) {
     const parsed = ts.getParsedCommandLineOfConfigFile(
@@ -71,16 +83,43 @@ export function readBuildOutputs(
       parsed?.errors.filter(({ code }) => code !== 18002 && code !== 18003) ??
       [];
     if (errors.length) throw configError(configPath, errors);
-    outDir = parsed?.options.outDir;
-    const lexicalRoot = resolve(workspaceRoot);
-    if (outDir === lexicalRoot) outDir = realWorkspaceRoot;
-    else if (outDir?.startsWith(`${lexicalRoot}${sep}`)) {
-      outDir = join(realWorkspaceRoot, outDir.slice(lexicalRoot.length + 1));
+    outDir = canonicalWorkspacePath(parsed?.options.outDir);
+    const builder = nestConfig.compilerOptions?.builder ?? 'tsc';
+    if (
+      parsed &&
+      !nativeProjectName &&
+      !nestConfig.monorepo &&
+      !Object.keys(nestConfig.projects ?? {}).length &&
+      !nestConfig.compilerOptions?.webpack &&
+      (typeof builder === 'string' ? builder : builder.type) === 'tsc'
+    ) {
+      buildInfoFile = canonicalWorkspacePath(
+        ts.getTsBuildInfoEmitOutputFilePath(parsed.options)
+      );
     }
   }
 
+  const outputs = [
+    normalizeBuildOutput(realWorkspaceRoot, projectRoot, outDir),
+  ];
+  let buildInfoOutput: string | undefined;
+  if (
+    buildInfoFile &&
+    !configFiles.has(buildInfoFile) &&
+    ownsCompilerFile(absoluteRoot, buildInfoFile)
+  ) {
+    buildInfoOutput = normalizeBuildOutput(
+      realWorkspaceRoot,
+      projectRoot,
+      buildInfoFile
+    );
+    if (!isDescendant(resolve(absoluteRoot, outDir ?? 'dist'), buildInfoFile)) {
+      outputs.push(buildInfoOutput);
+    }
+  }
   return {
-    outputs: [normalizeBuildOutput(realWorkspaceRoot, projectRoot, outDir)],
+    outputs,
+    ...(buildInfoOutput && { buildInfoFile: buildInfoOutput }),
     ...([...configFiles].some((path) =>
       path.split(sep).includes('node_modules')
     )
@@ -94,6 +133,38 @@ export function readBuildOutputs(
       .sort()
       .map((path) => workspaceFileInput(realWorkspaceRoot, path)),
   };
+}
+
+function isDescendant(directory: string, file: string): boolean {
+  const path = relative(directory, file);
+  return (
+    !!path && path !== '..' && !path.startsWith('..' + sep) && !isAbsolute(path)
+  );
+}
+
+/** Nx restores these paths. Claim only literal files owned by this project. */
+function ownsCompilerFile(project: string, file: string): boolean {
+  if (!isDescendant(project, file) || realpathSync(project) !== project)
+    return false;
+  const path = relative(project, file);
+  if (/[?*{}[\]()!]/.test(path)) return false;
+  const manifests = ['project.json', 'package.json', 'nest-cli.json'];
+  if (manifests.includes(basename(file))) return false;
+  let current = project;
+  for (const part of path.split(sep)) {
+    if (['.git', '.nx', '.yarn', 'node_modules'].includes(part)) return false;
+    current = join(current, part);
+    const stat = lstatSync(current, { throwIfNoEntry: false });
+    if (!stat) continue;
+    if (stat.isSymbolicLink()) return false;
+    if (relative(current, file) === '') return stat.isFile();
+    if (
+      !stat.isDirectory() ||
+      manifests.some((name) => existsSync(join(current, name)))
+    )
+      return false;
+  }
+  return true;
 }
 
 function configError(

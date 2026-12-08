@@ -247,6 +247,20 @@ follow the effective TypeScript `outDir`, including inherited configuration;
 writes elsewhere or copies assets outside that output, declare those additional
 Nx `outputs` yourself. Preserve dependency inputs when customizing cache settings.
 
+For independent apps using the native TypeScript builder, Nx also tracks the
+incremental compiler file resolved from the selected TypeScript configuration.
+A typical generated app emits `tsconfig.build.tsbuildinfo` next to `dist`.
+The build target excludes that exact file from its inputs and declares it as an
+output. If the file lives inside the output directory, that directory already
+covers restoration. This applies to existing inferred targets on upgrade, including
+custom target names. An explicit consumer override takes precedence.
+
+Configure shared or external compiler-state paths at the workspace level.
+Automatic file ownership is limited to literal paths inside the app, outside
+symlinked paths, package-manager/runtime directories and nested directories with
+project, package or Nest manifests.
+Native monorepos and alternative builders retain their existing output inference.
+
 An existing Nest monorepo is discovered as one owner project. Native members with
 Nx project metadata also receive their own named build targets; application
 members receive start targets. The member generators below add this metadata.
