@@ -279,7 +279,7 @@ diagnostic, while an available package permits generation without installs.
 
 A [packed selection and member proof](../audits/nest-652-selection/README.md)
 verified CLI precedence over explicit Nx defaults and native fallback, checked
-a proposed project metadata marker against existing-owner controls, and compared
+the accepted project metadata marker against existing-owner controls, and compared
 the generated files with unmodified main. Standard init in a partially configured
 workspace also added a lint target to an existing sibling. The report records
 the scope and package-resolution limits and the opt-in SemVer recommendation.

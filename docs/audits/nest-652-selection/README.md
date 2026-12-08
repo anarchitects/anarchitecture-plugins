@@ -32,7 +32,7 @@ generated files matched, including Nest source, configuration and compiler input
 
 ## Member safeguard
 
-The proposed marker is `project.json` metadata on the independent app:
+The accepted marker is `project.json` metadata on the independent app:
 
 ```json
 { "metadata": { "@anarchitects/nest": { "linter": "eslint" } } }
@@ -78,9 +78,9 @@ The host's files and lockfile remained unchanged. This particular composition
 requires further upstream assessment before admission. The earlier clean-workspace
 setup and configured reuse remain independently usable.
 
-## Compatibility and entry recommendation
+## Compatibility and implementation entry
 
-Recommend an opt-in `feat(nx-nest)` for the eventual implementation if the
+Use opt-in `feat(nx-nest)` intent for the implementation if the
 verified fallback and existing-owner behavior survive the production build.
 Consumers can opt out of an explicit workspace default using `--linter=native`.
 Existing apps need no migration. Meta ADR-0013 treats a compatible feature on
@@ -89,9 +89,12 @@ change carries its own breaking intent, so release history can determine a large
 increment. Run the normal version dry run on the real candidate. This proof
 allocates no version. [Meta ADR-0013](https://github.com/anarchitects/anarchitecture-meta/blob/fbd4177a409cee38a6e1dcc5ec8e9984b841918b/adr/0013-package-initial-release-and-nx-versioning.md#zero-major-versions-and-explicit-stabilization)
 
-Seek owner acceptance of the marker, selection values and initial supported
-lane. Keep partial setups with unresolved scope or package resolution outside
-initial admission and document the diagnostic. Production evidence must still
+Johan approved the #672 recommendation for implementation entry. Accept
+`--linter=eslint|native` with CLI choice first, then the explicit Nx application
+generator default, then native fallback. Use the project metadata marker above
+and admit clean setup and compatible configured reuse on the tested Nx 24.1.0
+lane. Diagnose partial setups before writing when registration would widen scope
+or tool resolution fails. Production evidence must still
 cover fail-before-mutation on the caller Tree, preservation of explicit dependency
 additions, unfamiliar scaffold output, the effective rules and cache dependencies
 for each supported config, and the packed public generator across the accepted
