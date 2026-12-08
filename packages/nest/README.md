@@ -138,6 +138,39 @@ and tests. Direct `yarn build` and `yarn start` in the app still use its package
 scripts. Editing those scripts changes the direct commands. Add each new script
 to the allowlist if you want to invoke it as an Nx target.
 
+### Select workspace ESLint for a new app
+
+In an Nx 24.1.0 workspace, generate a fresh full TypeScript app and run its lint target:
+
+```sh
+yarn nx g @anarchitects/nest:application api --directory=apps/product/api --linter=eslint --packageManager=yarn
+yarn nx lint api
+```
+
+In a clean workspace the generator composes the matching public Nx ESLint project generator.
+Nx adds the dependencies, plugin registration, root flat config and app config. Normal generation
+can fetch the matching generator and installs the workspace dependencies after writing files.
+For preview or `--skipInstall`, make `@nx/eslint@24.1.0` available first. A successful
+`--skipInstall` leaves installation to you. If the deferred install fails, resolve the
+package-manager diagnostic and run the workspace install again.
+
+In a configured workspace, the generator reuses the applicable `@nx/eslint/plugin`
+registration and ancestor flat config (`.js`, `.mjs` or `.cjs`). With a custom target,
+use its registered name, for example `yarn nx run api:quality`. Check the resolved target
+with `yarn nx show project api --json` and the effective rules with
+`yarn eslint --print-config apps/product/api/src/app.service.ts`. If your flat config
+imports a local rule helper outside the app, include it in the actual target’s cache
+inputs, for example `["...", "{workspaceRoot}/policy/shared-rules.mjs"]` under
+`targetDefaults.quality.inputs`. The workspace owns rule coverage and cache policy.
+
+The CLI choice takes precedence over `nx.json.generators["@anarchitects/nest:application"].linter`.
+Omit both to keep native scaffold tooling, or pass `--linter=native` to override a workspace
+ESLint default. Existing applications need no migration. ESLint-selected apps omit the
+fresh scaffold’s Oxlint config, script and dev dependencies and record the choice in
+`project.json` metadata. The plugin’s sub-app and native-library generators reject
+adding members to these owners. Direct Nest CLI commands bypass this safeguard.
+Independent libraries keep their existing generator path.
+
 **Upgrade and custom names.** Existing apps retain their current script ownership
 on upgrade. To keep same-named package scripts as Nx targets in a new app,
 configure distinct inferred names **before** generating it. The following
@@ -268,17 +301,18 @@ yarn nx g @anarchitects/nest:application api --directory=packages/api --type=esm
 yarn nx g @anarchitects/nest:application legacy-api --directory=packages/legacy-api --type=cjs
 ```
 
-| Option                                                          | Behavior                                                                                        |
-| --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `--type=esm` / `--type=cjs`                                     | ESM with Vitest is the default; CommonJS uses Jest. Both retain native Nest tooling and Oxlint. |
-| `--directory`                                                   | Exact destination for the independent package.                                                  |
-| `--strict`                                                      | Strict TypeScript; enabled by default.                                                          |
-| `--packageManager`                                              | Forwarded to Nest; the containing workspace determines actual installation.                     |
-| `--spec`, `--specFileSuffix`                                    | Native generated test options.                                                                  |
-| `--observe`                                                     | Opt into native Nest observe instrumentation.                                                   |
-| `--platform=node` / `--platform=express` / `--platform=fastify` | Explicit adapter for a TypeScript HTTP application; no platform default.                        |
-| `--format`                                                      | Opt into native source formatting.                                                              |
-| `--skipInstall`                                                 | Write the package and workspace changes without installing.                                     |
+| Option                                                          | Behavior                                                                          |
+| --------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `--type=esm` / `--type=cjs`                                     | ESM with Vitest is the default; CommonJS uses Jest. Both use the native scaffold. |
+| `--linter=eslint` / `--linter=native`                           | Select Nx ESLint or native scaffold tooling for this app.                         |
+| `--directory`                                                   | Exact destination for the independent package.                                    |
+| `--strict`                                                      | Strict TypeScript; enabled by default.                                            |
+| `--packageManager`                                              | Forwarded to Nest; the containing workspace determines actual installation.       |
+| `--spec`, `--specFileSuffix`                                    | Native generated test options.                                                    |
+| `--observe`                                                     | Opt into native Nest observe instrumentation.                                     |
+| `--platform=node` / `--platform=express` / `--platform=fastify` | Explicit adapter for a TypeScript HTTP application; no platform default.          |
+| `--format`                                                      | Opt into native source formatting.                                                |
+| `--skipInstall`                                                 | Write the package and workspace changes without installing.                       |
 
 For native Observe instrumentation on a new independent application:
 

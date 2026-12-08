@@ -4,6 +4,11 @@
   "title": "Nest Application Options Schema",
   "type": "object",
   "properties": {
+    "linter": {
+      "type": "string",
+      "enum": ["native", "eslint"],
+      "description": "Use native scaffold tooling (default), or select Nx ESLint for a new independent full TypeScript app."
+    },
     "platform": {
       "type": "string",
       "enum": ["node", "express", "fastify"],
