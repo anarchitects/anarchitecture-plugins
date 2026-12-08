@@ -205,7 +205,7 @@ completed repair of native-member Oxlint scope, not an ESLint integration.
 [#506](https://github.com/anarchitects/anarchitecture-plugins/issues/506) is
 completed native-tooling baseline coverage. Neither is reopened by this proposal.
 
-### Critical review: policy and feasibility
+### Historical critical review: policy and feasibility
 
 The follow-up review used Plugins main
 `6b7c09a0269c894ee00aaae03d4bd6d9db43506b`, PR head
@@ -237,12 +237,11 @@ authorize a private cross-product shared package under Meta ADR-0021.
 ### Bounded delivery and review gates
 
 [ADR section 2a](../adr/adr-nest-nx-workspace-integration.md#2a-proposed-shared-eslint-integration-for-new-applications)
-defines the proposal: full TS ESM/CJS independent apps, empty non-root destination,
-installed compatible tooling, existing applicable `@nx/eslint/plugin` inference,
-and ancestor JS/MJS/CJS flat config. Reuse configuration unchanged; no new local
-ESLint config or root/toolchain migration. Shared imports require resolved-policy
-and cache evidence. Preserve enabled type-aware/boundary rules without imposing
-them on consumers who did not choose them.
+applies to full TS ESM/CJS independent apps in empty non-root destinations.
+Explicit ESLint selection uses Nx's standard project setup in a clean workspace.
+An existing compatible shared policy is reused with its registration, rules,
+target names and cache inputs. Verify policy coverage and preserve exclusions.
+Shared imports require effective-rule and helper-only invalidation evidence.
 
 The original candidate matrix is one Nx 24 / matching Nx ESLint / ESLint 9 /
 supported Node 24 / node-modules package-manager lane, for both ESM and CJS.
@@ -263,13 +262,20 @@ the exact task/config/cache proof lane. Omission based on automatic detection
 requires a further decision. Evaluate `@nx/oxlint` separately for consumers who
 choose Oxlint. [Owner decision](https://github.com/anarchitects/anarchitecture-plugins/issues/652#issuecomment-7526829140)
 
-No automatic ESLint setup/installation, alignment upgrade, plugin-scope widening, TypeScript
-policy rewrite or shared-config repair is part of admission. Ordinary installation
-of the new app's native dependencies retains existing deferred/skip-install behavior. Missing/incompatible
-setup gets guidance; explicit native choice and no-applicable-policy fallback are
-visible. Partial applicable ESLint setup fails. Existing unrelated lint projects
-must not trigger a global rejection. Effective rules are established by ESLint's
-supported resolution and acceptance checks, not a home-grown JavaScript evaluator.
+The #652 installed-consumer comparison covered standard setup and configured
+reuse in ESM and CommonJS on Nx 24.1.0. Verify the proposed precedence in a packed fixture: a CLI choice overrides
+the Nx generator default, an omitted CLI option honors an explicit consumer
+default, and omitting both retains native behavior even with a root ESLint config. Explicit selection preserves consumer tooling versions, scopes and
+TypeScript policy. Configured reuse needs no generated local ESLint config.
+
+The capability owner accepted a clean-workspace preview diagnostic when Nx
+cannot resolve the matching ESLint generator package. Check zero consumer-file
+changes and zero install attempts on rejection. With the package available,
+check the normal Nx virtual preview. For real `--skipInstall`, the owner also
+accepted a check before staging: a missing generator package requires a
+diagnostic, while an available package permits generation without installs.
+[Decision and executed comparison](https://github.com/anarchitects/anarchitecture-plugins/issues/652) ·
+[Preview and skip-install proof](nest-eslint-preview-proof.md)
 
 For the first delivery, test the narrow pre-mutation guard for plugin member routes;
 do not implement full member lint support or an existing-app converter. Direct
@@ -283,19 +289,19 @@ These are **selected assertions** from parent scenarios, not completion of all
 S01–S14. In particular, no new build packaging, transitive library integration,
 migration engine, performance programme or TypeORM acceptance is required here.
 
-| Parent scenarios | Minimum evidence for this slice                                                                                                                                                                                                                                                                  |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| S02–S03, S12–S14 | Packed public ESM/CJS generation in the single admitted lane; nested product/host root with independent project name; second app and existing Angular/JS source/config unchanged.                                                                                                                |
-| S04, S07         | Resolved default/custom lint task, cwd, scopes and precedence; excluded destination and conflicting targets diagnosed; no shadowing or duplicate Nest-owned lint target.                                                                                                                         |
-| S07, S10         | A fixture with selected shared, type-aware and boundary rules rejects deliberate violations; one simpler policy remains unchanged. Check declared src/test/tool/config scope, parser resolution and ignored outputs. No new rule mandate.                                                        |
-| S08–S09          | Local cache hit plus invalidation for source, ancestor config, imported helper/shared package and relevant rule/type dependencies. Fix mode must execute rather than replay a check result. No remote-cache rollout.                                                                             |
-| S11              | Public dry-run shows planned changes without persistent writes/install; failed preflight/staging preserves caller Tree; occupied/custom destinations rejected; deferred install/skip-install behavior retained. Post-commit install failure has recovery guidance, not a false rollback promise. |
-| S04, S11         | Plugin member generation into an app created by the new ESLint mode rejects before mutation; representative native/Oxlint owner behavior stays intact. Direct CLI limit is documented.                                                                                                           |
-| S07, S13         | Exact pinned scaffold comparison: only approved lint artifacts/metadata differ; no added Oxlint in ESLint mode; explicit/custom entries preserved or diagnosed; native and minimal/JS baseline behavior retained.                                                                                |
-| S13              | Schemas and package/generated docs match the packed candidate; executable quick start and archive contents checked per ADR-0024. Relevant build/test smoke checks preserve existing documented limitations; this is not a whole-suite compatibility claim.                                       |
+| Parent scenarios | Minimum evidence for this slice                                                                                                                                                                                                                                                                                                                                         |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S02–S03, S12–S14 | Packed public ESM/CJS generation in the single admitted lane; nested product/host root with independent project name; second app and existing Angular/JS source/config unchanged.                                                                                                                                                                                       |
+| S04, S07         | Resolved default/custom lint task, cwd, scopes and precedence; excluded destination and conflicting targets diagnosed; no shadowing or duplicate Nest-owned lint target.                                                                                                                                                                                                |
+| S07, S10         | A fixture with selected shared, type-aware and boundary rules rejects deliberate violations; one simpler policy remains unchanged. Check declared src/test/tool/config scope, parser resolution and ignored outputs. No new rule mandate.                                                                                                                               |
+| S08–S09          | Local cache hit plus invalidation for source, ancestor config, imported helper/shared package and relevant rule/type dependencies. Fix mode must execute rather than replay a check result. No remote-cache rollout.                                                                                                                                                    |
+| S11              | Public dry-run previews available tooling or diagnoses the accepted missing-package case; neither writes consumer files nor installs packages; failed preflight/staging preserves caller Tree; occupied/custom destinations rejected; deferred install/skip-install behavior retained. Post-commit install failure has recovery guidance, not a false rollback promise. |
+| S04, S11         | Plugin member generation into an app created by the new ESLint mode rejects before mutation; representative native/Oxlint owner behavior stays intact. Direct CLI limit is documented.                                                                                                                                                                                  |
+| S07, S13         | Exact pinned scaffold comparison: only approved lint artifacts/metadata differ; no added Oxlint in ESLint mode; explicit/custom entries preserved or diagnosed; native and minimal/JS baseline behavior retained.                                                                                                                                                       |
+| S13              | Schemas and package/generated docs match the packed candidate; executable quick start and archive contents checked per ADR-0024. Relevant build/test smoke checks preserve existing documented limitations; this is not a whole-suite compatibility claim.                                                                                                              |
 
 Initial scope excludes minimal/JavaScript ESLint generation, root hosts, new-library
-lint setup, missing-policy setup and existing-project conversion. Unsupported ESLint
+lint setup, implicit policy initialization and existing-project conversion. Unsupported ESLint
 requests must not break the established native routes.
 
 Record exact artifact integrity, versions, OS/manager/linker, command exit codes,
