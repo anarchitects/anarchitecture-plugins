@@ -1,0 +1,14 @@
+--- yarn.lock
++++ yarn.lock
+@@ -8 +8 @@
+-"@anarchitects/nest@npm:0.1.2":
++"@anarchitects/nest@file:./candidate.tgz::locator=proof-aa%40workspace%3A.":
+@@ -10 +10 @@
+-  resolution: "@anarchitects/nest@npm:0.1.2"
++  resolution: "@anarchitects/nest@file:./candidate.tgz#./candidate.tgz::hash=501b99&locator=proof-aa%40workspace%3A."
+@@ -25 +25 @@
+-  checksum: 10c0/d907ff75a6b189bd84a56d72887b7538e02645595926a6e9b4eae98a0e57cd63ac735149295e7784b5d804bc346c56ba26a860dde1fc5be8618f2794659f62ed
++  checksum: 10c0/d92d18435af286ac4553e3aca551b47ecc71ec44d7cb60aa34cff0a486a91e206d75b194ce616da878b5b6ae146900dd776f7078a9b6a1aec8629fd4f5638435
+@@ -3708 +3708 @@
+-    "@anarchitects/nest": "npm:0.1.2"
++    "@anarchitects/nest": "file:./candidate.tgz"
