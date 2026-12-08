@@ -38,6 +38,8 @@ export interface RunNestSchematicOptions {
   isolateHostReads?: boolean;
   /** Alias colliding resource imports when registering into an Nx library module. */
   aliasResourceImports?: boolean;
+  /** Apply fresh application manifest metadata before checking repeat generation. */
+  applicationPackageTransform?: (guard: AdditiveTransform) => void;
   postTransform?: (transform: AdditiveTransform) => void | Promise<void>;
 }
 
@@ -75,14 +77,12 @@ export async function runNestSchematic(
       .filter(([path]) => path.startsWith(prefix))
       .map(([path, content]) => [path.slice(prefix.length), content])
   );
+  const stageApplication =
+    options.schematic === 'application' &&
+    (options.httpPlatform || options.applicationPackageTransform);
   const result = options.isolateHostReads
     ? await runIsolatedSchematic(scoped, options)
-    : await runNativeSchematic(
-        options.httpPlatform && options.schematic === 'application'
-          ? new Map()
-          : scoped,
-        options
-      );
+    : await runNativeSchematic(stageApplication ? new Map() : scoped, options);
   if (options.httpPlatform && options.schematic === 'sub-app') {
     transformHttpMember(
       scoped,
@@ -100,13 +100,18 @@ export async function runNestSchematic(
       result.schematicVersion,
       options.httpPlatform
     );
+  }
+  if (stageApplication) {
+    options.applicationPackageTransform?.(additiveTransform(result.after));
     // Compare final overlay bytes, never native templates, on a repeat invocation.
     for (const [path, content] of result.after) {
       const previous = before.get(path);
       if (previous && !previous.equals(content))
         throw new Error(
           `Cannot generate ${
-            httpPlatforms[options.httpPlatform].label
+            options.httpPlatform
+              ? httpPlatforms[options.httpPlatform].label
+              : 'Nest'
           } application: conflicting file ${path}. Choose an empty destination; existing applications are not migrated.`
         );
     }

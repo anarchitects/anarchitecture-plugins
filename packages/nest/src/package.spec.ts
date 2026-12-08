@@ -549,17 +549,23 @@ describe('published Nest plugin', () => {
           projectType: 'application',
           sourceRoot: 'apps/api/src',
         });
-        // Native package scripts intentionally retain Nx's normal precedence.
+        expect(native.scripts.build).toBe('nest build');
+        expect(native.scripts.start).toBe('nest start');
         expect(project.targets.build).toMatchObject({
-          executor: 'nx:run-script',
-          options: { script: 'build' },
+          executor: 'nx:run-commands',
+          options: { command: 'nest build', cwd: 'apps/api' },
+          outputs: ['{projectRoot}/dist'],
+          cache: true,
         });
         expect(project.targets.start).toMatchObject({
-          executor: 'nx:run-script',
-          options: { script: 'start' },
+          executor: 'nx:run-commands',
+          options: { command: 'nest start', cwd: 'apps/api' },
+          continuous: true,
+          cache: false,
         });
+        expect(project.targets.lint.executor).toBe('nx:run-script');
         expect(project.metadata.technologies).toContain('nest');
-        // Distinct names expose the inferred targets alongside native scripts.
+        // Explicit registration names still govern inference for this project.
         writeFileSync(
           join(workspace, 'nx.json'),
           JSON.stringify({

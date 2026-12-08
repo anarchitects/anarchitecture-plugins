@@ -126,8 +126,10 @@ describe('native Nest application generator', () => {
       root: 'apps/formatted',
       name: 'formatted',
     },
-  ])('preserves every native byte for $options', ({ options, root, name }) => {
-    runApplication(String.raw`
+  ])(
+    'preserves native output and selects lifecycle targets for $options',
+    ({ options, root, name }) => {
+      runApplication(String.raw`
       const options = ${JSON.stringify(options)};
       const expected = createTreeWithEmptyWorkspace();
       const unrelated = 'export  const   untouched={value:1}';
@@ -138,8 +140,12 @@ describe('native Nest application generator', () => {
       const callback = await applicationGenerator(tree, options);
       assert.equal(typeof callback,'function');
       assert.deepEqual(options, originalOptions);
+      const root = ${JSON.stringify(root)};
       for (const [path, bytes] of snapshotNxTree(expected)) {
-        if (!['nx.json','package.json'].includes(path)) assert.deepEqual(tree.read(path), bytes, path);
+        if (path === root+'/package.json' && !options.minimal) {
+          const native=JSON.parse(bytes);
+          assert.deepEqual(JSON.parse(tree.read(path)), {...native,nx:{includedScripts:Object.keys(native.scripts).filter(s=>s!=='build' && s!=='start')}});
+        } else if (!['nx.json','package.json'].includes(path)) assert.deepEqual(tree.read(path), bytes, path);
       }
       assert.equal(tree.read('existing/source.ts','utf8'), unrelated);
       if(options.packageManager==='pnpm') {
@@ -150,7 +156,6 @@ describe('native Nest application generator', () => {
       } else assert.deepEqual(JSON.parse(tree.read('package.json','utf8')), {...JSON.parse(originalRootManifest),workspaces:[${JSON.stringify(
         root
       )}]});
-      const root = ${JSON.stringify(root)};
       assert.deepEqual(JSON.parse(tree.read(root+'/project.json','utf8')), {
         name: ${JSON.stringify(
           name
@@ -173,7 +178,8 @@ describe('native Nest application generator', () => {
       assert.equal(await applicationGenerator(tree, options),undefined);
       assert.deepEqual(snapshotNxTree(tree), beforeRepeat);
     `);
-  });
+    }
+  );
 
   it.each(
     ['esm', 'cjs'].flatMap((mode) =>
@@ -222,6 +228,10 @@ describe('native Nest application generator', () => {
           .map(([path,bytes])=>{
             if(path==='apps/api/package.json' || path==='package.json') {
               const json=JSON.parse(bytes);
+              if(path==='apps/api/package.json' && target===tree) {
+                assert.deepEqual(json.nx, {includedScripts:Object.keys(json.scripts).filter(s=>s!=='build' && s!=='start')});
+                delete json.nx;
+              }
               if(path==='package.json') delete json.workspaces;
               if([local('./dist/utils/setup-lint').nestMemberLintScript,'oxlint --type-aware apps/ libs/'].includes(json.scripts?.lint)) json.scripts.lint='oxlint --type-aware src/ test/';
               for(const dep of ['webpack','@rspack/core','webpack-node-externals','tsconfig-paths-webpack-plugin','@swc/core','unplugin-swc',...(path==='package.json'?['@nx/vitest','vite','vitest']:[])]) delete json.devDependencies?.[dep];
@@ -294,6 +304,52 @@ describe('native Nest application generator', () => {
       await applicationGenerator(tree, {name:'api',directory:'apps/api'});
       assert.deepEqual(JSON.parse(tree.read('nx.json','utf8')), {plugins,defaultBase:'develop'});
       assert.deepEqual(JSON.parse(tree.read('apps/api/project.json','utf8')).tags, ['existing']);
+    `);
+  });
+
+  it('honors scoped and partially renamed registrations without hiding unrelated scripts', () => {
+    runApplication(String.raw`
+      const plugin='@anarchitects/nest/plugin';
+      const plugins=[
+        {plugin,include:['apps/**','!apps/legacy/**'],options:{buildTargetName:'compile'}},
+        {plugin,include:['apps/legacy/**'],options:{buildTargetName:'compile',startTargetName:'serve'}},
+        {plugin,include:['services/**'],exclude:['services/external/**']}
+      ];
+      tree.write('nx.json',JSON.stringify({plugins}));
+      for(const [name,root,hidden] of [
+        ['api','apps/product/api',['start']], ['old','apps/legacy/old',[]],
+        ['ext','services/external/ext',[]], ['svc','services/svc',['build','start']]
+      ]) {
+        await applicationGenerator(tree,{name,directory:root,skipInstall:true});
+        const manifest=JSON.parse(tree.read(root+'/package.json'));
+        assert.deepEqual(manifest.nx?.includedScripts,hidden.length ? Object.keys(manifest.scripts).filter(n=>!hidden.includes(n)) : undefined);
+      }
+      assert.deepEqual(JSON.parse(tree.read('nx.json')).plugins,plugins);
+    `);
+  });
+
+  it('preserves legacy ownership on repeat and rejects competing owners before mutation', () => {
+    runApplication(String.raw`
+      const options={name:'api',directory:'apps/api',skipInstall:true};
+      await runNestSchematic(tree,{schematic:'application',options:{name:'api',directory:'apps/api'}});
+      const old=tree.read('apps/api/package.json');
+      await applicationGenerator(tree,options);
+      assert.deepEqual(tree.read('apps/api/package.json'),old);
+      tree.write('apps/other/project.json',JSON.stringify({name:'other',targets:{build:{command:'custom'}}}));
+      let before=snapshotNxTree(tree);
+      await assert.rejects(applicationGenerator(tree,{name:'other',directory:'apps/other'}),/build.*explicit owner/);
+      assert.deepEqual(snapshotNxTree(tree),before);
+      tree.write('nx.json',JSON.stringify({plugins:[{plugin:'@anarchitects/nest/plugin',options:{buildTargetName:'lint'}}]}));
+      before=snapshotNxTree(tree);
+      await assert.rejects(applicationGenerator(tree,{name:'fresh'}),/lint.*oxlint/);
+      assert.deepEqual(snapshotNxTree(tree),before);
+      tree.write('nx.json',JSON.stringify({plugins:['@anarchitects/nest/plugin']}));
+      const manifest=JSON.parse(tree.read('apps/api/package.json'));
+      manifest.nx={includedScripts:['lint']};
+      tree.write('apps/api/package.json',JSON.stringify(manifest));
+      before=snapshotNxTree(tree);
+      await assert.rejects(applicationGenerator(tree,options),/Conflicting nx.includedScripts/);
+      assert.deepEqual(snapshotNxTree(tree),before);
     `);
   });
 
