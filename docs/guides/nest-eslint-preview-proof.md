@@ -52,7 +52,13 @@ and imported rule helper also matched their original bytes.
 
 ## Implementation boundary
 
-The missing-package preview diagnostic is accepted. Under real skip-install,
+Re-run the missing-package preview against a released Nx version when its devkit
+changes package resolution or its ESLint generator changes preview behavior.
+If the upstream generator previews the expected app and ESLint setup with zero
+consumer-file changes and zero installs, use that released path and retire the
+version-specific diagnostic for that lane.
+
+The missing-package preview diagnostic is accepted for the tested lane. Under real skip-install,
 the proposed behavior for a missing integration is to reject before staging,
 explain that the matching generator package is required, and keep normal
 one-step setup available when installation is permitted. This additional

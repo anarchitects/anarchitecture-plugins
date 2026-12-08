@@ -263,8 +263,9 @@ requires a further decision. Evaluate `@nx/oxlint` separately for consumers who
 choose Oxlint. [Owner decision](https://github.com/anarchitects/anarchitecture-plugins/issues/652#issuecomment-7526829140)
 
 The #652 installed-consumer comparison covered standard setup and configured
-reuse in ESM and CommonJS on Nx 24.1.0. Omitted selection retains native
-behavior. Explicit selection preserves consumer tooling versions, scopes and
+reuse in ESM and CommonJS on Nx 24.1.0. Verify the proposed precedence in a packed fixture: a CLI choice overrides
+the Nx generator default, an omitted CLI option honors an explicit consumer
+default, and omitting both retains native behavior even with a root ESLint config. Explicit selection preserves consumer tooling versions, scopes and
 TypeScript policy. Configured reuse needs no generated local ESLint config.
 
 The capability owner accepted a clean-workspace preview diagnostic when Nx
