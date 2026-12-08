@@ -277,6 +277,13 @@ diagnostic, while an available package permits generation without installs.
 [Decision and executed comparison](https://github.com/anarchitects/anarchitecture-plugins/issues/652) ·
 [Preview and skip-install proof](nest-eslint-preview-proof.md)
 
+A [packed selection and member proof](../audits/nest-652-selection/README.md)
+verified CLI precedence over explicit Nx defaults and native fallback, checked
+the accepted project metadata marker against existing-owner controls, and compared
+the generated files with unmodified main. Standard init in a partially configured
+workspace also added a lint target to an existing sibling. The report records
+the scope and package-resolution limits and the opt-in SemVer recommendation.
+
 For the first delivery, test the narrow pre-mutation guard for plugin member routes;
 do not implement full member lint support or an existing-app converter. Direct
 Nest CLI conversion is outside that safeguard and must be documented. Keep

@@ -1,0 +1,164 @@
+--- a/package.json
++++ b/package.json
+@@ -3 +3 @@
+-  "version": "0.1.2",
++  "version": "0.0.0-proof.652",
+@@ -96 +96,2 @@
+-  "generators": "./generators.json"
++  "generators": "./generators.json",
++  "private": true
+--- a/schemas/application.json
++++ b/schemas/application.json
+@@ -9 +9,5 @@
+-      "enum": ["node", "express", "fastify"],
++      "enum": [
++        "node",
++        "express",
++        "fastify"
++      ],
+@@ -55 +59,4 @@
+-      "enum": ["cjs", "esm"],
++      "enum": [
++        "cjs",
++        "esm"
++      ],
+@@ -116,0 +124,8 @@
++    },
++    "linter": {
++      "type": "string",
++      "enum": [
++        "native",
++        "eslint"
++      ],
++      "description": "Fixture selection"
+@@ -119 +134,3 @@
+-  "required": ["name"],
++  "required": [
++    "name"
++  ],
+--- a/generators.json
++++ b/generators.json
+@@ -9 +9 @@
+-      "factory": "./dist/generators/application/generator",
++      "factory": "./dist/generators/application/selection-proof.cjs",
+@@ -16 +16,3 @@
+-      "aliases": ["app"],
++      "aliases": [
++        "app"
++      ],
+@@ -22 +24,3 @@
+-      "aliases": ["lib"],
++      "aliases": [
++        "lib"
++      ],
+@@ -28 +32,3 @@
+-      "aliases": ["res"],
++      "aliases": [
++        "res"
++      ],
+@@ -34 +40,3 @@
+-      "aliases": ["cl"],
++      "aliases": [
++        "cl"
++      ],
+@@ -40 +48,3 @@
+-      "aliases": ["itf"],
++      "aliases": [
++        "itf"
++      ],
+@@ -46 +56,3 @@
+-      "aliases": ["mo"],
++      "aliases": [
++        "mo"
++      ],
+@@ -52 +64,3 @@
+-      "aliases": ["pr"],
++      "aliases": [
++        "pr"
++      ],
+@@ -58 +72,3 @@
+-      "aliases": ["s"],
++      "aliases": [
++        "s"
++      ],
+@@ -64 +80,3 @@
+-      "aliases": ["co"],
++      "aliases": [
++        "co"
++      ],
+@@ -70 +88,3 @@
+-      "aliases": ["d"],
++      "aliases": [
++        "d"
++      ],
+@@ -76 +96,3 @@
+-      "aliases": ["f"],
++      "aliases": [
++        "f"
++      ],
+@@ -82 +104,3 @@
+-      "aliases": ["ga"],
++      "aliases": [
++        "ga"
++      ],
+@@ -88 +112,3 @@
+-      "aliases": ["gu"],
++      "aliases": [
++        "gu"
++      ],
+@@ -94 +120,3 @@
+-      "aliases": ["itc"],
++      "aliases": [
++        "itc"
++      ],
+@@ -100 +128,3 @@
+-      "aliases": ["mi"],
++      "aliases": [
++        "mi"
++      ],
+@@ -106 +136,3 @@
+-      "aliases": ["pi"],
++      "aliases": [
++        "pi"
++      ],
+@@ -112 +144,3 @@
+-      "aliases": ["r"],
++      "aliases": [
++        "r"
++      ],
+@@ -118 +152,3 @@
+-      "aliases": ["config"],
++      "aliases": [
++        "config"
++      ],
+--- /dev/null
++++ b/dist/generators/application/selection-proof.cjs
+@@ -0,0 +1,22 @@
++const {readJson,writeJson} = require('@nx/devkit');
++const original = require('./generator.js').default;
++module.exports = async function probe(tree, {linter, ...options}) {
++  if (linter !== 'eslint') return original(tree, options);
++  const root = options.directory;
++  if (!root || tree.exists(root) || !options.skipInstall) throw Error('Fixture requires an empty destination and skipInstall');
++  const callback = await original(tree,options);
++  const path = root+'/package.json';
++  const manifest = readJson(tree,path);
++  if (manifest.scripts.lint !== 'oxlint --type-aware src/ test/') throw Error('Unexpected scaffold');
++  delete manifest.scripts.lint;
++  delete manifest.devDependencies.oxlint;
++  delete manifest.devDependencies['oxlint-tsgolint'];
++  if (manifest.nx?.includedScripts) manifest.nx.includedScripts = manifest.nx.includedScripts.filter(name=>name!=='lint');
++  writeJson(tree,path,manifest);
++  tree.delete(root+'/.oxlintrc.json');
++  const projectPath = root+'/project.json', project=readJson(tree,projectPath);
++  project.metadata ??= {};
++  project.metadata['@anarchitects/nest'] = {linter:'eslint'};
++  writeJson(tree,projectPath,project);
++  return callback;
++};
+--- a/dist/utils/generate-nest-member.js
++++ b/dist/utils/generate-nest-member.js
+@@ -68,0 +69,3 @@
++    if (tree.exists(at('project.json')) && (0, devkit_1.readJson)(tree, at('project.json')).metadata?.['@anarchitects/nest']?.linter === 'eslint') {
++        throw new Error('Proof: native members unavailable for selected ESLint owner');
++    }
