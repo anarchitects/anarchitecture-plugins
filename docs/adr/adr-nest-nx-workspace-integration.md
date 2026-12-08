@@ -150,6 +150,11 @@ Fresh Oxlint omission therefore still needs the lint-specific architecture
 decision. [Lifecycle comparison](../audits/nest-660-2026-12-05/README.md) ·
 [Target and cache proof](../audits/nest-646-2026-12-08/README.md)
 
+Changing the documented default script precedence for freshly generated apps
+requires breaking-change release intent. The guide records the consumer
+upgrade paths and the zero-major release dry run.
+[SemVer assessment](../guides/nest-nx-workspace-integration.md#semver-assessment-for-generated-build-and-start-targets)
+
 ### 2. Resolve workspace policy before generating changes
 
 Inspect existing project ownership, manifests, package-manager settings, Nx

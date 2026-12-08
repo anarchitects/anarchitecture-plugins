@@ -508,8 +508,46 @@ allowlist when exposing later-added scripts to Nx. Existing projects retain
 their script overrides and configured target names.
 [Target ownership decision](../adr/adr-nest-nx-workspace-integration.md#target-ownership-for-newly-generated-independent-applications)
 
-Before implementation under #646, record the SemVer impact of changing
-generator behavior. For delivery, compare a fresh default
+#### SemVer assessment for generated build and start targets
+
+**Breaking generator change for `nx-nest`.** The published 0.1.2 quick start
+documents that same-named package scripts take precedence over Nest inference.
+After the accepted change, generating a fresh independent TypeScript ESM or
+CommonJS app with default registration gives Nx ownership of the ordinary
+build/start targets. For example, a consumer that adds a pre-build step to
+the app's `build` script will still run it with `yarn build`, while
+`nx build <app>` will run the inferred `nest build` with its declared
+dependencies, outputs and cache. The same generator invocation therefore
+changes a documented customization path. [Published quick start](https://github.com/anarchitects/anarchitecture-plugins/blob/829014a18212998a643f9098e2425d57b79c8794/packages/nest/README.md#L127-L141)
+
+**Upgrade guidance.** Existing apps need no migration. For a fresh app that
+requires script-owned `build` and `start` in Nx, configure distinct inferred
+names **before generation** (the published guide uses `compile` and `serve`).
+Changing an existing registration affects its whole scope. In the default-name case, use
+the package manager for customized direct scripts and add any later script
+that should be an Nx target to the app's `nx.includedScripts` allowlist.
+Include these choices in the implementation's quick start and release notes.
+
+**Release intent.** Use a breaking implementation commit such as
+`feat(nx-nest)!: infer build and start for newly generated apps` and describe
+the script-ownership change in its `BREAKING CHANGE:` footer. Preserve the
+marker when squashing. Meta ADR-0013 maps breaking intent on a published
+`0.x` package to a minor increment. This documentation uses the non-bumping
+`docs(nx-nest)` type. [Meta zero-major policy](https://github.com/anarchitects/anarchitecture-meta/blob/fbd4177a409cee38a6e1dcc5ec8e9984b841918b/adr/0013-package-initial-release-and-nx-versioning.md#zero-major-versions-and-explicit-stabilization)
+
+**Version-only verification (8 December 2026).** npm reported `latest=0.1.2`
+and its `gitHead` matched the commit tagged `nx-nest@0.1.2`. In a disposable
+clone of Plugins `b36ee06`, Nx 24.1.0 ran `nx release version
+--projects=nx-nest --dry-run` twice, with the workspace pre-version build hook
+omitted in both runs. The existing history produced a patch preview of
+`0.1.3`. Adding a synthetic package-local commit with the breaking subject
+and footer produced a `major` specifier and a zero-major preview of **0.2.0**.
+The actual implementation and release history determine the eventual version.
+Repeat the normal release dry run against the implementation candidate.
+
+#### Implementation and lint follow-up
+
+The #646 assessment covers the accepted build/start default. For delivery, compare a fresh default
 app with a workspace using distinct names. Verify effective commands, cwd,
 build restoration and HTTP startup, preservation of a custom direct script,
 visibility of a later-added script, and preservation of existing apps on
