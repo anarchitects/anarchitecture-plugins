@@ -17,6 +17,17 @@ Accepted
 5. Nest 12 is the currently verified tooling target; new feature development aims at the latest stable Nest major through verified adoption under [Meta ADR-0022](https://github.com/anarchitects/anarchitecture-meta/blob/main/adr/0022-core-framework-lifecycle-90-day-maintenance.md). This Nest 12-only plugin must not claim Nest 11 tooling support by widening peer ranges or scaffolding obsolete majors. Published libraries with supported previous-major runtimes receive security/critical maintenance for 90 calendar days from their own first verified successor-major release, subject to documented grandfathered commitments. Generator upgrades and release-line changes require independent review.
 6. Smoke-test generated clean consumers and dependency installation, ESM/CJS as supported, security/validation behavior and exact package API/peer availability. Update public README only when features ship.
 
+### Explicit shared ESLint selection
+
+Johan accepted one lint-specific exception for #652. When a consumer explicitly
+selects a verified shared ESLint setup for a fresh independent full TypeScript
+ESM or CommonJS app in an empty non-root destination, the generator may omit
+the pinned scaffold’s known Oxlint config, lint script and Oxlint-only dependency
+entries during staging. Preserve all existing files, explicit dependencies and
+the general additive guard. Unexpected scaffold contents require a diagnostic
+before writing. Automatic selection requires a separate decision.
+[Owner decision](https://github.com/anarchitects/anarchitecture-plugins/issues/652#issuecomment-7526829140)
+
 ## References
 
 - [Meta Nest-first policy](https://github.com/anarchitects/anarchitecture-meta/blob/main/adr/0010-nest-first-runtime-and-dependency-policy.md)
