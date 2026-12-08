@@ -114,6 +114,42 @@ Package scripts and native CLI usage may coexist with Nx, but advertised Nx
 commands must retain the promised task semantics. The core remains portable and
 MIT-licensed under the repository's existing package exception.
 
+#### Target ownership for newly generated independent applications
+
+**Accepted on 8 December 2026 by Johan as capability owner and technical
+maintainer under #646.** [Acceptance record](https://github.com/anarchitects/anarchitecture-plugins/pull/667#issuecomment-7521901743)
+
+For a new full TypeScript ESM or CommonJS app in an empty destination, use ordinary
+`nx build <app>` and `nx start <app>` when the workspace uses the default Nest
+inference names. Nest runs both commands from the app root. Nx supplies build
+inputs, outputs and caching, and marks start continuous and uncached. Direct
+package-manager commands retain the generated Nest scripts.
+
+Where a known fresh script collides with its intended inferred target, add
+`nx.includedScripts` to the **app's package.json**. Derive the list from
+the actual scaffold and exclude only those verified collisions. Retain every
+other generated script in the list. When there is no collision, ordinary Nx
+script discovery can continue without an allowlist. Once an allowlist exists,
+a consumer adding a script must add its name to expose it as an Nx script target.
+Editing the direct build or start script then affects the package-manager command
+only. Generated guidance must explain both consequences.
+
+Honor the workspace's registered plugin scope and configured target names.
+Distinct names such as `compile` and `launch` are a proven choice for consumers
+who want their package scripts to own `build` and `start`. Renaming a registered
+plugin target can affect every app in scope, so a generator must preserve that
+registration. Preserve existing projects and their script overrides on upgrade.
+If a selected target already has a custom owner, an existing allowlist conflicts,
+or the staged script is unfamiliar, identify the conflict before writing.
+
+Lint ownership follows the separate selection in section 2a. In native mode the
+generated Oxlint script remains available to Nx. In admitted shared ESLint mode
+the workspace's configured `@nx/eslint` target owns the check. Hiding an Oxlint
+script from Nx still leaves it callable through Yarn, as the proof demonstrated.
+Fresh Oxlint omission therefore still needs the lint-specific architecture
+decision. [Lifecycle comparison](../audits/nest-660-2026-12-05/README.md) ·
+[Target and cache proof](../audits/nest-646-2026-12-08/README.md)
+
 ### 2. Resolve workspace policy before generating changes
 
 Inspect existing project ownership, manifests, package-manager settings, Nx
