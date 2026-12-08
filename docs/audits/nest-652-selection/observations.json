@@ -1,0 +1,614 @@
+{
+  "pluginsCommit": "4786d55f5338d27380f1ea60507fc6ac93de3179",
+  "metaCommit": "fbd4177a409cee38a6e1dcc5ec8e9984b841918b",
+  "prototype": {
+    "name": "@anarchitects/nest",
+    "version": "0.0.0-proof.652",
+    "shasum": "535f0a434f0b91bd33b16259b032ab72d8d1909d",
+    "integrity": "sha512-yNdlD4QuoItmYRt4wslVLlzMka4VyZqJpjvwIAJLkaPzPPqqzijdQhAUC3wMYdjUT8LXyFZkC+NKzUv8fM195A==",
+    "filename": "anarchitects-nest-0.0.0-proof.652.tgz"
+  },
+  "versions": {
+    "nx": "24.1.0",
+    "@nx/devkit": "24.1.0",
+    "@nx/eslint": "24.1.0",
+    "eslint": "10.9.1",
+    "typescript-eslint": "8.74.0",
+    "typescript": "6.0.3",
+    "@nestjs/schematics": "12.0.13"
+  },
+  "lockSha256": {
+    "host": "2d0e4d4bd18563345dc1010c452168c0b0f7b4cc1d5d7fc5b33f689cbbb71576",
+    "baseline": "ff5bd495dfa9192e37da1cc19cc623bfacdc990e4b3a097946570f9f40e465fe",
+    "partial": "b1d24f7c26063cf19d56bf44a7722dd16cdf6ec508f8de65a0dc56147509acf3",
+    "absent-plugin": "c8168843531451e37b006ce4caf0b69ae46ae26e043446d446e8286fe2623171"
+  },
+  "workspace": {
+    "name": "proof-shared",
+    "private": true,
+    "packageManager": "yarn@4.19.0",
+    "workspaces": ["apps/product/*", "tools/proof"],
+    "dependencies": {
+      "@anarchitects/nest": "file:./candidate.tgz",
+      "@nestjs/cli": "12.0.13",
+      "@nestjs/common": "12.5.0",
+      "@nestjs/core": "12.5.0",
+      "@nestjs/platform-express": "12.5.0",
+      "@nestjs/schematics": "12.0.13",
+      "@nx/devkit": "24.1.0",
+      "@types/node": "24.10.0",
+      "nx": "24.1.0",
+      "reflect-metadata": "0.2.2",
+      "rxjs": "7.8.2",
+      "typescript": "6.0.3"
+    },
+    "devDependencies": {
+      "@nx/eslint": "24.1.0",
+      "eslint": "10.9.1",
+      "typescript-eslint": "8.74.0"
+    }
+  },
+  "flatConfig": "import tseslint from 'typescript-eslint';\nimport severity from './policy/shared-rules.mjs';\n\nexport default [\n  { ignores: ['**/dist/**'] },\n  { files: ['apps/product/*/src/**/*.ts', 'apps/product/*/test/**/*.ts'], languageOptions: { parser: tseslint.parser }, rules: { 'no-debugger': severity } }\n];\n",
+  "sharedHelper": "export default 'error';\n",
+  "selectionNxJson": {
+    "plugins": [
+      "@anarchitects/nest/plugin",
+      {
+        "plugin": "@nx/eslint/plugin",
+        "options": {
+          "cwd": "workspaceRoot"
+        }
+      }
+    ],
+    "targetDefaults": {
+      "lint": {
+        "inputs": ["...", "{workspaceRoot}/policy/shared-rules.mjs"]
+      }
+    },
+    "generators": {
+      "@anarchitects/nest:application": {
+        "linter": "eslint"
+      }
+    }
+  },
+  "scopedNxJson": {
+    "plugins": [
+      "@anarchitects/nest/plugin",
+      {
+        "plugin": "@nx/eslint/plugin",
+        "include": ["apps/product/**/*"],
+        "exclude": ["apps/product/api-cjs/**/*"],
+        "options": {
+          "targetName": "quality",
+          "cwd": "workspaceRoot"
+        }
+      }
+    ],
+    "targetDefaults": {
+      "lint": {
+        "inputs": ["...", "{workspaceRoot}/policy/shared-rules.mjs"]
+      },
+      "quality": {
+        "inputs": ["...", "{workspaceRoot}/policy/shared-rules.mjs"]
+      }
+    }
+  },
+  "fileComparison": {
+    "controlIntegrity": "sha512-3tKk7gcsqsSzWl6fUoJdKZekmVgksC74O9fBjI02X1GKDCll4ZVXpXZr2+XRUaCKAiyuMHAGjv78wiCG7fBnfw==",
+    "comparisons": [
+      {
+        "name": "native-fallback",
+        "module": "esm",
+        "originalFileCount": 18,
+        "prototypeFileCount": 18,
+        "changed": []
+      },
+      {
+        "name": "override-native",
+        "module": "cjs",
+        "originalFileCount": 18,
+        "prototypeFileCount": 18,
+        "changed": []
+      },
+      {
+        "name": "default-eslint",
+        "module": "esm",
+        "originalFileCount": 18,
+        "prototypeFileCount": 17,
+        "changed": [".oxlintrc.json", "package.json", "project.json"]
+      },
+      {
+        "name": "explicit-eslint",
+        "module": "cjs",
+        "originalFileCount": 18,
+        "prototypeFileCount": 17,
+        "changed": [".oxlintrc.json", "package.json", "project.json"]
+      }
+    ]
+  },
+  "generatorInvocations": [
+    {
+      "label": "absent-preview",
+      "command": [
+        "nx",
+        "g",
+        "@anarchitects/nest:application",
+        "native-fallback",
+        "--directory=apps/product/native-fallback",
+        "--type=esm",
+        "--packageManager=yarn",
+        "--skipInstall",
+        "--dry-run"
+      ],
+      "exit": 0,
+      "changed": []
+    },
+    {
+      "label": "absent",
+      "command": [
+        "nx",
+        "g",
+        "@anarchitects/nest:application",
+        "native-fallback",
+        "--directory=apps/product/native-fallback",
+        "--type=esm",
+        "--packageManager=yarn",
+        "--skipInstall"
+      ],
+      "exit": 0,
+      "changed": [
+        "apps/product/native-fallback/.gitattributes",
+        "apps/product/native-fallback/.oxlintrc.json",
+        "apps/product/native-fallback/.prettierrc",
+        "apps/product/native-fallback/AGENTS.md",
+        "apps/product/native-fallback/README.md",
+        "apps/product/native-fallback/nest-cli.json",
+        "apps/product/native-fallback/package.json",
+        "apps/product/native-fallback/project.json",
+        "apps/product/native-fallback/src/app.controller.spec.ts",
+        "apps/product/native-fallback/src/app.controller.ts",
+        "apps/product/native-fallback/src/app.module.ts",
+        "apps/product/native-fallback/src/app.service.ts",
+        "apps/product/native-fallback/src/main.ts",
+        "apps/product/native-fallback/test/app.e2e-spec.ts",
+        "apps/product/native-fallback/tsconfig.build.json",
+        "apps/product/native-fallback/tsconfig.json",
+        "apps/product/native-fallback/vitest.config.e2e.ts",
+        "apps/product/native-fallback/vitest.config.ts"
+      ],
+      "lint": {
+        "script": "lint"
+      },
+      "executor": "nx:run-script",
+      "marker": null
+    },
+    {
+      "label": "explicit-preview",
+      "command": [
+        "nx",
+        "g",
+        "@anarchitects/nest:application",
+        "explicit-eslint",
+        "--directory=apps/product/explicit-eslint",
+        "--type=cjs",
+        "--packageManager=yarn",
+        "--skipInstall",
+        "--linter=eslint",
+        "--dry-run"
+      ],
+      "exit": 0,
+      "changed": []
+    },
+    {
+      "label": "explicit",
+      "command": [
+        "nx",
+        "g",
+        "@anarchitects/nest:application",
+        "explicit-eslint",
+        "--directory=apps/product/explicit-eslint",
+        "--type=cjs",
+        "--packageManager=yarn",
+        "--skipInstall",
+        "--linter=eslint"
+      ],
+      "exit": 0,
+      "changed": [
+        "apps/product/explicit-eslint/.gitattributes",
+        "apps/product/explicit-eslint/.prettierrc",
+        "apps/product/explicit-eslint/AGENTS.md",
+        "apps/product/explicit-eslint/README.md",
+        "apps/product/explicit-eslint/jest.config.ts",
+        "apps/product/explicit-eslint/nest-cli.json",
+        "apps/product/explicit-eslint/package.json",
+        "apps/product/explicit-eslint/project.json",
+        "apps/product/explicit-eslint/src/app.controller.spec.ts",
+        "apps/product/explicit-eslint/src/app.controller.ts",
+        "apps/product/explicit-eslint/src/app.module.ts",
+        "apps/product/explicit-eslint/src/app.service.ts",
+        "apps/product/explicit-eslint/src/main.ts",
+        "apps/product/explicit-eslint/test/app.e2e-spec.ts",
+        "apps/product/explicit-eslint/test/jest-e2e.json",
+        "apps/product/explicit-eslint/tsconfig.build.json",
+        "apps/product/explicit-eslint/tsconfig.json"
+      ],
+      "lint": {
+        "cwd": ".",
+        "command": "eslint apps/product/explicit-eslint"
+      },
+      "executor": "nx:run-commands",
+      "marker": {
+        "linter": "eslint"
+      }
+    },
+    {
+      "label": "default-preview",
+      "command": [
+        "nx",
+        "g",
+        "@anarchitects/nest:application",
+        "default-eslint",
+        "--directory=apps/product/default-eslint",
+        "--type=esm",
+        "--packageManager=yarn",
+        "--skipInstall",
+        "--dry-run"
+      ],
+      "exit": 0,
+      "changed": []
+    },
+    {
+      "label": "default",
+      "command": [
+        "nx",
+        "g",
+        "@anarchitects/nest:application",
+        "default-eslint",
+        "--directory=apps/product/default-eslint",
+        "--type=esm",
+        "--packageManager=yarn",
+        "--skipInstall"
+      ],
+      "exit": 0,
+      "changed": [
+        "apps/product/default-eslint/.gitattributes",
+        "apps/product/default-eslint/.prettierrc",
+        "apps/product/default-eslint/AGENTS.md",
+        "apps/product/default-eslint/README.md",
+        "apps/product/default-eslint/nest-cli.json",
+        "apps/product/default-eslint/package.json",
+        "apps/product/default-eslint/project.json",
+        "apps/product/default-eslint/src/app.controller.spec.ts",
+        "apps/product/default-eslint/src/app.controller.ts",
+        "apps/product/default-eslint/src/app.module.ts",
+        "apps/product/default-eslint/src/app.service.ts",
+        "apps/product/default-eslint/src/main.ts",
+        "apps/product/default-eslint/test/app.e2e-spec.ts",
+        "apps/product/default-eslint/tsconfig.build.json",
+        "apps/product/default-eslint/tsconfig.json",
+        "apps/product/default-eslint/vitest.config.e2e.ts",
+        "apps/product/default-eslint/vitest.config.ts"
+      ],
+      "lint": {
+        "cwd": ".",
+        "command": "eslint apps/product/default-eslint"
+      },
+      "executor": "nx:run-commands",
+      "marker": {
+        "linter": "eslint"
+      }
+    },
+    {
+      "label": "override-preview",
+      "command": [
+        "nx",
+        "g",
+        "@anarchitects/nest:application",
+        "override-native",
+        "--directory=apps/product/override-native",
+        "--type=cjs",
+        "--packageManager=yarn",
+        "--skipInstall",
+        "--linter=native",
+        "--dry-run"
+      ],
+      "exit": 0,
+      "changed": []
+    },
+    {
+      "label": "override",
+      "command": [
+        "nx",
+        "g",
+        "@anarchitects/nest:application",
+        "override-native",
+        "--directory=apps/product/override-native",
+        "--type=cjs",
+        "--packageManager=yarn",
+        "--skipInstall",
+        "--linter=native"
+      ],
+      "exit": 0,
+      "changed": [
+        "apps/product/override-native/.gitattributes",
+        "apps/product/override-native/.oxlintrc.json",
+        "apps/product/override-native/.prettierrc",
+        "apps/product/override-native/AGENTS.md",
+        "apps/product/override-native/README.md",
+        "apps/product/override-native/jest.config.ts",
+        "apps/product/override-native/nest-cli.json",
+        "apps/product/override-native/package.json",
+        "apps/product/override-native/project.json",
+        "apps/product/override-native/src/app.controller.spec.ts",
+        "apps/product/override-native/src/app.controller.ts",
+        "apps/product/override-native/src/app.module.ts",
+        "apps/product/override-native/src/app.service.ts",
+        "apps/product/override-native/src/main.ts",
+        "apps/product/override-native/test/app.e2e-spec.ts",
+        "apps/product/override-native/test/jest-e2e.json",
+        "apps/product/override-native/tsconfig.build.json",
+        "apps/product/override-native/tsconfig.json"
+      ],
+      "lint": {
+        "script": "lint"
+      },
+      "executor": "nx:run-script",
+      "marker": null
+    },
+    {
+      "label": "default-eslint-sub-app",
+      "command": [
+        "nx",
+        "g",
+        "@anarchitects/nest:sub-app",
+        "inner",
+        "--project=default-eslint",
+        "--skipInstall"
+      ],
+      "exit": 1,
+      "changed": []
+    },
+    {
+      "label": "default-eslint-library",
+      "command": [
+        "nx",
+        "g",
+        "@anarchitects/nest:library",
+        "inner",
+        "--project=default-eslint",
+        "--skipInstall"
+      ],
+      "exit": 1,
+      "changed": []
+    },
+    {
+      "label": "explicit-eslint-sub-app",
+      "command": [
+        "nx",
+        "g",
+        "@anarchitects/nest:sub-app",
+        "inner",
+        "--project=explicit-eslint",
+        "--skipInstall"
+      ],
+      "exit": 1,
+      "changed": []
+    },
+    {
+      "label": "explicit-eslint-library",
+      "command": [
+        "nx",
+        "g",
+        "@anarchitects/nest:library",
+        "inner",
+        "--project=explicit-eslint",
+        "--skipInstall"
+      ],
+      "exit": 1,
+      "changed": []
+    },
+    {
+      "label": "unmarked-sub-app",
+      "command": [
+        "nx",
+        "g",
+        "@anarchitects/nest:sub-app",
+        "inner",
+        "--project=native-fallback",
+        "--skipInstall",
+        "--dry-run"
+      ],
+      "exit": 0,
+      "changed": []
+    },
+    {
+      "label": "unmarked-library",
+      "command": [
+        "nx",
+        "g",
+        "@anarchitects/nest:library",
+        "inner",
+        "--project=native-fallback",
+        "--skipInstall",
+        "--dry-run"
+      ],
+      "exit": 0,
+      "changed": []
+    },
+    {
+      "label": "independent-library",
+      "command": [
+        "nx",
+        "g",
+        "@anarchitects/nest:library",
+        "model",
+        "--directory=libs/model",
+        "--skipInstall",
+        "--dry-run"
+      ],
+      "exit": 0,
+      "changed": []
+    },
+    {
+      "label": "custom-owner-sub-app",
+      "command": [
+        "nx",
+        "g",
+        "@anarchitects/nest:sub-app",
+        "inner",
+        "--project=api",
+        "--skipInstall",
+        "--dry-run"
+      ],
+      "exit": 0,
+      "changed": []
+    },
+    {
+      "label": "custom-owner-library",
+      "command": [
+        "nx",
+        "g",
+        "@anarchitects/nest:library",
+        "inner",
+        "--project=api",
+        "--skipInstall",
+        "--dry-run"
+      ],
+      "exit": 0,
+      "changed": []
+    }
+  ],
+  "partialSetup": [
+    {
+      "label": "before",
+      "targets": {
+        "api": {},
+        "api-cjs": {}
+      }
+    },
+    {
+      "label": "partial-preview",
+      "command": ["nx", "g", "@nx/eslint:init", "--dry-run"],
+      "exit": 0,
+      "changed": []
+    },
+    {
+      "label": "partial-init",
+      "command": ["nx", "g", "@nx/eslint:init"],
+      "exit": 0,
+      "changed": ["nx.json"]
+    },
+    {
+      "label": "global",
+      "targets": {
+        "api": {
+          "lint": {
+            "options": {
+              "cwd": "apps/product/api",
+              "command": "eslint ."
+            },
+            "inputs": [
+              "default",
+              "^default",
+              "{workspaceRoot}/eslint.config.mjs",
+              "{workspaceRoot}/tools/eslint-rules/**/*",
+              {
+                "externalDependencies": ["eslint"]
+              },
+              "{workspaceRoot}/policy/shared-rules.mjs"
+            ]
+          }
+        },
+        "api-cjs": {
+          "lint": {
+            "options": {
+              "cwd": "apps/product/api-cjs",
+              "command": "eslint ."
+            },
+            "inputs": [
+              "default",
+              "^default",
+              "{workspaceRoot}/eslint.config.mjs",
+              "{workspaceRoot}/tools/eslint-rules/**/*",
+              {
+                "externalDependencies": ["eslint"]
+              },
+              "{workspaceRoot}/policy/shared-rules.mjs"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "label": "partial-repeat",
+      "command": ["nx", "g", "@nx/eslint:init"],
+      "exit": 0,
+      "changed": []
+    },
+    {
+      "label": "scoped",
+      "targets": {
+        "api": {
+          "quality": {
+            "options": {
+              "cwd": ".",
+              "command": "eslint apps/product/api"
+            },
+            "inputs": [
+              "default",
+              "^default",
+              "{workspaceRoot}/eslint.config.mjs",
+              "{workspaceRoot}/tools/eslint-rules/**/*",
+              {
+                "externalDependencies": ["eslint"]
+              }
+            ]
+          }
+        },
+        "api-cjs": {}
+      }
+    },
+    {
+      "label": "scoped-with-helper",
+      "targets": {
+        "api": {
+          "quality": {
+            "options": {
+              "cwd": ".",
+              "command": "eslint apps/product/api"
+            },
+            "inputs": [
+              "default",
+              "^default",
+              "{workspaceRoot}/eslint.config.mjs",
+              "{workspaceRoot}/tools/eslint-rules/**/*",
+              {
+                "externalDependencies": ["eslint"]
+              },
+              "{workspaceRoot}/policy/shared-rules.mjs"
+            ]
+          }
+        },
+        "api-cjs": {}
+      }
+    },
+    {
+      "label": "custom-name-cache",
+      "cold": 0,
+      "warm": "1/1 hit",
+      "helperOnlyExit": 1,
+      "rule": "no-debugger"
+    }
+  ],
+  "missingPackage": [
+    {
+      "label": "omitted-dependency-real",
+      "command": ["nx", "g", "control-652:init"],
+      "exit": 1,
+      "changed": [],
+      "hostEslint": "10.9.1",
+      "diagnostic": "Unable to find `eslint`. Ensure a valid `eslint` version is installed.",
+      "afterRejectionLintTarget": false
+    }
+  ]
+}
