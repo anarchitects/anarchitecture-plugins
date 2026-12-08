@@ -58,12 +58,12 @@ If the upstream generator previews the expected app and ESLint setup with zero
 consumer-file changes and zero installs, use that released path and retire the
 version-specific diagnostic for that lane.
 
-The missing-package preview diagnostic is accepted for the tested lane. Under real skip-install,
-the proposed behavior for a missing integration is to reject before staging,
-explain that the matching generator package is required, and keep normal
-one-step setup available when installation is permitted. This additional
-skip-install behavior needs capability-owner acceptance. A temporary install
-would violate the existing no-install contract. The two paths with an available
-package can proceed independently. Verify the diagnostic, pre-mutation rejection
-and install behavior again through the eventual packed public generator.
+Johan accepted the missing-package preview diagnostic and the separate real
+`--skipInstall` guard on 8 December 2026. Ordinary generation uses standard Nx
+setup. For explicit ESLint with `--skipInstall`, the Anarchitects generator must
+check availability before staging. If the matching package is missing, report
+how to make it available or rerun with installation enabled. When it is available,
+stage the applicable setup or reuse the existing policy and skip installation.
+Verify zero temporary and workspace install attempts through the eventual packed
+public generator, including zero consumer-file changes on rejection.
 [Upstream resolution and temporary installation](https://github.com/nrwl/nx/blob/24.1.0/packages/devkit/src/utils/package-json.ts#L847-L872)

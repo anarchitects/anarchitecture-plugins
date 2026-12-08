@@ -271,7 +271,9 @@ TypeScript policy. Configured reuse needs no generated local ESLint config.
 The capability owner accepted a clean-workspace preview diagnostic when Nx
 cannot resolve the matching ESLint generator package. Check zero consumer-file
 changes and zero install attempts on rejection. With the package available,
-check the normal Nx virtual preview and verify skip-install independently.
+check the normal Nx virtual preview. For real `--skipInstall`, the owner also
+accepted a check before staging: a missing generator package requires a
+diagnostic, while an available package permits generation without installs.
 [Decision and executed comparison](https://github.com/anarchitects/anarchitecture-plugins/issues/652) ·
 [Preview and skip-install proof](nest-eslint-preview-proof.md)
 

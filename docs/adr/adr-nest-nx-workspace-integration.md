@@ -226,6 +226,14 @@ The rejection must leave consumer files and the lockfile unchanged and run no
 installation. Normal generation can acquire the package. When it is available,
 preview the applicable changes without writes or installs. [Owner decision and proof](https://github.com/anarchitects/anarchitecture-plugins/issues/652)
 
+Johan also accepted the behavior for real generation with explicit ESLint and
+`--skipInstall`. Honor the Anarchitects generator's no-install contract,
+including temporary installs. If the matching ESLint generator package is
+unavailable, stop before staging changes and explain both recovery options:
+make the matching package available and retry, or allow standard Nx setup by
+omitting `--skipInstall`. When the package is available, generate the files
+and leave dependency installation to the consumer. [Decision and proof](../guides/nest-eslint-preview-proof.md#implementation-boundary)
+
 The original candidate proof used Nx 24 / matching `@nx/eslint` / ESLint 9,
 with observed 24.0.6 remaining unverified. The
 [post-#663 follow-up](../guides/nest-nx-workspace-integration.md#nx-241-follow-up-after-pr-663)
