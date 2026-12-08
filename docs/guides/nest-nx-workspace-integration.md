@@ -256,12 +256,12 @@ The [post-#663 follow-up](#nx-241-follow-up-after-pr-663) proposes a primary
 Nx 24.1.0 / ESLint 10 lane for the same bounded scope. Owner admission remains
 pending; the earlier candidate and its dated source observations are retained.
 
-Before implementation, record: (1) acceptance of the bounded non-additive refinement,
-(2) exact option/default and destination-policy detection semantics, (3) exact
-candidate lane and effective task/config/cache contract, and (4) generation-behavior
-compatibility impact. These are lint-specific W1/W2 decisions, not completion of
-all #646. W7/W8 accompany the slice. This review records proposals, not their
-owner acceptance or a new instruction to implement.
+The owner accepted the lint-specific exception for explicit shared ESLint selection.
+For implementation entry, record the option and default semantics, destination
+detection and durable owner identification, compatibility/SemVer impact, and
+the exact task/config/cache proof lane. Omission based on automatic detection
+requires a further decision. Evaluate `@nx/oxlint` separately for consumers who
+choose Oxlint. [Owner decision](https://github.com/anarchitects/anarchitecture-plugins/issues/652#issuecomment-7526829140)
 
 No automatic ESLint setup/installation, alignment upgrade, plugin-scope widening, TypeScript
 policy rewrite or shared-config repair is part of admission. Ordinary installation
@@ -405,7 +405,7 @@ upstream commitments. No Nx native Nest inference entry point was found in the
 | C01 — topology; N/X                             | Read-only owner/member discovery with metadata and scope checks                                      | Nx project discovery exists; no released native Nest owner/member plugin   | U1/U3; member topology separately                                    | Released native discovery parity; custom paths and measured graph cost                                   |
 | C02 — policy resolution; N/X/G                  | Native scaffolding, explicit HTTP defaults and bounded metadata overlays; no general tooling planner | Generator linter/formatter/test choices via Nx Node integration            | Separate native-generation/policy integration after U1               | Consumer-policy precedence, ambiguity and safe native integration                                        |
 | C03 — formatting/editor/ignore; X               | Native local formatting; shared-policy integration gap                                               | Nx formatter selection and workspace format tooling                        | Separate policy adapter; no new formatter engine                     | Real shared resolution and avoiding unintended local shadowing                                           |
-| C04 — lint; X/G, #652                           | Native Oxlint/member scope; independent shared ESLint gap                                            | Existing Nx ESLint inference/execution and generator integration           | #652 reuse; generic native policy seam separately                    | Fresh Oxlint omission needs accepted local refinement; effective rules/cache/member safeguards           |
+| C04 — lint; X/G, #652                           | Native Oxlint/member scope; independent shared ESLint gap                                            | Existing Nx ESLint inference/execution and generator integration           | #652 reuse; generic native policy seam separately                    | Explicit omission accepted; verify effective rules, cache and member safeguards                          |
 | C05 — TS/linking/sync; N/X/L                    | Model-aware library aliases/references; local Nest config                                            | Nx JS linking, graph and sync mechanisms                                   | Native composition follow-up                                         | Native app → transitive libraries across admitted models without root policy rewrite                     |
 | C06 — tests/coverage/typecheck; N/X             | Native ESM Vitest/CJS Jest; member SWC setup; uneven independent composition                         | Nx 24.1 Vitest/Vite 8 metadata guard and Jest 30.5/Node 24.9 gate          | Separate native test integration; fork #2 only fixes plugin tests    | Nontrivial DI, all scopes/reports and native/custom runner parity                                        |
 | C07 — task ownership; N/X                       | Configurable registration-wide build/start names; collisions remain a risk                           | Nx precedence/orchestration exists; generated Webpack/Node tasks differ    | U1 native build/start; collision follow-up if outside admitted scope | Effective script/explicit/inferred target behavior and safe naming migration                             |
@@ -474,15 +474,15 @@ remains independent and does not transfer canonical contract ownership to Nest.
 
 ### Reconciled execution roadmap
 
-| Execution focus                                  | Delivery home                                                          | Entry and evidence boundary                                                                                                                  |
-| ------------------------------------------------ | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Priority 0 — security and continuity             | #653/#654/0.1.2; other required-tooling findings keep their own issues | Plugin-owned minimatch fix has release/consumer evidence; never infer whole-tree clearance. Urgent independent fixes continue.               |
-| Priority 1A — released comparison                | #660; bounded W1/W8                                                    | Exact Nx 24.1.0 vs plugin 0.1.2 proof plan below; source review is complete only for the stated surfaces, comparative runtime proof pending. |
-| Priority 1B — upstream contribution readiness    | #661; bounded W1/W5/W7/W8                                              | Parallel with #660; discovery/native build/start and related correctness only. Separate execution plan in the dated review.                  |
-| Priority 2 — shared tooling and policy           | #652; bounded W1/W2/W3                                                 | Retain pending lint refinement, selection, SemVer and member safeguards; re-evaluate exact ESLint 9/10 candidates, not automatic upgrades.   |
-| Priority 3 — native correctness and composition  | W2/W4/W5; C01/C05–C12/C15/C16                                          | Split bounded residual gaps using released evidence; independent consumer-critical work can proceed under its existing authority.            |
-| Priority 4 — safe legacy application migration   | #558 and #559–#568; W6                                                 | Preserve native children, safety order and real consumer manual-review cases; not a Nest-major or HTTP conversion.                           |
-| Priority 5 — demand-driven optional capabilities | #635/#636; #581 retains its own authority                              | Repeated real demand and accepted scope before implementation; no bulk/preset dependency on first migration delivery.                        |
+| Execution focus                                  | Delivery home                                                          | Entry and evidence boundary                                                                                                                   |
+| ------------------------------------------------ | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Priority 0 — security and continuity             | #653/#654/0.1.2; other required-tooling findings keep their own issues | Plugin-owned minimatch fix has release/consumer evidence; never infer whole-tree clearance. Urgent independent fixes continue.                |
+| Priority 1A — released comparison                | #660; bounded W1/W8                                                    | Exact Nx 24.1.0 vs plugin 0.1.2 proof plan below; source review is complete only for the stated surfaces, comparative runtime proof pending.  |
+| Priority 1B — upstream contribution readiness    | #661; bounded W1/W5/W7/W8                                              | Parallel with #660; discovery/native build/start and related correctness only. Separate execution plan in the dated review.                   |
+| Priority 2 — shared tooling and policy           | #652; bounded W1/W2/W3                                                 | Explicit omission accepted; review selection, SemVer and member safeguards; re-evaluate exact ESLint 9/10 candidates, not automatic upgrades. |
+| Priority 3 — native correctness and composition  | W2/W4/W5; C01/C05–C12/C15/C16                                          | Split bounded residual gaps using released evidence; independent consumer-critical work can proceed under its existing authority.             |
+| Priority 4 — safe legacy application migration   | #558 and #559–#568; W6                                                 | Preserve native children, safety order and real consumer manual-review cases; not a Nest-major or HTTP conversion.                            |
+| Priority 5 — demand-driven optional capabilities | #635/#636; #581 retains its own authority                              | Repeated real demand and accepted scope before implementation; no bulk/preset dependency on first migration delivery.                         |
 
 W7 documentation and W8 packed evidence accompany each delivered slice. Priority
 numbers express execution focus, **not blanket completion dependencies**. Existing
@@ -555,7 +555,7 @@ upgrade. Exercise a conflicting owner and verify that the generator reports
 the collision before writing. The first cold restoration miss in #666 remains
 open.
 
-For #652, retain its four design gates. Include a helper-only negative control
+For #652, explicit omission is accepted. Selection, compatibility and lane admission remain open. Include a helper-only negative control
 in the selected lint lane: prime a success with a rule disabled, enable the rule
 in the imported helper alone, then require ordinary and cache-bypassed lint to
 report the same violation. Verify the configured target name and direct script
@@ -622,7 +622,7 @@ contribution reports. No additional runtime proof was executed for this document
 | #661          | Refresh the handoff for upstream head `0113cc2b6e79e84aa6153e651ade9038863606ff`. Review its reported validation, inherited-config cache fixes and preserved attribution; distinguish these from independent reproduction, upstream approval, merge and publication. Keep the admitted discovery/native build/start scope.                                                                  | C01/C07/C08/C15; S04/S08/S09/S12/S13, W1/W5/W7/W8  |
 | #558          | Assess the released Nest 11→12 migration as an optional, separately validated framework-upgrade prerequisite where applicable. It does not perform native lifecycle conversion or change #558's stable-Nest-12 entry requirement. Preserve #559–#568's safety sequence, source/adapter/library ownership, custom-build manual review and rollback.                                          | C13 with C07/C11/C16; S04/S11/S13/S14, W6/W8       |
 
-For #652, retain the pending non-additive fresh-Oxlint omission refinement,
+At the 30 November review, #652 still required the lint-specific omission refinement,
 selection/default/durable-owner identification decision, compatibility/SemVer
 decision and exact admission decision. The repository's ESLint 10 upgrade proves
 neither native scaffold integration nor arbitrary consumer-policy compatibility.
@@ -657,7 +657,7 @@ This plan supplies an assessment input, not permission to activate RVB or block
 Blueprint development. Manual evidence works before automation is available.
 
 Outstanding decisions after Johan's architecture/roadmap acceptance: #652's
-four explicit design gates; exact #660 lanes and packaging/builder admission;
+selection contract, compatibility impact and exact lane admission; exact #660 lanes and packaging/builder admission;
 maintainer agreement on #661's bounded correctness fixes and synchronization;
 distribution/peer strategy and measured graph budget; consumer-specific parity,
 cutover/deprecation/rollback and any requested policy exception. No retirement,
