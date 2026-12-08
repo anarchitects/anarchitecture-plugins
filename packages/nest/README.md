@@ -121,32 +121,45 @@ outputs. Library authors remain responsible for verifying each advertised major.
 
 ## Quick start
 
-After installation, create an independent application:
+With default registration, generate a fresh full TypeScript app and run its native lifecycle through Nx:
 
 ```sh
 yarn nx g @anarchitects/nest:application api --directory=packages/api --packageManager=yarn
-yarn nx g @anarchitects/nest:init --buildTargetName=compile --startTargetName=serve
 yarn nx show project api
-yarn nx run api:compile
-yarn nx run api:serve
+yarn nx build api
+yarn nx start api
 ```
 
-Open `http://localhost:3000`. Stop the server with Ctrl+C. For watch mode, run
-`yarn nx run api:serve --watch`.
+Open `http://localhost:3000`. Stop the server with Ctrl+C. Nest handles compilation
+and startup. Nx caches the build and treats start as a continuous task. Where
+the names collide, the generator adds `nx.includedScripts` in the app's package.json.
+The list exposes the other generated scripts through Nx, including native lint
+and tests. Direct `yarn build` and `yarn start` in the app still use its package
+scripts. Editing those scripts changes the direct commands. Add each new script
+to the allowlist if you want to invoke it as an Nx target.
 
-The generated application also exposes its native `build`, `start`, `test`,
-`test:e2e`, and `lint` package scripts through Nx. This guide uses `compile` and
-`serve` for the **inferred** targets because package scripts named `build` and
-`start` take precedence over same-named inferred targets, including their cache
-and continuous-task settings.
+**Upgrade and custom names.** Existing apps retain their current script ownership
+on upgrade. To keep same-named package scripts as Nx targets in a new app,
+configure distinct inferred names **before** generating it. The following
+alternative is used by examples referring to `compile` and `serve`. Changing
+an existing registration affects every matching project. If you rename targets
+after generation, review that app’s allowlist to expose any script names you
+want Nx to discover again.
+
+```sh
+yarn nx g @anarchitects/nest:init --buildTargetName=compile --startTargetName=serve
+yarn nx g @anarchitects/nest:application api --directory=packages/api --packageManager=yarn
+yarn nx run api:compile
+yarn nx run api:serve --watch
+```
 
 Add a REST resource and run the application tests:
 
 ```sh
 yarn nx g @anarchitects/nest:resource orders --project=api --type=rest --crud
 yarn nx run api:test
-yarn nx run api:compile
-yarn nx run api:serve
+yarn nx build api
+yarn nx start api
 ```
 
 The generated resource registers with the application. `GET /orders` returns the

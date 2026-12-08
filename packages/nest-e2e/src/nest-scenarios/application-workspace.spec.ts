@@ -1,13 +1,19 @@
 // SPDX-License-Identifier: MIT
-import { existsSync, readFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  existsSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { createInstalledConsumer } from '../installed-consumer';
-import { usePackedPlugin } from '../packed-plugin';
+import { snapshotFiles, usePackedPlugin } from '../packed-plugin';
 import { assertHttp } from '../rspack-consumer';
 
 const suite = usePackedPlugin();
-it('registers a fresh Yarn application and runs its native package scripts and public quickstart', async () => {
+it('registers a fresh Yarn app and verifies native lifecycle ownership, script preservation and cache restoration', async () => {
   const root = join(suite.root, 'workspace-registration');
   const { yarn, env, yarnConfig } = createInstalledConsumer(
     root,
@@ -79,7 +85,52 @@ it('registers a fresh Yarn application and runs its native package scripts and p
   );
   expect(readFileSync(join(root, '.yarnrc.yml'), 'utf8')).toBe(yarnConfig);
 
-  // Exercise the public README quickstart after the unmodified native scripts.
+  const appRoot = join(root, 'apps/shop/api');
+  expect(project.targets.build).toMatchObject({
+    executor: 'nx:run-commands',
+    cache: true,
+    outputs: ['{projectRoot}/dist'],
+    options: { command: 'nest build', cwd: 'apps/shop/api' },
+  });
+  expect(project.targets.start).toMatchObject({
+    continuous: true,
+    cache: false,
+    options: { command: 'nest start', cwd: 'apps/shop/api' },
+  });
+  expect(project.targets.lint.executor).toBe('nx:run-script');
+  await assertHttp(root, env, 'api:start', '/', 'Hello World!');
+
+  const manifest = JSON.parse(nativeManifest);
+  manifest.scripts.build = `node -e "console.log('custom-build-script')"`;
+  manifest.scripts.extra = `node -e "console.log('extra-script')"`;
+  const saveManifest = () =>
+    writeFileSync(join(appRoot, 'package.json'), JSON.stringify(manifest));
+  saveManifest();
+  expect(yarn(['build'], undefined, true, appRoot)).toContain(
+    'custom-build-script'
+  );
+  const resolved = () =>
+    JSON.parse(
+      yarn(['nx', 'show', 'project', 'api', '--json'], undefined, true)
+    ).targets;
+  expect(resolved().extra).toBeUndefined();
+  manifest.nx.includedScripts.push('extra');
+  saveManifest();
+  expect(yarn(['nx', 'run', 'api:extra'])).toContain('extra-script');
+
+  // Keep compiler outputs out of the fixture's source inputs for the warm restore.
+  appendFileSync(join(root, '.gitignore'), '\n**/dist/\n*.tsbuildinfo\n');
+  const output = join(appRoot, 'dist');
+  rmSync(output, { recursive: true, force: true });
+  yarn(['nx', 'run', 'api:build']);
+  const built = snapshotFiles(output);
+  expect(built['main.js']).toBeTruthy();
+  rmSync(output, { recursive: true });
+  expect(yarn(['nx', 'run', 'api:build'])).toMatch(
+    /local cache|read the output from the cache/
+  );
+  expect(snapshotFiles(output)).toEqual(built);
+
   yarn([
     'nx',
     'g',
@@ -88,6 +139,30 @@ it('registers a fresh Yarn application and runs its native package scripts and p
     '--startTargetName=serve',
     '--no-interactive',
   ]);
+  yarn([
+    'nx',
+    'g',
+    '@anarchitects/nest:application',
+    'worker',
+    '--directory=apps/shop/worker',
+    '--type=cjs',
+    '--skipInstall',
+    '--no-interactive',
+  ]);
+  yarn(['install']);
+  const worker = JSON.parse(
+    yarn(['nx', 'show', 'project', 'worker', '--json'], undefined, true)
+  );
+  expect(worker.targets.build).toMatchObject({
+    executor: 'nx:run-script',
+    options: { script: 'build' },
+  });
+  expect(worker.targets.start).toMatchObject({
+    executor: 'nx:run-script',
+    options: { script: 'start' },
+  });
+  expect(worker.targets.compile.options.command).toBe('nest build');
+  expect(worker.targets.serve.continuous).toBe(true);
   yarn([
     'nx',
     'g',

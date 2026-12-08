@@ -1,9 +1,58 @@
 // SPDX-License-Identifier: MIT
 import type { NxJsonConfiguration } from '@nx/devkit';
+import { minimatch } from 'minimatch';
 import type { InitGeneratorSchema } from '../generators/init/schema';
 
 type Plugins = NonNullable<NxJsonConfiguration['plugins']>;
 const pluginName = '@anarchitects/nest/plugin';
+
+function isNestPlugin(entry: Plugins[number]) {
+  const name = typeof entry === 'string' ? entry : entry.plugin;
+  return name === pluginName || name === '@anarchitects/nest';
+}
+
+// Nx matches plugin scopes against the discovered config path. Later matching
+// patterns override earlier ones, including ordered negations.
+function matchesScope(
+  file: string,
+  patterns: string[] | undefined,
+  empty: boolean
+) {
+  if (!patterns?.length) return empty;
+  let matches = patterns[0].startsWith('!');
+  for (const pattern of patterns) {
+    const negate = pattern.startsWith('!');
+    if (minimatch(file, negate ? pattern.slice(1) : pattern, { dot: true }))
+      matches = !negate;
+  }
+  return matches;
+}
+
+export function nestLifecycleTargets(plugins: Plugins, root: string) {
+  const targets = new Map<string, string>();
+  const file = `${root}/nest-cli.json`;
+  for (const entry of plugins.filter(isNestPlugin)) {
+    const config = typeof entry === 'string' ? undefined : entry;
+    if (
+      !matchesScope(file, config?.include, true) ||
+      matchesScope(file, config?.exclude, false)
+    )
+      continue;
+    const options = config?.options as InitGeneratorSchema | undefined;
+    for (const [option, script] of [
+      ['buildTargetName', 'build'],
+      ['startTargetName', 'start'],
+    ] as const) {
+      const target = options?.[option] ?? script;
+      if (targets.has(target) && targets.get(target) !== script)
+        throw new Error(
+          `Overlapping Nest registrations assign different commands to "${target}" at ${root}.`
+        );
+      targets.set(target, script);
+    }
+  }
+  return targets;
+}
 
 /** Preserve scopes and unknown options, including intentional multiple registrations. */
 export function registerNestPlugin(
@@ -19,8 +68,7 @@ export function registerNestPlugin(
   );
   let found = false;
   function configure(entry: Plugins[number]): Plugins[number] {
-    const name = typeof entry === 'string' ? entry : entry.plugin;
-    if (name !== pluginName && name !== '@anarchitects/nest') return entry;
+    if (!isNestPlugin(entry)) return entry;
     found = true;
     const existing = typeof entry === 'string' ? {} : entry.options ?? {};
     const merged: Record<string, unknown> = { ...existing, ...overrides };

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 import {
   getProjects,
+  logger,
+  readJson,
   readNxJson,
   updateNxJson,
   type GeneratorCallback,
@@ -10,6 +12,7 @@ import { posix } from 'node:path';
 import { runNestSchematic } from '../../generation-adapter/run-nest-schematic';
 import { treePath } from '../../generation-adapter/tree-snapshot';
 import { registerNestPlugin } from '../../utils/plugin-registration';
+import { planApplicationScriptOwnership } from './script-ownership';
 import { planPackageWorkspaceRegistration } from '../../utils/register-package-workspace';
 import {
   dependencyState,
@@ -86,6 +89,12 @@ export async function applicationGenerator(
       `Nx project "${name}" already exists at "${existing.root}".`
     );
   }
+  const fresh = tree.children(root).length === 0;
+  const manifestPath = `${root}/package.json`;
+  const applicationPackageTransform =
+    !options.minimal && (!options.language || options.language === 'ts')
+      ? planApplicationScriptOwnership(tree, root, plugins, fresh)
+      : undefined;
   const before = dependencyState(tree, ['', root]);
   const beforeWorkspaces = tree.read('package.json', 'utf8');
   const beforePnpm = tree.read('pnpm-workspace.yaml', 'utf8');
@@ -94,6 +103,7 @@ export async function applicationGenerator(
     schematic: 'application',
     httpPlatform: platform,
     options: { ...nativeOptions, directory: root },
+    applicationPackageTransform,
     postTransform: (guard) => {
       guard.addJsonProperties(`${root}/project.json`, {
         name,
@@ -106,6 +116,14 @@ export async function applicationGenerator(
   if (JSON.stringify(nxJson.plugins) !== JSON.stringify(plugins)) {
     updateNxJson(tree, { ...nxJson, plugins });
   }
+  if (
+    fresh &&
+    applicationPackageTransform &&
+    readJson(tree, manifestPath).nx?.includedScripts
+  )
+    logger.info(
+      `Nest lifecycle targets use native inference. Editing a colliding package script affects its direct command only. To expose additional scripts as Nx targets, add them to nx.includedScripts in ${manifestPath}.`
+    );
   return installAfterGeneration(
     tree,
     skipInstall,
