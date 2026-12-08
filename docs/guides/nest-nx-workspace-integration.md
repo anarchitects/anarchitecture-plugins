@@ -502,7 +502,29 @@ path. The [8 December target-ownership proof](../audits/nest-646-2026-12-08/READ
 tested ordinary build, start and lint in ESM and CJS apps. A per-app script
 allowlist exposed native lifecycle and workspace ESLint inference. A shared
 lint helper needed an explicit cache input. Both reports feed #646 and #652.
-The original plan follows.
+The [proposed target ownership decision](../adr/adr-nest-nx-workspace-integration.md#proposed-target-ownership-for-newly-generated-independent-applications)
+selects ordinary inferred lifecycle names for fresh apps using the default
+registration. Johan's review covers the resulting distinction between direct
+scripts and Nx commands, the upkeep of a per-app allowlist, and compatibility
+with existing script overrides.
+
+For implementation entry under #646, record owner acceptance and the
+generation-behavior/SemVer assessment. For delivery, compare a fresh default
+app with a workspace using distinct names. Verify effective commands, cwd,
+build restoration and HTTP startup, preservation of a custom direct script,
+visibility of a later-added script, and preservation of existing apps on
+upgrade. Exercise a conflicting owner and verify that the generator reports
+the collision before writing. The first cold restoration miss in #666 remains
+open.
+
+For #652, retain its four design gates. Include a helper-only negative control
+in the selected lint lane: prime a success with a rule disabled, enable the rule
+in the imported helper alone, then require ordinary and cache-bypassed lint to
+report the same violation. Verify the configured target name and direct script
+behavior independently. The 8 December report supplies the ESM/CJS evidence
+for one root flat config and one explicitly declared helper.
+
+The original comparative proof plan follows.
 
 All new execution below is pending separate implementation/test authorization.
 This assignment inspected artifacts and source without generating consumers or
