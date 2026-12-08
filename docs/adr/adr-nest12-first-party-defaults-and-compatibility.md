@@ -20,13 +20,14 @@ Accepted
 ### Explicit shared ESLint selection
 
 Johan accepted one lint-specific exception for #652. When a consumer explicitly
-selects a verified shared ESLint setup for a fresh independent full TypeScript
+selects ESLint through verified shared policy reuse or standard Nx ESLint setup
+for a fresh independent full TypeScript
 ESM or CommonJS app in an empty non-root destination, the generator may omit
 the pinned scaffold’s known Oxlint config, lint script and Oxlint-only dependency
 entries during staging. Preserve all existing files, explicit dependencies and
 the general additive guard. Unexpected scaffold contents require a diagnostic
 before writing. Automatic selection requires a separate decision.
-[Owner decision](https://github.com/anarchitects/anarchitecture-plugins/issues/652#issuecomment-7526829140)
+[Initial omission decision](https://github.com/anarchitects/anarchitecture-plugins/issues/652#issuecomment-7526829140) · [Setup and preview decision](https://github.com/anarchitects/anarchitecture-plugins/issues/652)
 
 ## References
 
