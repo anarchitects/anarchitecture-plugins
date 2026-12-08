@@ -498,7 +498,11 @@ The [5 December installed-consumer proof](../audits/nest-660-2026-12-05/README.m
 records the first executed native lifecycle and local cache comparison, including
 resolved target collisions, restored HTTP responses and an invalid inherited
 TypeScript configuration that produced a cached success on the official Webpack
-path. Its residual gaps feed #646 and #652. The original plan follows.
+path. The [8 December target-ownership proof](../audits/nest-646-2026-12-08/README.md)
+tested ordinary build, start and lint in ESM and CJS apps. A per-app script
+allowlist exposed native lifecycle and workspace ESLint inference. A shared
+lint helper needed an explicit cache input. Both reports feed #646 and #652.
+The original plan follows.
 
 All new execution below is pending separate implementation/test authorization.
 This assignment inspected artifacts and source without generating consumers or

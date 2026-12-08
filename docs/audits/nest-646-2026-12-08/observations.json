@@ -1,0 +1,1004 @@
+{
+  "base": "c85a93b587e3a38c7594cf28bdfa6c3dbe4022da",
+  "lane": {
+    "os": "macOS 27.2.1 arm64",
+    "node": "24.22.3",
+    "yarn": "4.19.0",
+    "yarnrc": "nodeLinker: node-modules\nenableScripts: false\nnpmMinimalAgeGate: 0\n",
+    "gitignore": "node_modules\n.nx\n.yarn\ndist\nbuild-alt\n",
+    "lockSha256": "e9ecef0caab86cd4ded5cc669c3d88f484d77bdf7a4b6f15733e074be5a6e5bf",
+    "rootPackage": {
+      "name": "proof-aa",
+      "private": true,
+      "packageManager": "yarn@4.19.0",
+      "workspaces": ["apps/*"],
+      "dependencies": {
+        "@anarchitects/nest": "0.1.2",
+        "@nestjs/cli": "12.0.13",
+        "@nestjs/common": "12.5.0",
+        "@nestjs/core": "12.5.0",
+        "@nestjs/platform-express": "12.5.0",
+        "@nestjs/schematics": "12.0.13",
+        "@nx/devkit": "24.1.0",
+        "@types/node": "24.10.0",
+        "nx": "24.1.0",
+        "reflect-metadata": "0.2.2",
+        "rxjs": "7.8.2",
+        "typescript": "6.0.3"
+      },
+      "devDependencies": {
+        "@nx/eslint": "24.1.0",
+        "eslint": "10.9.1",
+        "typescript-eslint": "8.74.0"
+      }
+    },
+    "nx": {
+      "plugins": [
+        "@anarchitects/nest/plugin",
+        {
+          "plugin": "@nx/eslint/plugin",
+          "options": {
+            "cwd": "workspaceRoot"
+          }
+        }
+      ]
+    },
+    "eslint.config.mjs": "import tseslint from 'typescript-eslint';\nimport severity from './policy/shared-rules.mjs';\n\nexport default [\n  { ignores: ['**/dist/**'] },\n  { files: ['apps/*/src/**/*.ts', 'apps/*/test/**/*.ts'], languageOptions: { parser: tseslint.parser }, rules: { 'no-debugger': severity } }\n];\n",
+    "helperOff": "export default 'off';\n",
+    "helperError": "export default 'error';\n"
+  },
+  "apps": {
+    "api": {
+      "packageBeforeSelection": {
+        "name": "api",
+        "version": "0.0.1",
+        "description": "",
+        "author": "",
+        "private": true,
+        "license": "UNLICENSED",
+        "type": "module",
+        "scripts": {
+          "build": "nest build",
+          "deploy": "nest deploy",
+          "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
+          "start": "nest start",
+          "start:dev": "nest start --watch",
+          "start:debug": "nest start --debug --watch",
+          "start:prod": "node dist/main",
+          "lint": "oxlint --type-aware src/ test/",
+          "test": "vitest run",
+          "test:watch": "vitest",
+          "test:cov": "vitest run --coverage",
+          "test:debug": "vitest --inspect-brk --no-file-parallelism",
+          "test:e2e": "vitest run --config ./vitest.config.e2e.ts"
+        },
+        "dependencies": {
+          "@nestjs/common": "12.5.0",
+          "@nestjs/core": "12.5.0",
+          "@nestjs/platform-express": "12.5.0",
+          "reflect-metadata": "0.2.2",
+          "rxjs": "7.8.2"
+        },
+        "devDependencies": {
+          "@nestjs/cli": "12.0.13",
+          "@nestjs/mau": "^0.2.6",
+          "@nestjs/schematics": "12.0.13",
+          "@nestjs/testing": "12.5.0",
+          "@types/express": "^5.0.0",
+          "@types/node": "24.10.0",
+          "@types/supertest": "^7.0.0",
+          "@vitest/coverage-v8": "^4.1.2",
+          "oxlint": "^1.58.0",
+          "oxlint-tsgolint": "^7.0.2001",
+          "prettier": "^3.4.2",
+          "source-map-support": "^0.5.21",
+          "supertest": "^7.0.0",
+          "typescript": "6.0.3",
+          "vite": "^8.0.0",
+          "vitest": "^4.1.2"
+        }
+      },
+      "packageNxAfterSelection": {
+        "includedScripts": [
+          "deploy",
+          "format",
+          "start:dev",
+          "start:debug",
+          "start:prod",
+          "test",
+          "test:watch",
+          "test:cov",
+          "test:debug",
+          "test:e2e"
+        ]
+      },
+      "projectAfterHelperDeclaration": {
+        "name": "api",
+        "projectType": "application",
+        "sourceRoot": "apps/api/src",
+        "targets": {
+          "lint": {
+            "inputs": ["...", "{workspaceRoot}/policy/shared-rules.mjs"]
+          }
+        }
+      },
+      "targetsBeforeSelection": {
+        "build": {
+          "executor": "nx:run-script",
+          "metadata": {
+            "technologies": ["nest"],
+            "description": "Build the Nest project.",
+            "scriptContent": "nest build",
+            "runCommand": "yarn build"
+          },
+          "options": {
+            "script": "build"
+          },
+          "configurations": {},
+          "parallelism": true
+        },
+        "start": {
+          "executor": "nx:run-script",
+          "metadata": {
+            "technologies": ["nest"],
+            "description": "Start the Nest project.",
+            "scriptContent": "nest start",
+            "runCommand": "yarn start"
+          },
+          "options": {
+            "script": "start"
+          },
+          "configurations": {},
+          "parallelism": true
+        },
+        "lint": {
+          "executor": "nx:run-script",
+          "metadata": {
+            "technologies": ["eslint"],
+            "description": "Runs ESLint on project",
+            "help": {
+              "command": "yarn eslint --help",
+              "example": {
+                "options": {
+                  "max-warnings": 0
+                }
+              }
+            },
+            "scriptContent": "oxlint --type-aware src/ test/",
+            "runCommand": "yarn lint"
+          },
+          "options": {
+            "script": "lint"
+          },
+          "configurations": {},
+          "parallelism": true
+        }
+      },
+      "targetsAfterSelection": {
+        "build": {
+          "cache": true,
+          "dependsOn": ["^build"],
+          "inputs": [
+            "default",
+            "^default",
+            {
+              "externalDependencies": ["@nestjs/cli"]
+            },
+            "{workspaceRoot}/tsconfig.json",
+            "{workspaceRoot}/tsconfig.base.json",
+            "{workspaceRoot}/apps/api/tsconfig.build.json",
+            "{workspaceRoot}/apps/api/tsconfig.json"
+          ],
+          "outputs": ["{projectRoot}/dist"],
+          "metadata": {
+            "technologies": ["nest"],
+            "description": "Build the Nest project."
+          },
+          "executor": "nx:run-commands",
+          "options": {
+            "cwd": "apps/api",
+            "command": "nest build"
+          },
+          "configurations": {},
+          "parallelism": true
+        },
+        "start": {
+          "continuous": true,
+          "cache": false,
+          "metadata": {
+            "technologies": ["nest"],
+            "description": "Start the Nest project."
+          },
+          "executor": "nx:run-commands",
+          "options": {
+            "cwd": "apps/api",
+            "command": "nest start"
+          },
+          "configurations": {},
+          "parallelism": true
+        },
+        "lint": {
+          "cache": true,
+          "inputs": [
+            "default",
+            "^default",
+            "{workspaceRoot}/eslint.config.mjs",
+            "{workspaceRoot}/tools/eslint-rules/**/*",
+            {
+              "externalDependencies": ["eslint"]
+            }
+          ],
+          "outputs": ["{options.cwd ?? .}/{options.o ?? options.output-file}"],
+          "metadata": {
+            "technologies": ["eslint"],
+            "description": "Runs ESLint on project",
+            "help": {
+              "command": "yarn eslint --help",
+              "example": {
+                "options": {
+                  "max-warnings": 0
+                }
+              }
+            }
+          },
+          "executor": "nx:run-commands",
+          "options": {
+            "cwd": ".",
+            "command": "eslint apps/api"
+          },
+          "configurations": {},
+          "parallelism": true
+        }
+      },
+      "lintAfterHelperDeclaration": {
+        "cache": true,
+        "inputs": [
+          "default",
+          "^default",
+          "{workspaceRoot}/eslint.config.mjs",
+          "{workspaceRoot}/tools/eslint-rules/**/*",
+          {
+            "externalDependencies": ["eslint"]
+          },
+          "{workspaceRoot}/policy/shared-rules.mjs"
+        ],
+        "outputs": ["{options.cwd ?? .}/{options.o ?? options.output-file}"],
+        "metadata": {
+          "technologies": ["eslint"],
+          "description": "Runs ESLint on project",
+          "help": {
+            "command": "yarn eslint --help",
+            "example": {
+              "options": {
+                "max-warnings": 0
+              }
+            }
+          }
+        },
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": ".",
+          "command": "eslint apps/api"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "effectiveLint": {
+        "off": {
+          "linterOptions": {
+            "reportUnusedDisableDirectives": 1
+          },
+          "rules": {
+            "no-debugger": [0]
+          },
+          "plugins": ["@"],
+          "language": "@/js",
+          "languageOptions": {
+            "sourceType": "module",
+            "ecmaVersion": 2026,
+            "parser": "typescript-eslint/parser@8.74.0",
+            "parserOptions": {}
+          }
+        },
+        "error": {
+          "linterOptions": {
+            "reportUnusedDisableDirectives": 1
+          },
+          "rules": {
+            "no-debugger": [2]
+          },
+          "plugins": ["@"],
+          "language": "@/js",
+          "languageOptions": {
+            "sourceType": "module",
+            "ecmaVersion": 2026,
+            "parser": "typescript-eslint/parser@8.74.0",
+            "parserOptions": {}
+          }
+        }
+      },
+      "runs": {
+        "original-lint": {
+          "command": "yarn nx lint api",
+          "cwd": ".",
+          "exit": 0,
+          "cache": "0/1 hit (0%)"
+        },
+        "build": {
+          "command": "yarn nx build api",
+          "cwd": ".",
+          "exit": 0,
+          "cache": "0/1 hit (0%)"
+        },
+        "restore": {
+          "command": "yarn nx build api",
+          "cwd": ".",
+          "exit": 0,
+          "cache": "0/1 hit (0%)"
+        },
+        "direct-build": {
+          "command": "yarn build",
+          "cwd": "apps/api",
+          "exit": 0
+        },
+        "inferred-prime": {
+          "command": "yarn nx lint api",
+          "cwd": ".",
+          "exit": 0,
+          "cache": "0/1 hit (0%)"
+        },
+        "inferred-repeat": {
+          "command": "yarn nx lint api",
+          "cwd": ".",
+          "exit": 0,
+          "cache": "1/1 hit (100%)"
+        },
+        "inferred-helper-only": {
+          "command": "yarn nx lint api",
+          "cwd": ".",
+          "exit": 0,
+          "cache": "1/1 hit (100%)"
+        },
+        "inferred-bypass": {
+          "command": "yarn nx lint api --skipNxCache",
+          "cwd": ".",
+          "exit": 1,
+          "cache": "Skipped (--skip-nx-cache)",
+          "diagnostic": "10:1  error  Unexpected 'debugger' statement  no-debugger"
+        },
+        "declared-prime": {
+          "command": "yarn nx lint api",
+          "cwd": ".",
+          "exit": 0,
+          "cache": "0/1 hit (0%)"
+        },
+        "declared-repeat": {
+          "command": "yarn nx lint api",
+          "cwd": ".",
+          "exit": 0,
+          "cache": "1/1 hit (100%)"
+        },
+        "declared-helper-only": {
+          "command": "yarn nx lint api",
+          "cwd": ".",
+          "exit": 1,
+          "diagnostic": "10:1  error  Unexpected 'debugger' statement  no-debugger"
+        },
+        "declared-bypass": {
+          "command": "yarn nx lint api --skipNxCache",
+          "cwd": ".",
+          "exit": 1,
+          "cache": "Skipped (--skip-nx-cache)",
+          "diagnostic": "10:1  error  Unexpected 'debugger' statement  no-debugger"
+        },
+        "warm-default-prime": {
+          "command": "yarn nx build api",
+          "cwd": ".",
+          "exit": 0,
+          "cache": "0/1 hit (0%)"
+        },
+        "warm-default-restore": {
+          "command": "yarn nx build api",
+          "cwd": ".",
+          "exit": 0,
+          "cache": "1/1 hit (100%)"
+        },
+        "contained-prime": {
+          "command": "yarn nx build api",
+          "cwd": ".",
+          "exit": 0,
+          "cache": "0/1 hit (0%)"
+        },
+        "contained-restore": {
+          "command": "yarn nx build api",
+          "cwd": ".",
+          "exit": 0,
+          "cache": "1/1 hit (100%)"
+        },
+        "source-clean": {
+          "command": "yarn nx lint api --output-style=static",
+          "exit": 0,
+          "evidence": "Cache:             0/1 hit (0%)"
+        },
+        "source-repeat": {
+          "command": "yarn nx lint api --output-style=static",
+          "exit": 0,
+          "evidence": "Cache:             1/1 hit (100%)"
+        },
+        "source-src-change": {
+          "command": "yarn nx lint api --output-style=static",
+          "exit": 1,
+          "evidence": "9:1  error  Unexpected 'debugger' statement  no-debugger"
+        }
+      },
+      "directLint": {
+        "command": "yarn lint",
+        "cwd": "apps/api",
+        "exit": 0
+      },
+      "buildOutputs": {
+        "initial": {
+          "matchedFiles": 12,
+          "sha256ByPath": {
+            "app.controller.d.ts": "4c5977a60c9c6c07964e8abbb91b2408fe8129d2808f00852a9972b5fb8563df",
+            "app.controller.js": "ddddb06b523abdb7f46a2e107cc95ddce15336f8dc60f75528da6ed89b3b6897",
+            "app.controller.js.map": "749f5ea9d3c62ad8dbd48f6d05890d5643eefd204dadd2fb935c373875022254",
+            "app.module.d.ts": "b82491e2990291580288c5602d4c017238977749d52b17391f0e45d9a29be644",
+            "app.module.js": "e212b5b066cef66abc372b3e70a12d2e3841bfa5269fdb8205f5796af34e0909",
+            "app.module.js.map": "8b80a50c5750ea50e82d96ff02af954a20cc3d4f1cc56ea37df6bf6cadaf8bc6",
+            "app.service.d.ts": "653711fba8904aa27fd8911b63cf526e7b334e13a292da4cefdbbe179ac3f3f2",
+            "app.service.js": "95e26ee6771971df6dce4cee7aae958acc6166abebf83a3903bb221b73c9e3ef",
+            "app.service.js.map": "6c671a9fe505f6b7b42d806dd55d7f72f86573052b832ad50b98c1ca54e8e732",
+            "main.d.ts": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881",
+            "main.js": "8778e9a3d406d6b15f3f054b1a62c5b7dccad71096550d77a5ab640aec7751e2",
+            "main.js.map": "bcd83fd9a7275eef5bbbc4d594d16afa11a12e811c20809ac2e88aa6fa072fba"
+          }
+        },
+        "warm-default": {
+          "matchedFiles": 12,
+          "sha256ByPath": {
+            "app.controller.d.ts": "4c5977a60c9c6c07964e8abbb91b2408fe8129d2808f00852a9972b5fb8563df",
+            "app.controller.js": "ddddb06b523abdb7f46a2e107cc95ddce15336f8dc60f75528da6ed89b3b6897",
+            "app.controller.js.map": "749f5ea9d3c62ad8dbd48f6d05890d5643eefd204dadd2fb935c373875022254",
+            "app.module.d.ts": "b82491e2990291580288c5602d4c017238977749d52b17391f0e45d9a29be644",
+            "app.module.js": "e212b5b066cef66abc372b3e70a12d2e3841bfa5269fdb8205f5796af34e0909",
+            "app.module.js.map": "8b80a50c5750ea50e82d96ff02af954a20cc3d4f1cc56ea37df6bf6cadaf8bc6",
+            "app.service.d.ts": "653711fba8904aa27fd8911b63cf526e7b334e13a292da4cefdbbe179ac3f3f2",
+            "app.service.js": "95e26ee6771971df6dce4cee7aae958acc6166abebf83a3903bb221b73c9e3ef",
+            "app.service.js.map": "6c671a9fe505f6b7b42d806dd55d7f72f86573052b832ad50b98c1ca54e8e732",
+            "main.d.ts": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881",
+            "main.js": "8778e9a3d406d6b15f3f054b1a62c5b7dccad71096550d77a5ab640aec7751e2",
+            "main.js.map": "bcd83fd9a7275eef5bbbc4d594d16afa11a12e811c20809ac2e88aa6fa072fba"
+          }
+        },
+        "contained": {
+          "matchedFiles": 13,
+          "sha256ByPath": {
+            "app.controller.d.ts": "4c5977a60c9c6c07964e8abbb91b2408fe8129d2808f00852a9972b5fb8563df",
+            "app.controller.js": "ddddb06b523abdb7f46a2e107cc95ddce15336f8dc60f75528da6ed89b3b6897",
+            "app.controller.js.map": "749f5ea9d3c62ad8dbd48f6d05890d5643eefd204dadd2fb935c373875022254",
+            "app.module.d.ts": "b82491e2990291580288c5602d4c017238977749d52b17391f0e45d9a29be644",
+            "app.module.js": "e212b5b066cef66abc372b3e70a12d2e3841bfa5269fdb8205f5796af34e0909",
+            "app.module.js.map": "8b80a50c5750ea50e82d96ff02af954a20cc3d4f1cc56ea37df6bf6cadaf8bc6",
+            "app.service.d.ts": "653711fba8904aa27fd8911b63cf526e7b334e13a292da4cefdbbe179ac3f3f2",
+            "app.service.js": "95e26ee6771971df6dce4cee7aae958acc6166abebf83a3903bb221b73c9e3ef",
+            "app.service.js.map": "6c671a9fe505f6b7b42d806dd55d7f72f86573052b832ad50b98c1ca54e8e732",
+            "compiler.tsbuildinfo": "838a4a0b697df5be2fca16308c467f93986886f49b494a86ce9ae1fa3ff09184",
+            "main.d.ts": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881",
+            "main.js": "8778e9a3d406d6b15f3f054b1a62c5b7dccad71096550d77a5ab640aec7751e2",
+            "main.js.map": "bcd83fd9a7275eef5bbbc4d594d16afa11a12e811c20809ac2e88aa6fa072fba"
+          }
+        }
+      },
+      "http": {
+        "restored-http": {
+          "args": ["node", "dist/main.js"],
+          "cwd": "apps/api",
+          "status": 200,
+          "body": "Hello World!"
+        },
+        "nx-start": {
+          "args": ["corepack", "yarn", "nx", "start", "api"],
+          "cwd": ".",
+          "status": 200,
+          "body": "Hello World!"
+        },
+        "direct-start": {
+          "args": ["corepack", "yarn", "start"],
+          "cwd": "apps/api",
+          "status": 200,
+          "body": "Hello World!"
+        },
+        "warm-default-http": {
+          "args": ["node", "dist/main.js"],
+          "cwd": "apps/api",
+          "status": 200,
+          "body": "Hello World!"
+        },
+        "contained-http": {
+          "args": ["node", "dist/main.js"],
+          "cwd": "apps/api",
+          "status": 200,
+          "body": "Hello World!"
+        }
+      }
+    },
+    "api-cjs": {
+      "packageBeforeSelection": {
+        "name": "api-cjs",
+        "version": "0.0.1",
+        "description": "",
+        "author": "",
+        "private": true,
+        "license": "UNLICENSED",
+        "scripts": {
+          "build": "nest build",
+          "deploy": "nest deploy",
+          "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
+          "start": "nest start",
+          "start:dev": "nest start --watch",
+          "start:debug": "nest start --debug --watch",
+          "start:prod": "node dist/main",
+          "lint": "oxlint --type-aware src/ test/",
+          "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js",
+          "test:watch": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --watch",
+          "test:cov": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --coverage",
+          "test:debug": "node --inspect-brk --experimental-vm-modules -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
+          "test:e2e": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --config ./test/jest-e2e.json"
+        },
+        "dependencies": {
+          "@nestjs/common": "12.5.0",
+          "@nestjs/core": "12.5.0",
+          "@nestjs/platform-express": "12.5.0",
+          "reflect-metadata": "0.2.2",
+          "rxjs": "7.8.2"
+        },
+        "devDependencies": {
+          "@nestjs/cli": "12.0.13",
+          "@nestjs/mau": "^0.2.6",
+          "@nestjs/schematics": "12.0.13",
+          "@nestjs/testing": "12.5.0",
+          "@types/express": "^5.0.0",
+          "@types/jest": "^30.0.0",
+          "@types/node": "24.10.0",
+          "@types/supertest": "^7.0.0",
+          "jest": "^30.0.0",
+          "oxlint": "^1.58.0",
+          "oxlint-tsgolint": "^7.0.2001",
+          "prettier": "^3.4.2",
+          "source-map-support": "^0.5.21",
+          "supertest": "^7.0.0",
+          "ts-jest": "^29.4.0",
+          "ts-loader": "^9.5.2",
+          "ts-node": "^10.9.2",
+          "tsconfig-paths": "^4.2.0",
+          "typescript": "6.0.3"
+        }
+      },
+      "packageNxAfterSelection": {
+        "includedScripts": [
+          "deploy",
+          "format",
+          "start:dev",
+          "start:debug",
+          "start:prod",
+          "test",
+          "test:watch",
+          "test:cov",
+          "test:debug",
+          "test:e2e"
+        ]
+      },
+      "projectAfterHelperDeclaration": {
+        "name": "api-cjs",
+        "projectType": "application",
+        "sourceRoot": "apps/api-cjs/src",
+        "targets": {
+          "lint": {
+            "inputs": ["...", "{workspaceRoot}/policy/shared-rules.mjs"]
+          }
+        }
+      },
+      "targetsBeforeSelection": {
+        "build": {
+          "executor": "nx:run-script",
+          "metadata": {
+            "technologies": ["nest"],
+            "description": "Build the Nest project.",
+            "scriptContent": "nest build",
+            "runCommand": "yarn build"
+          },
+          "options": {
+            "script": "build"
+          },
+          "configurations": {},
+          "parallelism": true
+        },
+        "start": {
+          "executor": "nx:run-script",
+          "metadata": {
+            "technologies": ["nest"],
+            "description": "Start the Nest project.",
+            "scriptContent": "nest start",
+            "runCommand": "yarn start"
+          },
+          "options": {
+            "script": "start"
+          },
+          "configurations": {},
+          "parallelism": true
+        },
+        "lint": {
+          "executor": "nx:run-script",
+          "metadata": {
+            "technologies": ["eslint"],
+            "description": "Runs ESLint on project",
+            "help": {
+              "command": "yarn eslint --help",
+              "example": {
+                "options": {
+                  "max-warnings": 0
+                }
+              }
+            },
+            "scriptContent": "oxlint --type-aware src/ test/",
+            "runCommand": "yarn lint"
+          },
+          "options": {
+            "script": "lint"
+          },
+          "configurations": {},
+          "parallelism": true
+        }
+      },
+      "targetsAfterSelection": {
+        "build": {
+          "cache": true,
+          "dependsOn": ["^build"],
+          "inputs": [
+            "default",
+            "^default",
+            {
+              "externalDependencies": ["@nestjs/cli"]
+            },
+            "{workspaceRoot}/tsconfig.json",
+            "{workspaceRoot}/tsconfig.base.json",
+            "{workspaceRoot}/apps/api-cjs/tsconfig.build.json",
+            "{workspaceRoot}/apps/api-cjs/tsconfig.json"
+          ],
+          "outputs": ["{projectRoot}/dist"],
+          "metadata": {
+            "technologies": ["nest"],
+            "description": "Build the Nest project."
+          },
+          "executor": "nx:run-commands",
+          "options": {
+            "cwd": "apps/api-cjs",
+            "command": "nest build"
+          },
+          "configurations": {},
+          "parallelism": true
+        },
+        "start": {
+          "continuous": true,
+          "cache": false,
+          "metadata": {
+            "technologies": ["nest"],
+            "description": "Start the Nest project."
+          },
+          "executor": "nx:run-commands",
+          "options": {
+            "cwd": "apps/api-cjs",
+            "command": "nest start"
+          },
+          "configurations": {},
+          "parallelism": true
+        },
+        "lint": {
+          "cache": true,
+          "inputs": [
+            "default",
+            "^default",
+            "{workspaceRoot}/eslint.config.mjs",
+            "{workspaceRoot}/tools/eslint-rules/**/*",
+            {
+              "externalDependencies": ["eslint"]
+            }
+          ],
+          "outputs": ["{options.cwd ?? .}/{options.o ?? options.output-file}"],
+          "metadata": {
+            "technologies": ["eslint"],
+            "description": "Runs ESLint on project",
+            "help": {
+              "command": "yarn eslint --help",
+              "example": {
+                "options": {
+                  "max-warnings": 0
+                }
+              }
+            }
+          },
+          "executor": "nx:run-commands",
+          "options": {
+            "cwd": ".",
+            "command": "eslint apps/api-cjs"
+          },
+          "configurations": {},
+          "parallelism": true
+        }
+      },
+      "lintAfterHelperDeclaration": {
+        "cache": true,
+        "inputs": [
+          "default",
+          "^default",
+          "{workspaceRoot}/eslint.config.mjs",
+          "{workspaceRoot}/tools/eslint-rules/**/*",
+          {
+            "externalDependencies": ["eslint"]
+          },
+          "{workspaceRoot}/policy/shared-rules.mjs"
+        ],
+        "outputs": ["{options.cwd ?? .}/{options.o ?? options.output-file}"],
+        "metadata": {
+          "technologies": ["eslint"],
+          "description": "Runs ESLint on project",
+          "help": {
+            "command": "yarn eslint --help",
+            "example": {
+              "options": {
+                "max-warnings": 0
+              }
+            }
+          }
+        },
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": ".",
+          "command": "eslint apps/api-cjs"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "effectiveLint": {
+        "off": {
+          "linterOptions": {
+            "reportUnusedDisableDirectives": 1
+          },
+          "rules": {
+            "no-debugger": [0]
+          },
+          "plugins": ["@"],
+          "language": "@/js",
+          "languageOptions": {
+            "sourceType": "module",
+            "ecmaVersion": 2026,
+            "parser": "typescript-eslint/parser@8.74.0",
+            "parserOptions": {}
+          }
+        },
+        "error": {
+          "linterOptions": {
+            "reportUnusedDisableDirectives": 1
+          },
+          "rules": {
+            "no-debugger": [2]
+          },
+          "plugins": ["@"],
+          "language": "@/js",
+          "languageOptions": {
+            "sourceType": "module",
+            "ecmaVersion": 2026,
+            "parser": "typescript-eslint/parser@8.74.0",
+            "parserOptions": {}
+          }
+        }
+      },
+      "runs": {
+        "original-lint": {
+          "command": "yarn nx lint api-cjs",
+          "cwd": ".",
+          "exit": 0,
+          "cache": "0/1 hit (0%)"
+        },
+        "build": {
+          "command": "yarn nx build api-cjs",
+          "cwd": ".",
+          "exit": 0,
+          "cache": "0/1 hit (0%)"
+        },
+        "restore": {
+          "command": "yarn nx build api-cjs",
+          "cwd": ".",
+          "exit": 0,
+          "cache": "0/1 hit (0%)"
+        },
+        "direct-build": {
+          "command": "yarn build",
+          "cwd": "apps/api-cjs",
+          "exit": 0
+        },
+        "inferred-prime": {
+          "command": "yarn nx lint api-cjs",
+          "cwd": ".",
+          "exit": 0,
+          "cache": "0/1 hit (0%)"
+        },
+        "inferred-repeat": {
+          "command": "yarn nx lint api-cjs",
+          "cwd": ".",
+          "exit": 0,
+          "cache": "1/1 hit (100%)"
+        },
+        "inferred-helper-only": {
+          "command": "yarn nx lint api-cjs",
+          "cwd": ".",
+          "exit": 0,
+          "cache": "1/1 hit (100%)"
+        },
+        "inferred-bypass": {
+          "command": "yarn nx lint api-cjs --skipNxCache",
+          "cwd": ".",
+          "exit": 1,
+          "cache": "Skipped (--skip-nx-cache)",
+          "diagnostic": "10:1  error  Unexpected 'debugger' statement  no-debugger"
+        },
+        "declared-prime": {
+          "command": "yarn nx lint api-cjs",
+          "cwd": ".",
+          "exit": 0,
+          "cache": "0/1 hit (0%)"
+        },
+        "declared-repeat": {
+          "command": "yarn nx lint api-cjs",
+          "cwd": ".",
+          "exit": 0,
+          "cache": "1/1 hit (100%)"
+        },
+        "declared-helper-only": {
+          "command": "yarn nx lint api-cjs",
+          "cwd": ".",
+          "exit": 1,
+          "diagnostic": "10:1  error  Unexpected 'debugger' statement  no-debugger"
+        },
+        "declared-bypass": {
+          "command": "yarn nx lint api-cjs --skipNxCache",
+          "cwd": ".",
+          "exit": 1,
+          "cache": "Skipped (--skip-nx-cache)",
+          "diagnostic": "10:1  error  Unexpected 'debugger' statement  no-debugger"
+        },
+        "warm-default-prime": {
+          "command": "yarn nx build api-cjs",
+          "cwd": ".",
+          "exit": 0,
+          "cache": "0/1 hit (0%)"
+        },
+        "warm-default-restore": {
+          "command": "yarn nx build api-cjs",
+          "cwd": ".",
+          "exit": 0,
+          "cache": "1/1 hit (100%)"
+        },
+        "contained-prime": {
+          "command": "yarn nx build api-cjs",
+          "cwd": ".",
+          "exit": 0,
+          "cache": "0/1 hit (0%)"
+        },
+        "contained-restore": {
+          "command": "yarn nx build api-cjs",
+          "cwd": ".",
+          "exit": 0,
+          "cache": "1/1 hit (100%)"
+        },
+        "source-clean": {
+          "command": "yarn nx lint api-cjs --output-style=static",
+          "exit": 0,
+          "evidence": "Cache:             0/1 hit (0%)"
+        },
+        "source-repeat": {
+          "command": "yarn nx lint api-cjs --output-style=static",
+          "exit": 0,
+          "evidence": "Cache:             1/1 hit (100%)"
+        },
+        "source-src-change": {
+          "command": "yarn nx lint api-cjs --output-style=static",
+          "exit": 1,
+          "evidence": "9:1  error  Unexpected 'debugger' statement  no-debugger"
+        }
+      },
+      "directLint": {
+        "command": "yarn lint",
+        "cwd": "apps/api-cjs",
+        "exit": 0
+      },
+      "buildOutputs": {
+        "initial": {
+          "matchedFiles": 12,
+          "sha256ByPath": {
+            "app.controller.d.ts": "ef022c91ea9e75ab4082f2e881f9c4db7b346be2da706e876b253bebce5e6140",
+            "app.controller.js": "07462734fb4b0c70dd73ccb3606e8faf2f1ac676dabd548df6fc7a6d144201ec",
+            "app.controller.js.map": "04c36ebafb0dae39b74371736725601486ccc192dd74c955065612c6456180fc",
+            "app.module.d.ts": "b82491e2990291580288c5602d4c017238977749d52b17391f0e45d9a29be644",
+            "app.module.js": "0e61bc49542a44fa8db71a2cb5d30efb1f5cc7f82d261f48e450545dc916bd66",
+            "app.module.js.map": "34e26127eaff91dac506b80f62b748d7866cd7f64775dec109f4055feca923cc",
+            "app.service.d.ts": "653711fba8904aa27fd8911b63cf526e7b334e13a292da4cefdbbe179ac3f3f2",
+            "app.service.js": "f3a277e677e982a185eaddb90c6b29bd5bf8952291c4a8a0f9a01dc9dc5ce746",
+            "app.service.js.map": "f207e30b819bb138264884f951749d63a733feca9cc9258716e5054608e4a082",
+            "main.d.ts": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881",
+            "main.js": "8dca4352ead54933370da8da202cb83890b4011ded882e678f0a1dd516a053f4",
+            "main.js.map": "781ec5eae257631c5cf4c9ae348e66f31fff570dd1633669e39c1411a9e7fb03"
+          }
+        },
+        "warm-default": {
+          "matchedFiles": 12,
+          "sha256ByPath": {
+            "app.controller.d.ts": "ef022c91ea9e75ab4082f2e881f9c4db7b346be2da706e876b253bebce5e6140",
+            "app.controller.js": "07462734fb4b0c70dd73ccb3606e8faf2f1ac676dabd548df6fc7a6d144201ec",
+            "app.controller.js.map": "04c36ebafb0dae39b74371736725601486ccc192dd74c955065612c6456180fc",
+            "app.module.d.ts": "b82491e2990291580288c5602d4c017238977749d52b17391f0e45d9a29be644",
+            "app.module.js": "0e61bc49542a44fa8db71a2cb5d30efb1f5cc7f82d261f48e450545dc916bd66",
+            "app.module.js.map": "34e26127eaff91dac506b80f62b748d7866cd7f64775dec109f4055feca923cc",
+            "app.service.d.ts": "653711fba8904aa27fd8911b63cf526e7b334e13a292da4cefdbbe179ac3f3f2",
+            "app.service.js": "f3a277e677e982a185eaddb90c6b29bd5bf8952291c4a8a0f9a01dc9dc5ce746",
+            "app.service.js.map": "f207e30b819bb138264884f951749d63a733feca9cc9258716e5054608e4a082",
+            "main.d.ts": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881",
+            "main.js": "8dca4352ead54933370da8da202cb83890b4011ded882e678f0a1dd516a053f4",
+            "main.js.map": "781ec5eae257631c5cf4c9ae348e66f31fff570dd1633669e39c1411a9e7fb03"
+          }
+        },
+        "contained": {
+          "matchedFiles": 13,
+          "sha256ByPath": {
+            "app.controller.d.ts": "ef022c91ea9e75ab4082f2e881f9c4db7b346be2da706e876b253bebce5e6140",
+            "app.controller.js": "07462734fb4b0c70dd73ccb3606e8faf2f1ac676dabd548df6fc7a6d144201ec",
+            "app.controller.js.map": "04c36ebafb0dae39b74371736725601486ccc192dd74c955065612c6456180fc",
+            "app.module.d.ts": "b82491e2990291580288c5602d4c017238977749d52b17391f0e45d9a29be644",
+            "app.module.js": "0e61bc49542a44fa8db71a2cb5d30efb1f5cc7f82d261f48e450545dc916bd66",
+            "app.module.js.map": "34e26127eaff91dac506b80f62b748d7866cd7f64775dec109f4055feca923cc",
+            "app.service.d.ts": "653711fba8904aa27fd8911b63cf526e7b334e13a292da4cefdbbe179ac3f3f2",
+            "app.service.js": "f3a277e677e982a185eaddb90c6b29bd5bf8952291c4a8a0f9a01dc9dc5ce746",
+            "app.service.js.map": "f207e30b819bb138264884f951749d63a733feca9cc9258716e5054608e4a082",
+            "compiler.tsbuildinfo": "3cb1b34c5331385c11e54b28c85196d63a6f6885d0c81830d40bf6460d92795b",
+            "main.d.ts": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881",
+            "main.js": "8dca4352ead54933370da8da202cb83890b4011ded882e678f0a1dd516a053f4",
+            "main.js.map": "781ec5eae257631c5cf4c9ae348e66f31fff570dd1633669e39c1411a9e7fb03"
+          }
+        }
+      },
+      "http": {
+        "restored-http": {
+          "args": ["node", "dist/main.js"],
+          "cwd": "apps/api-cjs",
+          "status": 200,
+          "body": "Hello World!"
+        },
+        "nx-start": {
+          "args": ["corepack", "yarn", "nx", "start", "api-cjs"],
+          "cwd": ".",
+          "status": 200,
+          "body": "Hello World!"
+        },
+        "direct-start": {
+          "args": ["corepack", "yarn", "start"],
+          "cwd": "apps/api-cjs",
+          "status": 200,
+          "body": "Hello World!"
+        },
+        "warm-default-http": {
+          "args": ["node", "dist/main.js"],
+          "cwd": "apps/api-cjs",
+          "status": 200,
+          "body": "Hello World!"
+        },
+        "contained-http": {
+          "args": ["node", "dist/main.js"],
+          "cwd": "apps/api-cjs",
+          "status": 200,
+          "body": "Hello World!"
+        }
+      }
+    }
+  }
+}
