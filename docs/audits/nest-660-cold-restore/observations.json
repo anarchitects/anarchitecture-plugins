@@ -1,0 +1,1824 @@
+{
+  "date": "2026-12-08",
+  "node": "24.22.3",
+  "yarn": "4.19.0",
+  "os": "macOS 27.2.1 arm64",
+  "mainCommit": "5465734489a0488769a6091bd9b6dda0620ee207",
+  "nx2411TagCommit": "057e26cc1bd3e22287fc2fbc067e7717077411d8",
+  "tarballIntegrity": {
+    "nx@24.1.1": "sha512-OITPcvD/ac/JY7TvCnp41sRRG5wRVHfPExgD3MoIRYBgpb4W16FRsacEhka1j0E/Pjft1RiWTWBdn0Vdajvbzg==",
+    "@nx/devkit@24.1.1": "sha512-tjCi/nz6ehYAq826lzwUYCLwJh7pCJXWtUr/RpVMsnmtauqDLoO7tTyXA13UXnyjwA4I6B8TjGs0g4hhAGHHhQ==",
+    "@nx/nest@24.1.1": "sha512-HtSCwrIv7b0+5OpmRX/OXo9/xB3D8AALz/q6bYfPJWee4tCxhe0ZBC8bnNbzEZripe+5Fq53oHtrKiyq6wXEPw==",
+    "unpublished main": "sha512-UBuZHPZOAVIQbmwGM+0tuQ6tgKRiPpMwHhGl7UlmOE0idM0OxYFwvE8AH2xU0B9/eyaEv4ntgrNmsoDZGaGWsQ=="
+  },
+  "lanes": {
+    "official-24.1.0": {
+      "versions": {
+        "nx": "24.1.0",
+        "@nx/devkit": "24.1.0",
+        "@nestjs/cli": "12.0.13",
+        "@nestjs/schematics": "12.0.13",
+        "@nestjs/core": "12.5.0",
+        "typescript": "6.0.3",
+        "@nx/nest": "24.1.0"
+      },
+      "target": "build",
+      "ordinary": {
+        "cache": true,
+        "dependsOn": ["^build"],
+        "inputs": [
+          "default",
+          "^default",
+          {
+            "externalDependencies": ["webpack-cli"]
+          },
+          {
+            "json": "{workspaceRoot}/tsconfig.json",
+            "fields": ["extends", "files", "include"]
+          },
+          {
+            "dependentTasksOutputFiles": "**/*",
+            "transitive": true
+          }
+        ],
+        "outputs": ["{workspaceRoot}/apps/api/dist"],
+        "metadata": {
+          "technologies": ["webpack"],
+          "description": "Runs Webpack build",
+          "help": {
+            "command": "yarn webpack-cli build --help",
+            "example": {
+              "options": {
+                "json": "stats.json"
+              },
+              "args": ["--profile"]
+            }
+          }
+        },
+        "syncGenerators": ["@nx/js:typescript-sync"],
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "apps/api",
+          "env": {
+            "NODE_ENV": "production"
+          },
+          "command": "webpack-cli build"
+        },
+        "configurations": {
+          "development": {
+            "env": {
+              "NODE_ENV": "development"
+            }
+          }
+        },
+        "parallelism": true
+      },
+      "selected": {
+        "cache": true,
+        "dependsOn": ["^build"],
+        "inputs": [
+          "default",
+          "^default",
+          {
+            "externalDependencies": ["webpack-cli"]
+          },
+          {
+            "json": "{workspaceRoot}/tsconfig.json",
+            "fields": ["extends", "files", "include"]
+          },
+          {
+            "dependentTasksOutputFiles": "**/*",
+            "transitive": true
+          }
+        ],
+        "outputs": ["{workspaceRoot}/apps/api/dist"],
+        "metadata": {
+          "technologies": ["webpack"],
+          "description": "Runs Webpack build",
+          "help": {
+            "command": "yarn webpack-cli build --help",
+            "example": {
+              "options": {
+                "json": "stats.json"
+              },
+              "args": ["--profile"]
+            }
+          }
+        },
+        "syncGenerators": ["@nx/js:typescript-sync"],
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "apps/api",
+          "env": {
+            "NODE_ENV": "production"
+          },
+          "command": "webpack-cli build"
+        },
+        "configurations": {
+          "development": {
+            "env": {
+              "NODE_ENV": "development"
+            }
+          }
+        },
+        "parallelism": true
+      },
+      "yarnLockSHA256": "f2773e19cfb22d21dae4b1663c71fa0ac56f53ef694fa8e49a52aee82efd5ca9",
+      "runs": [
+        {
+          "step": "cold",
+          "hash": "3129418890679084843",
+          "cache": "cache-miss",
+          "outsideOutputChanges": {},
+          "http": {
+            "path": "/api",
+            "status": 200,
+            "body": "{\"message\":\"Hello API\"}"
+          },
+          "outputManifest": "output-1"
+        },
+        {
+          "step": "first-restore",
+          "hash": "3129418890679084843",
+          "cache": "local-cache-hit",
+          "outsideOutputChanges": {},
+          "http": {
+            "path": "/api",
+            "status": 200,
+            "body": "{\"message\":\"Hello API\"}"
+          },
+          "outputManifest": "output-1"
+        },
+        {
+          "step": "warm-restore",
+          "hash": "3129418890679084843",
+          "cache": "local-cache-hit",
+          "outsideOutputChanges": {},
+          "http": {
+            "path": "/api",
+            "status": 200,
+            "body": "{\"message\":\"Hello API\"}"
+          },
+          "outputManifest": "output-1"
+        }
+      ],
+      "inheritedConfigControl": {
+        "prime": {
+          "taskId": "api:build",
+          "target": "build",
+          "projectName": "api",
+          "hash": "96838665125333546",
+          "startTime": "2026-12-08T21:05:27.030Z",
+          "endTime": "2026-12-08T21:05:27.771Z",
+          "params": "",
+          "cacheStatus": "cache-miss",
+          "status": 0
+        },
+        "ordinary": {
+          "exit": 0,
+          "TS5023": false,
+          "task": {
+            "taskId": "api:build",
+            "target": "build",
+            "projectName": "api",
+            "hash": "96838665125333546",
+            "startTime": "2026-12-08T21:05:28.477Z",
+            "endTime": "2026-12-08T21:05:28.479Z",
+            "params": "",
+            "cacheStatus": "local-cache-hit",
+            "status": 0
+          }
+        },
+        "bypassed": {
+          "exit": 1,
+          "TS5023": true,
+          "task": {
+            "taskId": "api:build",
+            "target": "build",
+            "projectName": "api",
+            "hash": "96838665125333546",
+            "startTime": "2026-12-08T21:05:29.135Z",
+            "endTime": "2026-12-08T21:05:29.818Z",
+            "params": "",
+            "cacheStatus": "cache-miss",
+            "status": 1
+          }
+        }
+      },
+      "outputManifests": {
+        "output-1": {
+          "main.js": "1cfd5c60f14822e19a7752a7205fc9b0e6a7e2813768601c922b1c88b5c39c43",
+          "main.js.map": "213f016421f137f0b8a7d37162b3a41338640f293586a05fcf68fa811e937c6c"
+        }
+      },
+      "rootManifest": {
+        "name": "proof-official",
+        "private": true,
+        "packageManager": "yarn@4.19.0",
+        "workspaces": ["apps/*"],
+        "dependencies": {
+          "@nestjs/cli": "12.0.13",
+          "@nestjs/common": "12.5.0",
+          "@nestjs/core": "12.5.0",
+          "@nestjs/platform-express": "12.5.0",
+          "@nestjs/schematics": "12.0.13",
+          "@nx/devkit": "24.1.0",
+          "@nx/nest": "24.1.0",
+          "@types/node": "24.10.0",
+          "nx": "24.1.0",
+          "reflect-metadata": "0.2.2",
+          "rxjs": "7.8.2",
+          "typescript": "6.0.3"
+        },
+        "devDependencies": {
+          "@nestjs/testing": "12.5.0",
+          "@nx/js": "24.1.0",
+          "@nx/node": "24.1.0",
+          "@nx/web": "24.1.0",
+          "@nx/webpack": "24.1.0",
+          "@swc/helpers": "~0.5.18",
+          "tslib": "^2.3.0",
+          "webpack": "~5.110.0",
+          "webpack-cli": "^7.0.0",
+          "webpack-dev-server": "^5.2.1"
+        }
+      },
+      "appManifest": {
+        "name": "api",
+        "version": "0.0.1",
+        "private": true,
+        "dependencies": {
+          "@nestjs/common": "12.5.0",
+          "@nestjs/core": "12.5.0",
+          "@nestjs/platform-express": "12.5.0",
+          "reflect-metadata": "^0.2.0",
+          "rxjs": "^7.8.0",
+          "tslib": "^2.3.0"
+        },
+        "devDependencies": {
+          "@nestjs/testing": "12.5.0"
+        }
+      }
+    },
+    "official-24.1.1": {
+      "versions": {
+        "nx": "24.1.1",
+        "@nx/devkit": "24.1.1",
+        "@nestjs/cli": "12.0.13",
+        "@nestjs/schematics": "12.0.13",
+        "@nestjs/core": "12.5.0",
+        "typescript": "6.0.3",
+        "@nx/nest": "24.1.1"
+      },
+      "target": "build",
+      "ordinary": {
+        "cache": true,
+        "dependsOn": ["^build"],
+        "inputs": [
+          "default",
+          "^default",
+          {
+            "externalDependencies": ["webpack-cli"]
+          },
+          {
+            "json": "{workspaceRoot}/tsconfig.json",
+            "fields": ["extends", "files", "include"]
+          },
+          {
+            "dependentTasksOutputFiles": "**/*",
+            "transitive": true
+          }
+        ],
+        "outputs": ["{workspaceRoot}/apps/api/dist"],
+        "metadata": {
+          "technologies": ["webpack"],
+          "description": "Runs Webpack build",
+          "help": {
+            "command": "yarn webpack-cli build --help",
+            "example": {
+              "options": {
+                "json": "stats.json"
+              },
+              "args": ["--profile"]
+            }
+          }
+        },
+        "syncGenerators": ["@nx/js:typescript-sync"],
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "apps/api",
+          "env": {
+            "NODE_ENV": "production"
+          },
+          "command": "webpack-cli build"
+        },
+        "configurations": {
+          "development": {
+            "env": {
+              "NODE_ENV": "development"
+            }
+          }
+        },
+        "parallelism": true
+      },
+      "selected": {
+        "cache": true,
+        "dependsOn": ["^build"],
+        "inputs": [
+          "default",
+          "^default",
+          {
+            "externalDependencies": ["webpack-cli"]
+          },
+          {
+            "json": "{workspaceRoot}/tsconfig.json",
+            "fields": ["extends", "files", "include"]
+          },
+          {
+            "dependentTasksOutputFiles": "**/*",
+            "transitive": true
+          }
+        ],
+        "outputs": ["{workspaceRoot}/apps/api/dist"],
+        "metadata": {
+          "technologies": ["webpack"],
+          "description": "Runs Webpack build",
+          "help": {
+            "command": "yarn webpack-cli build --help",
+            "example": {
+              "options": {
+                "json": "stats.json"
+              },
+              "args": ["--profile"]
+            }
+          }
+        },
+        "syncGenerators": ["@nx/js:typescript-sync"],
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "apps/api",
+          "env": {
+            "NODE_ENV": "production"
+          },
+          "command": "webpack-cli build"
+        },
+        "configurations": {
+          "development": {
+            "env": {
+              "NODE_ENV": "development"
+            }
+          }
+        },
+        "parallelism": true
+      },
+      "yarnLockSHA256": "56dbee341313aee0402a44ff7fa8494280b09d70479299e03820e73bc406e7a6",
+      "runs": [
+        {
+          "step": "cold",
+          "hash": "15790982609586061977",
+          "cache": "cache-miss",
+          "outsideOutputChanges": {},
+          "http": {
+            "path": "/api",
+            "status": 200,
+            "body": "{\"message\":\"Hello API\"}"
+          },
+          "outputManifest": "output-1"
+        },
+        {
+          "step": "first-restore",
+          "hash": "15790982609586061977",
+          "cache": "local-cache-hit",
+          "outsideOutputChanges": {},
+          "http": {
+            "path": "/api",
+            "status": 200,
+            "body": "{\"message\":\"Hello API\"}"
+          },
+          "outputManifest": "output-1"
+        },
+        {
+          "step": "warm-restore",
+          "hash": "15790982609586061977",
+          "cache": "local-cache-hit",
+          "outsideOutputChanges": {},
+          "http": {
+            "path": "/api",
+            "status": 200,
+            "body": "{\"message\":\"Hello API\"}"
+          },
+          "outputManifest": "output-1"
+        }
+      ],
+      "inheritedConfigControl": {
+        "prime": {
+          "taskId": "api:build",
+          "target": "build",
+          "projectName": "api",
+          "hash": "16004265112553047062",
+          "startTime": "2026-12-08T21:05:27.028Z",
+          "endTime": "2026-12-08T21:05:27.728Z",
+          "params": "",
+          "cacheStatus": "cache-miss",
+          "status": 0
+        },
+        "ordinary": {
+          "exit": 0,
+          "TS5023": false,
+          "task": {
+            "taskId": "api:build",
+            "target": "build",
+            "projectName": "api",
+            "hash": "16004265112553047062",
+            "startTime": "2026-12-08T21:05:28.430Z",
+            "endTime": "2026-12-08T21:05:28.432Z",
+            "params": "",
+            "cacheStatus": "local-cache-hit",
+            "status": 0
+          }
+        },
+        "bypassed": {
+          "exit": 1,
+          "TS5023": true,
+          "task": {
+            "taskId": "api:build",
+            "target": "build",
+            "projectName": "api",
+            "hash": "16004265112553047062",
+            "startTime": "2026-12-08T21:05:29.081Z",
+            "endTime": "2026-12-08T21:05:29.712Z",
+            "params": "",
+            "cacheStatus": "cache-miss",
+            "status": 1
+          }
+        }
+      },
+      "outputManifests": {
+        "output-1": {
+          "main.js": "1cfd5c60f14822e19a7752a7205fc9b0e6a7e2813768601c922b1c88b5c39c43",
+          "main.js.map": "213f016421f137f0b8a7d37162b3a41338640f293586a05fcf68fa811e937c6c"
+        }
+      },
+      "rootManifest": {
+        "name": "proof-official",
+        "private": true,
+        "packageManager": "yarn@4.19.0",
+        "workspaces": ["apps/*"],
+        "dependencies": {
+          "@nestjs/cli": "12.0.13",
+          "@nestjs/common": "12.5.0",
+          "@nestjs/core": "12.5.0",
+          "@nestjs/platform-express": "12.5.0",
+          "@nestjs/schematics": "12.0.13",
+          "@nx/devkit": "24.1.1",
+          "@nx/nest": "24.1.1",
+          "@types/node": "24.10.0",
+          "nx": "24.1.1",
+          "reflect-metadata": "0.2.2",
+          "rxjs": "7.8.2",
+          "typescript": "6.0.3"
+        },
+        "devDependencies": {
+          "@nestjs/testing": "12.5.0",
+          "@nx/js": "24.1.1",
+          "@nx/node": "24.1.1",
+          "@nx/web": "24.1.1",
+          "@nx/webpack": "24.1.1",
+          "@swc/helpers": "~0.5.18",
+          "tslib": "^2.3.0",
+          "webpack": "~5.110.0",
+          "webpack-cli": "^7.0.0",
+          "webpack-dev-server": "^5.2.1"
+        }
+      },
+      "appManifest": {
+        "name": "api",
+        "version": "0.0.1",
+        "private": true,
+        "dependencies": {
+          "@nestjs/common": "12.5.0",
+          "@nestjs/core": "12.5.0",
+          "@nestjs/platform-express": "12.5.0",
+          "reflect-metadata": "^0.2.0",
+          "rxjs": "^7.8.0",
+          "tslib": "^2.3.0"
+        },
+        "devDependencies": {
+          "@nestjs/testing": "12.5.0"
+        }
+      }
+    },
+    "released-24.1.0": {
+      "versions": {
+        "nx": "24.1.0",
+        "@nx/devkit": "24.1.0",
+        "@nestjs/cli": "12.0.13",
+        "@nestjs/schematics": "12.0.13",
+        "@nestjs/core": "12.5.0",
+        "typescript": "6.0.3",
+        "@anarchitects/nest": "0.1.2"
+      },
+      "target": "compile",
+      "ordinary": {
+        "executor": "nx:run-script",
+        "metadata": {
+          "technologies": ["nest"],
+          "description": "Build the Nest project.",
+          "scriptContent": "nest build",
+          "runCommand": "yarn build"
+        },
+        "options": {
+          "script": "build"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "selected": {
+        "cache": true,
+        "dependsOn": ["^compile"],
+        "inputs": [
+          "default",
+          "^default",
+          {
+            "externalDependencies": ["@nestjs/cli"]
+          },
+          "{workspaceRoot}/tsconfig.json",
+          "{workspaceRoot}/tsconfig.base.json",
+          "{workspaceRoot}/apps/api/tsconfig.build.json",
+          "{workspaceRoot}/apps/api/tsconfig.json"
+        ],
+        "outputs": ["{projectRoot}/dist"],
+        "metadata": {
+          "technologies": ["nest"],
+          "description": "Build the Nest project."
+        },
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "apps/api",
+          "command": "nest build"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "yarnLockSHA256": "fbe294987385dc345ace06afd17c3ec32c4714726671dc286f50c60fdd721462",
+      "runs": [
+        {
+          "step": "cold",
+          "hash": "7667384813926913024",
+          "cache": "cache-miss",
+          "outsideOutputChanges": {
+            "apps/api/tsconfig.build.tsbuildinfo": "58da932e1d1215bd4f7ca3da0d57ea3c8fa0c182f3c26d6b819ffc62ff046056"
+          },
+          "http": {
+            "path": "/",
+            "status": 200,
+            "body": "Hello World!"
+          },
+          "outputManifest": "output-1"
+        },
+        {
+          "step": "first-restore",
+          "hash": "14749072222738035937",
+          "cache": "cache-miss",
+          "outsideOutputChanges": {},
+          "http": {
+            "path": "/",
+            "status": 200,
+            "body": "Hello World!"
+          },
+          "outputManifest": "output-1"
+        },
+        {
+          "step": "warm-restore",
+          "hash": "14749072222738035937",
+          "cache": "local-cache-hit",
+          "outsideOutputChanges": {},
+          "http": {
+            "path": "/",
+            "status": 200,
+            "body": "Hello World!"
+          },
+          "outputManifest": "output-1"
+        },
+        {
+          "step": "remove-sidecar",
+          "hash": "7667384813926913024",
+          "cache": "local-cache-hit",
+          "outsideOutputChanges": {},
+          "http": {
+            "path": "/",
+            "status": 200,
+            "body": "Hello World!"
+          },
+          "outputManifest": "output-1"
+        },
+        {
+          "step": "reinstate-sidecar",
+          "hash": "14749072222738035937",
+          "cache": "local-cache-hit",
+          "outsideOutputChanges": {},
+          "http": {
+            "path": "/",
+            "status": 200,
+            "body": "Hello World!"
+          },
+          "outputManifest": "output-1"
+        },
+        {
+          "step": "contained-cold",
+          "hash": "11060536848571424249",
+          "cache": "cache-miss",
+          "outsideOutputChanges": {},
+          "http": {
+            "path": "/",
+            "status": 200,
+            "body": "Hello World!"
+          },
+          "outputManifest": "output-2"
+        },
+        {
+          "step": "contained-restore",
+          "hash": "11060536848571424249",
+          "cache": "local-cache-hit",
+          "outsideOutputChanges": {},
+          "http": {
+            "path": "/",
+            "status": 200,
+            "body": "Hello World!"
+          },
+          "outputManifest": "output-2"
+        }
+      ],
+      "outputManifests": {
+        "output-1": {
+          "app.controller.d.ts": "4c5977a60c9c6c07964e8abbb91b2408fe8129d2808f00852a9972b5fb8563df",
+          "app.controller.js": "ddddb06b523abdb7f46a2e107cc95ddce15336f8dc60f75528da6ed89b3b6897",
+          "app.controller.js.map": "749f5ea9d3c62ad8dbd48f6d05890d5643eefd204dadd2fb935c373875022254",
+          "app.module.d.ts": "b82491e2990291580288c5602d4c017238977749d52b17391f0e45d9a29be644",
+          "app.module.js": "e212b5b066cef66abc372b3e70a12d2e3841bfa5269fdb8205f5796af34e0909",
+          "app.module.js.map": "8b80a50c5750ea50e82d96ff02af954a20cc3d4f1cc56ea37df6bf6cadaf8bc6",
+          "app.service.d.ts": "653711fba8904aa27fd8911b63cf526e7b334e13a292da4cefdbbe179ac3f3f2",
+          "app.service.js": "95e26ee6771971df6dce4cee7aae958acc6166abebf83a3903bb221b73c9e3ef",
+          "app.service.js.map": "6c671a9fe505f6b7b42d806dd55d7f72f86573052b832ad50b98c1ca54e8e732",
+          "main.d.ts": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881",
+          "main.js": "8778e9a3d406d6b15f3f054b1a62c5b7dccad71096550d77a5ab640aec7751e2",
+          "main.js.map": "bcd83fd9a7275eef5bbbc4d594d16afa11a12e811c20809ac2e88aa6fa072fba"
+        },
+        "output-2": {
+          "app.controller.d.ts": "4c5977a60c9c6c07964e8abbb91b2408fe8129d2808f00852a9972b5fb8563df",
+          "app.controller.js": "ddddb06b523abdb7f46a2e107cc95ddce15336f8dc60f75528da6ed89b3b6897",
+          "app.controller.js.map": "749f5ea9d3c62ad8dbd48f6d05890d5643eefd204dadd2fb935c373875022254",
+          "app.module.d.ts": "b82491e2990291580288c5602d4c017238977749d52b17391f0e45d9a29be644",
+          "app.module.js": "e212b5b066cef66abc372b3e70a12d2e3841bfa5269fdb8205f5796af34e0909",
+          "app.module.js.map": "8b80a50c5750ea50e82d96ff02af954a20cc3d4f1cc56ea37df6bf6cadaf8bc6",
+          "app.service.d.ts": "653711fba8904aa27fd8911b63cf526e7b334e13a292da4cefdbbe179ac3f3f2",
+          "app.service.js": "95e26ee6771971df6dce4cee7aae958acc6166abebf83a3903bb221b73c9e3ef",
+          "app.service.js.map": "6c671a9fe505f6b7b42d806dd55d7f72f86573052b832ad50b98c1ca54e8e732",
+          "compiler.tsbuildinfo": "247366fbdf41200a98d0163d7eab2d21257d6d7c50e0235679bb1270129616c3",
+          "main.d.ts": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881",
+          "main.js": "8778e9a3d406d6b15f3f054b1a62c5b7dccad71096550d77a5ab640aec7751e2",
+          "main.js.map": "bcd83fd9a7275eef5bbbc4d594d16afa11a12e811c20809ac2e88aa6fa072fba"
+        }
+      },
+      "rootManifest": {
+        "name": "proof-aa",
+        "private": true,
+        "packageManager": "yarn@4.19.0",
+        "workspaces": ["apps/*"],
+        "dependencies": {
+          "@anarchitects/nest": "0.1.2",
+          "@nestjs/cli": "12.0.13",
+          "@nestjs/common": "12.5.0",
+          "@nestjs/core": "12.5.0",
+          "@nestjs/platform-express": "12.5.0",
+          "@nestjs/schematics": "12.0.13",
+          "@nx/devkit": "24.1.0",
+          "@types/node": "24.10.0",
+          "nx": "24.1.0",
+          "reflect-metadata": "0.2.2",
+          "rxjs": "7.8.2",
+          "typescript": "6.0.3"
+        }
+      },
+      "appManifest": {
+        "name": "api",
+        "version": "0.0.1",
+        "description": "",
+        "author": "",
+        "private": true,
+        "license": "UNLICENSED",
+        "type": "module",
+        "scripts": {
+          "build": "nest build",
+          "deploy": "nest deploy",
+          "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
+          "start": "nest start",
+          "start:dev": "nest start --watch",
+          "start:debug": "nest start --debug --watch",
+          "start:prod": "node dist/main",
+          "lint": "oxlint --type-aware src/ test/",
+          "test": "vitest run",
+          "test:watch": "vitest",
+          "test:cov": "vitest run --coverage",
+          "test:debug": "vitest --inspect-brk --no-file-parallelism",
+          "test:e2e": "vitest run --config ./vitest.config.e2e.ts"
+        },
+        "dependencies": {
+          "@nestjs/common": "12.5.0",
+          "@nestjs/core": "12.5.0",
+          "@nestjs/platform-express": "12.5.0",
+          "reflect-metadata": "0.2.2",
+          "rxjs": "7.8.2"
+        },
+        "devDependencies": {
+          "@nestjs/cli": "12.0.13",
+          "@nestjs/mau": "^0.2.6",
+          "@nestjs/schematics": "12.0.13",
+          "@nestjs/testing": "12.5.0",
+          "@types/express": "^5.0.0",
+          "@types/node": "24.10.0",
+          "@types/supertest": "^7.0.0",
+          "@vitest/coverage-v8": "^4.1.2",
+          "oxlint": "^1.58.0",
+          "oxlint-tsgolint": "^7.0.2001",
+          "prettier": "^3.4.2",
+          "source-map-support": "^0.5.21",
+          "supertest": "^7.0.0",
+          "typescript": "6.0.3",
+          "vite": "^8.0.0",
+          "vitest": "^4.1.2"
+        }
+      }
+    },
+    "released-24.1.1": {
+      "versions": {
+        "nx": "24.1.1",
+        "@nx/devkit": "24.1.1",
+        "@nestjs/cli": "12.0.13",
+        "@nestjs/schematics": "12.0.13",
+        "@nestjs/core": "12.5.0",
+        "typescript": "6.0.3",
+        "@anarchitects/nest": "0.1.2"
+      },
+      "target": "compile",
+      "ordinary": {
+        "executor": "nx:run-script",
+        "metadata": {
+          "technologies": ["nest"],
+          "description": "Build the Nest project.",
+          "scriptContent": "nest build",
+          "runCommand": "yarn build"
+        },
+        "options": {
+          "script": "build"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "selected": {
+        "cache": true,
+        "dependsOn": ["^compile"],
+        "inputs": [
+          "default",
+          "^default",
+          {
+            "externalDependencies": ["@nestjs/cli"]
+          },
+          "{workspaceRoot}/tsconfig.json",
+          "{workspaceRoot}/tsconfig.base.json",
+          "{workspaceRoot}/apps/api/tsconfig.build.json",
+          "{workspaceRoot}/apps/api/tsconfig.json"
+        ],
+        "outputs": ["{projectRoot}/dist"],
+        "metadata": {
+          "technologies": ["nest"],
+          "description": "Build the Nest project."
+        },
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "apps/api",
+          "command": "nest build"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "yarnLockSHA256": "201b90d29017d0c76e8e137d8e268f0911da641372a9eeece73272bbf8ab3a1a",
+      "runs": [
+        {
+          "step": "cold",
+          "hash": "13970318492026028915",
+          "cache": "cache-miss",
+          "outsideOutputChanges": {
+            "apps/api/tsconfig.build.tsbuildinfo": "58da932e1d1215bd4f7ca3da0d57ea3c8fa0c182f3c26d6b819ffc62ff046056"
+          },
+          "http": {
+            "path": "/",
+            "status": 200,
+            "body": "Hello World!"
+          },
+          "outputManifest": "output-1"
+        },
+        {
+          "step": "first-restore",
+          "hash": "962988432375685751",
+          "cache": "cache-miss",
+          "outsideOutputChanges": {},
+          "http": {
+            "path": "/",
+            "status": 200,
+            "body": "Hello World!"
+          },
+          "outputManifest": "output-1"
+        },
+        {
+          "step": "warm-restore",
+          "hash": "962988432375685751",
+          "cache": "local-cache-hit",
+          "outsideOutputChanges": {},
+          "http": {
+            "path": "/",
+            "status": 200,
+            "body": "Hello World!"
+          },
+          "outputManifest": "output-1"
+        },
+        {
+          "step": "remove-sidecar",
+          "hash": "13970318492026028915",
+          "cache": "local-cache-hit",
+          "outsideOutputChanges": {},
+          "http": {
+            "path": "/",
+            "status": 200,
+            "body": "Hello World!"
+          },
+          "outputManifest": "output-1"
+        },
+        {
+          "step": "reinstate-sidecar",
+          "hash": "962988432375685751",
+          "cache": "local-cache-hit",
+          "outsideOutputChanges": {},
+          "http": {
+            "path": "/",
+            "status": 200,
+            "body": "Hello World!"
+          },
+          "outputManifest": "output-1"
+        },
+        {
+          "step": "contained-cold",
+          "hash": "4405289953337680335",
+          "cache": "cache-miss",
+          "outsideOutputChanges": {},
+          "http": {
+            "path": "/",
+            "status": 200,
+            "body": "Hello World!"
+          },
+          "outputManifest": "output-2"
+        },
+        {
+          "step": "contained-restore",
+          "hash": "4405289953337680335",
+          "cache": "local-cache-hit",
+          "outsideOutputChanges": {},
+          "http": {
+            "path": "/",
+            "status": 200,
+            "body": "Hello World!"
+          },
+          "outputManifest": "output-2"
+        }
+      ],
+      "outputManifests": {
+        "output-1": {
+          "app.controller.d.ts": "4c5977a60c9c6c07964e8abbb91b2408fe8129d2808f00852a9972b5fb8563df",
+          "app.controller.js": "ddddb06b523abdb7f46a2e107cc95ddce15336f8dc60f75528da6ed89b3b6897",
+          "app.controller.js.map": "749f5ea9d3c62ad8dbd48f6d05890d5643eefd204dadd2fb935c373875022254",
+          "app.module.d.ts": "b82491e2990291580288c5602d4c017238977749d52b17391f0e45d9a29be644",
+          "app.module.js": "e212b5b066cef66abc372b3e70a12d2e3841bfa5269fdb8205f5796af34e0909",
+          "app.module.js.map": "8b80a50c5750ea50e82d96ff02af954a20cc3d4f1cc56ea37df6bf6cadaf8bc6",
+          "app.service.d.ts": "653711fba8904aa27fd8911b63cf526e7b334e13a292da4cefdbbe179ac3f3f2",
+          "app.service.js": "95e26ee6771971df6dce4cee7aae958acc6166abebf83a3903bb221b73c9e3ef",
+          "app.service.js.map": "6c671a9fe505f6b7b42d806dd55d7f72f86573052b832ad50b98c1ca54e8e732",
+          "main.d.ts": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881",
+          "main.js": "8778e9a3d406d6b15f3f054b1a62c5b7dccad71096550d77a5ab640aec7751e2",
+          "main.js.map": "bcd83fd9a7275eef5bbbc4d594d16afa11a12e811c20809ac2e88aa6fa072fba"
+        },
+        "output-2": {
+          "app.controller.d.ts": "4c5977a60c9c6c07964e8abbb91b2408fe8129d2808f00852a9972b5fb8563df",
+          "app.controller.js": "ddddb06b523abdb7f46a2e107cc95ddce15336f8dc60f75528da6ed89b3b6897",
+          "app.controller.js.map": "749f5ea9d3c62ad8dbd48f6d05890d5643eefd204dadd2fb935c373875022254",
+          "app.module.d.ts": "b82491e2990291580288c5602d4c017238977749d52b17391f0e45d9a29be644",
+          "app.module.js": "e212b5b066cef66abc372b3e70a12d2e3841bfa5269fdb8205f5796af34e0909",
+          "app.module.js.map": "8b80a50c5750ea50e82d96ff02af954a20cc3d4f1cc56ea37df6bf6cadaf8bc6",
+          "app.service.d.ts": "653711fba8904aa27fd8911b63cf526e7b334e13a292da4cefdbbe179ac3f3f2",
+          "app.service.js": "95e26ee6771971df6dce4cee7aae958acc6166abebf83a3903bb221b73c9e3ef",
+          "app.service.js.map": "6c671a9fe505f6b7b42d806dd55d7f72f86573052b832ad50b98c1ca54e8e732",
+          "compiler.tsbuildinfo": "247366fbdf41200a98d0163d7eab2d21257d6d7c50e0235679bb1270129616c3",
+          "main.d.ts": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881",
+          "main.js": "8778e9a3d406d6b15f3f054b1a62c5b7dccad71096550d77a5ab640aec7751e2",
+          "main.js.map": "bcd83fd9a7275eef5bbbc4d594d16afa11a12e811c20809ac2e88aa6fa072fba"
+        }
+      },
+      "rootManifest": {
+        "name": "proof-aa",
+        "private": true,
+        "packageManager": "yarn@4.19.0",
+        "workspaces": ["apps/*"],
+        "dependencies": {
+          "@anarchitects/nest": "0.1.2",
+          "@nestjs/cli": "12.0.13",
+          "@nestjs/common": "12.5.0",
+          "@nestjs/core": "12.5.0",
+          "@nestjs/platform-express": "12.5.0",
+          "@nestjs/schematics": "12.0.13",
+          "@nx/devkit": "24.1.1",
+          "@types/node": "24.10.0",
+          "nx": "24.1.1",
+          "reflect-metadata": "0.2.2",
+          "rxjs": "7.8.2",
+          "typescript": "6.0.3"
+        }
+      },
+      "appManifest": {
+        "name": "api",
+        "version": "0.0.1",
+        "description": "",
+        "author": "",
+        "private": true,
+        "license": "UNLICENSED",
+        "type": "module",
+        "scripts": {
+          "build": "nest build",
+          "deploy": "nest deploy",
+          "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
+          "start": "nest start",
+          "start:dev": "nest start --watch",
+          "start:debug": "nest start --debug --watch",
+          "start:prod": "node dist/main",
+          "lint": "oxlint --type-aware src/ test/",
+          "test": "vitest run",
+          "test:watch": "vitest",
+          "test:cov": "vitest run --coverage",
+          "test:debug": "vitest --inspect-brk --no-file-parallelism",
+          "test:e2e": "vitest run --config ./vitest.config.e2e.ts"
+        },
+        "dependencies": {
+          "@nestjs/common": "12.5.0",
+          "@nestjs/core": "12.5.0",
+          "@nestjs/platform-express": "12.5.0",
+          "reflect-metadata": "0.2.2",
+          "rxjs": "7.8.2"
+        },
+        "devDependencies": {
+          "@nestjs/cli": "12.0.13",
+          "@nestjs/mau": "^0.2.6",
+          "@nestjs/schematics": "12.0.13",
+          "@nestjs/testing": "12.5.0",
+          "@types/express": "^5.0.0",
+          "@types/node": "24.10.0",
+          "@types/supertest": "^7.0.0",
+          "@vitest/coverage-v8": "^4.1.2",
+          "oxlint": "^1.58.0",
+          "oxlint-tsgolint": "^7.0.2001",
+          "prettier": "^3.4.2",
+          "source-map-support": "^0.5.21",
+          "supertest": "^7.0.0",
+          "typescript": "6.0.3",
+          "vite": "^8.0.0",
+          "vitest": "^4.1.2"
+        }
+      }
+    },
+    "main-24.1.0": {
+      "versions": {
+        "nx": "24.1.0",
+        "@nx/devkit": "24.1.0",
+        "@nestjs/cli": "12.0.13",
+        "@nestjs/schematics": "12.0.13",
+        "@nestjs/core": "12.5.0",
+        "typescript": "6.0.3",
+        "@anarchitects/nest": "0.1.2"
+      },
+      "target": "build",
+      "ordinary": {
+        "cache": true,
+        "dependsOn": ["^build"],
+        "inputs": [
+          "default",
+          "^default",
+          {
+            "externalDependencies": ["@nestjs/cli"]
+          },
+          "{workspaceRoot}/tsconfig.json",
+          "{workspaceRoot}/tsconfig.base.json",
+          "{workspaceRoot}/apps/api/tsconfig.build.json",
+          "{workspaceRoot}/apps/api/tsconfig.json"
+        ],
+        "outputs": ["{projectRoot}/dist"],
+        "metadata": {
+          "technologies": ["nest"],
+          "description": "Build the Nest project."
+        },
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "apps/api",
+          "command": "nest build"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "selected": {
+        "cache": true,
+        "dependsOn": ["^build"],
+        "inputs": [
+          "default",
+          "^default",
+          {
+            "externalDependencies": ["@nestjs/cli"]
+          },
+          "{workspaceRoot}/tsconfig.json",
+          "{workspaceRoot}/tsconfig.base.json",
+          "{workspaceRoot}/apps/api/tsconfig.build.json",
+          "{workspaceRoot}/apps/api/tsconfig.json"
+        ],
+        "outputs": ["{projectRoot}/dist"],
+        "metadata": {
+          "technologies": ["nest"],
+          "description": "Build the Nest project."
+        },
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "apps/api",
+          "command": "nest build"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "yarnLockSHA256": "4e0f9c8a23f7374b70d454493f636b4c4855289167a5ad2d2b96858fd8cd3ef0",
+      "runs": [
+        {
+          "step": "cold",
+          "hash": "9783990648229844972",
+          "cache": "cache-miss",
+          "outsideOutputChanges": {
+            "apps/api/tsconfig.build.tsbuildinfo": "58da932e1d1215bd4f7ca3da0d57ea3c8fa0c182f3c26d6b819ffc62ff046056"
+          },
+          "http": {
+            "path": "/",
+            "status": 200,
+            "body": "Hello World!"
+          },
+          "outputManifest": "output-1"
+        },
+        {
+          "step": "first-restore",
+          "hash": "8275152943473204694",
+          "cache": "cache-miss",
+          "outsideOutputChanges": {},
+          "http": {
+            "path": "/",
+            "status": 200,
+            "body": "Hello World!"
+          },
+          "outputManifest": "output-1"
+        },
+        {
+          "step": "warm-restore",
+          "hash": "8275152943473204694",
+          "cache": "local-cache-hit",
+          "outsideOutputChanges": {},
+          "http": {
+            "path": "/",
+            "status": 200,
+            "body": "Hello World!"
+          },
+          "outputManifest": "output-1"
+        },
+        {
+          "step": "remove-sidecar",
+          "hash": "9783990648229844972",
+          "cache": "local-cache-hit",
+          "outsideOutputChanges": {},
+          "http": {
+            "path": "/",
+            "status": 200,
+            "body": "Hello World!"
+          },
+          "outputManifest": "output-1"
+        },
+        {
+          "step": "reinstate-sidecar",
+          "hash": "8275152943473204694",
+          "cache": "local-cache-hit",
+          "outsideOutputChanges": {},
+          "http": {
+            "path": "/",
+            "status": 200,
+            "body": "Hello World!"
+          },
+          "outputManifest": "output-1"
+        },
+        {
+          "step": "contained-cold",
+          "hash": "2007764426837245380",
+          "cache": "cache-miss",
+          "outsideOutputChanges": {},
+          "http": {
+            "path": "/",
+            "status": 200,
+            "body": "Hello World!"
+          },
+          "outputManifest": "output-2"
+        },
+        {
+          "step": "contained-restore",
+          "hash": "2007764426837245380",
+          "cache": "local-cache-hit",
+          "outsideOutputChanges": {},
+          "http": {
+            "path": "/",
+            "status": 200,
+            "body": "Hello World!"
+          },
+          "outputManifest": "output-2"
+        },
+        {
+          "step": "declared-cold",
+          "hash": "17323824999612464497",
+          "cache": "cache-miss",
+          "sidecarSHA256": "58da932e1d1215bd4f7ca3da0d57ea3c8fa0c182f3c26d6b819ffc62ff046056",
+          "http": {
+            "path": "/",
+            "status": 200,
+            "body": "Hello World!"
+          },
+          "outputManifest": "output-1"
+        },
+        {
+          "step": "declared-retained",
+          "hash": "6089988700572930770",
+          "cache": "cache-miss",
+          "sidecarSHA256": "58da932e1d1215bd4f7ca3da0d57ea3c8fa0c182f3c26d6b819ffc62ff046056",
+          "http": {
+            "path": "/",
+            "status": 200,
+            "body": "Hello World!"
+          },
+          "outputManifest": "output-1"
+        },
+        {
+          "step": "declared-both-deleted",
+          "hash": "17323824999612464497",
+          "cache": "local-cache-hit",
+          "sidecarSHA256": "58da932e1d1215bd4f7ca3da0d57ea3c8fa0c182f3c26d6b819ffc62ff046056",
+          "http": {
+            "path": "/",
+            "status": 200,
+            "body": "Hello World!"
+          },
+          "outputManifest": "output-1"
+        },
+        {
+          "step": "exclude-cold",
+          "hash": "16442425189457969840",
+          "cache": "cache-miss",
+          "sidecarSHA256": "58da932e1d1215bd4f7ca3da0d57ea3c8fa0c182f3c26d6b819ffc62ff046056",
+          "http": {
+            "path": "/",
+            "status": 200,
+            "body": "Hello World!"
+          },
+          "outputManifest": "output-1"
+        },
+        {
+          "step": "exclude-retained",
+          "hash": "16442425189457969840",
+          "cache": "local-cache-hit",
+          "sidecarSHA256": "58da932e1d1215bd4f7ca3da0d57ea3c8fa0c182f3c26d6b819ffc62ff046056",
+          "http": {
+            "path": "/",
+            "status": 200,
+            "body": "Hello World!"
+          },
+          "outputManifest": "output-1"
+        },
+        {
+          "step": "exclude-both-deleted",
+          "hash": "16442425189457969840",
+          "cache": "local-cache-hit",
+          "sidecarSHA256": "58da932e1d1215bd4f7ca3da0d57ea3c8fa0c182f3c26d6b819ffc62ff046056",
+          "http": {
+            "path": "/",
+            "status": 200,
+            "body": "Hello World!"
+          },
+          "outputManifest": "output-1"
+        },
+        {
+          "step": "exclude-source",
+          "hash": "16088057002755550715",
+          "cache": "cache-miss",
+          "markerEmitted": true,
+          "http": {
+            "path": "/",
+            "status": 200,
+            "body": "Hello World!"
+          }
+        }
+      ],
+      "declaredTarget": {
+        "cache": true,
+        "dependsOn": ["^build"],
+        "inputs": [
+          "default",
+          "^default",
+          {
+            "externalDependencies": ["@nestjs/cli"]
+          },
+          "{workspaceRoot}/tsconfig.json",
+          "{workspaceRoot}/tsconfig.base.json",
+          "{workspaceRoot}/apps/api/tsconfig.build.json",
+          "{workspaceRoot}/apps/api/tsconfig.json"
+        ],
+        "outputs": [
+          "{projectRoot}/dist",
+          "{projectRoot}/tsconfig.build.tsbuildinfo"
+        ],
+        "metadata": {
+          "technologies": ["nest"],
+          "description": "Build the Nest project."
+        },
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "apps/api",
+          "command": "nest build"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "excludeTarget": {
+        "cache": true,
+        "dependsOn": ["^build"],
+        "inputs": [
+          "default",
+          "^default",
+          {
+            "externalDependencies": ["@nestjs/cli"]
+          },
+          "{workspaceRoot}/tsconfig.json",
+          "{workspaceRoot}/tsconfig.base.json",
+          "{workspaceRoot}/apps/api/tsconfig.build.json",
+          "{workspaceRoot}/apps/api/tsconfig.json",
+          "!{projectRoot}/tsconfig.build.tsbuildinfo"
+        ],
+        "outputs": [
+          "{projectRoot}/dist",
+          "{projectRoot}/tsconfig.build.tsbuildinfo"
+        ],
+        "metadata": {
+          "technologies": ["nest"],
+          "description": "Build the Nest project."
+        },
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "apps/api",
+          "command": "nest build"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "outputManifests": {
+        "output-1": {
+          "app.controller.d.ts": "4c5977a60c9c6c07964e8abbb91b2408fe8129d2808f00852a9972b5fb8563df",
+          "app.controller.js": "ddddb06b523abdb7f46a2e107cc95ddce15336f8dc60f75528da6ed89b3b6897",
+          "app.controller.js.map": "749f5ea9d3c62ad8dbd48f6d05890d5643eefd204dadd2fb935c373875022254",
+          "app.module.d.ts": "b82491e2990291580288c5602d4c017238977749d52b17391f0e45d9a29be644",
+          "app.module.js": "e212b5b066cef66abc372b3e70a12d2e3841bfa5269fdb8205f5796af34e0909",
+          "app.module.js.map": "8b80a50c5750ea50e82d96ff02af954a20cc3d4f1cc56ea37df6bf6cadaf8bc6",
+          "app.service.d.ts": "653711fba8904aa27fd8911b63cf526e7b334e13a292da4cefdbbe179ac3f3f2",
+          "app.service.js": "95e26ee6771971df6dce4cee7aae958acc6166abebf83a3903bb221b73c9e3ef",
+          "app.service.js.map": "6c671a9fe505f6b7b42d806dd55d7f72f86573052b832ad50b98c1ca54e8e732",
+          "main.d.ts": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881",
+          "main.js": "8778e9a3d406d6b15f3f054b1a62c5b7dccad71096550d77a5ab640aec7751e2",
+          "main.js.map": "bcd83fd9a7275eef5bbbc4d594d16afa11a12e811c20809ac2e88aa6fa072fba"
+        },
+        "output-2": {
+          "app.controller.d.ts": "4c5977a60c9c6c07964e8abbb91b2408fe8129d2808f00852a9972b5fb8563df",
+          "app.controller.js": "ddddb06b523abdb7f46a2e107cc95ddce15336f8dc60f75528da6ed89b3b6897",
+          "app.controller.js.map": "749f5ea9d3c62ad8dbd48f6d05890d5643eefd204dadd2fb935c373875022254",
+          "app.module.d.ts": "b82491e2990291580288c5602d4c017238977749d52b17391f0e45d9a29be644",
+          "app.module.js": "e212b5b066cef66abc372b3e70a12d2e3841bfa5269fdb8205f5796af34e0909",
+          "app.module.js.map": "8b80a50c5750ea50e82d96ff02af954a20cc3d4f1cc56ea37df6bf6cadaf8bc6",
+          "app.service.d.ts": "653711fba8904aa27fd8911b63cf526e7b334e13a292da4cefdbbe179ac3f3f2",
+          "app.service.js": "95e26ee6771971df6dce4cee7aae958acc6166abebf83a3903bb221b73c9e3ef",
+          "app.service.js.map": "6c671a9fe505f6b7b42d806dd55d7f72f86573052b832ad50b98c1ca54e8e732",
+          "compiler.tsbuildinfo": "247366fbdf41200a98d0163d7eab2d21257d6d7c50e0235679bb1270129616c3",
+          "main.d.ts": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881",
+          "main.js": "8778e9a3d406d6b15f3f054b1a62c5b7dccad71096550d77a5ab640aec7751e2",
+          "main.js.map": "bcd83fd9a7275eef5bbbc4d594d16afa11a12e811c20809ac2e88aa6fa072fba"
+        }
+      },
+      "rootManifest": {
+        "name": "proof-aa",
+        "private": true,
+        "packageManager": "yarn@4.19.0",
+        "workspaces": ["apps/*"],
+        "dependencies": {
+          "@anarchitects/nest": "file:./candidate.tgz",
+          "@nestjs/cli": "12.0.13",
+          "@nestjs/common": "12.5.0",
+          "@nestjs/core": "12.5.0",
+          "@nestjs/platform-express": "12.5.0",
+          "@nestjs/schematics": "12.0.13",
+          "@nx/devkit": "24.1.0",
+          "@types/node": "24.10.0",
+          "nx": "24.1.0",
+          "reflect-metadata": "0.2.2",
+          "rxjs": "7.8.2",
+          "typescript": "6.0.3"
+        }
+      },
+      "appManifest": {
+        "name": "api",
+        "version": "0.0.1",
+        "description": "",
+        "author": "",
+        "private": true,
+        "license": "UNLICENSED",
+        "type": "module",
+        "scripts": {
+          "build": "nest build",
+          "deploy": "nest deploy",
+          "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
+          "start": "nest start",
+          "start:dev": "nest start --watch",
+          "start:debug": "nest start --debug --watch",
+          "start:prod": "node dist/main",
+          "lint": "oxlint --type-aware src/ test/",
+          "test": "vitest run",
+          "test:watch": "vitest",
+          "test:cov": "vitest run --coverage",
+          "test:debug": "vitest --inspect-brk --no-file-parallelism",
+          "test:e2e": "vitest run --config ./vitest.config.e2e.ts"
+        },
+        "dependencies": {
+          "@nestjs/common": "12.5.0",
+          "@nestjs/core": "12.5.0",
+          "@nestjs/platform-express": "12.5.0",
+          "reflect-metadata": "0.2.2",
+          "rxjs": "7.8.2"
+        },
+        "devDependencies": {
+          "@nestjs/cli": "12.0.13",
+          "@nestjs/mau": "^0.2.6",
+          "@nestjs/schematics": "12.0.13",
+          "@nestjs/testing": "12.5.0",
+          "@types/express": "^5.0.0",
+          "@types/node": "24.10.0",
+          "@types/supertest": "^7.0.0",
+          "@vitest/coverage-v8": "^4.1.2",
+          "oxlint": "^1.58.0",
+          "oxlint-tsgolint": "^7.0.2001",
+          "prettier": "^3.4.2",
+          "source-map-support": "^0.5.21",
+          "supertest": "^7.0.0",
+          "typescript": "6.0.3",
+          "vite": "^8.0.0",
+          "vitest": "^4.1.2"
+        },
+        "nx": {
+          "includedScripts": [
+            "deploy",
+            "format",
+            "start:dev",
+            "start:debug",
+            "start:prod",
+            "lint",
+            "test",
+            "test:watch",
+            "test:cov",
+            "test:debug",
+            "test:e2e"
+          ]
+        }
+      }
+    },
+    "main-24.1.1": {
+      "versions": {
+        "nx": "24.1.1",
+        "@nx/devkit": "24.1.1",
+        "@nestjs/cli": "12.0.13",
+        "@nestjs/schematics": "12.0.13",
+        "@nestjs/core": "12.5.0",
+        "typescript": "6.0.3",
+        "@anarchitects/nest": "0.1.2"
+      },
+      "target": "build",
+      "ordinary": {
+        "cache": true,
+        "dependsOn": ["^build"],
+        "inputs": [
+          "default",
+          "^default",
+          {
+            "externalDependencies": ["@nestjs/cli"]
+          },
+          "{workspaceRoot}/tsconfig.json",
+          "{workspaceRoot}/tsconfig.base.json",
+          "{workspaceRoot}/apps/api/tsconfig.build.json",
+          "{workspaceRoot}/apps/api/tsconfig.json"
+        ],
+        "outputs": ["{projectRoot}/dist"],
+        "metadata": {
+          "technologies": ["nest"],
+          "description": "Build the Nest project."
+        },
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "apps/api",
+          "command": "nest build"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "selected": {
+        "cache": true,
+        "dependsOn": ["^build"],
+        "inputs": [
+          "default",
+          "^default",
+          {
+            "externalDependencies": ["@nestjs/cli"]
+          },
+          "{workspaceRoot}/tsconfig.json",
+          "{workspaceRoot}/tsconfig.base.json",
+          "{workspaceRoot}/apps/api/tsconfig.build.json",
+          "{workspaceRoot}/apps/api/tsconfig.json"
+        ],
+        "outputs": ["{projectRoot}/dist"],
+        "metadata": {
+          "technologies": ["nest"],
+          "description": "Build the Nest project."
+        },
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "apps/api",
+          "command": "nest build"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "yarnLockSHA256": "d1dcbb2b49aa6ad645e5cd5993e03da226dd18344d1fdc9381cea759e7563279",
+      "runs": [
+        {
+          "step": "cold",
+          "hash": "7048000399589434375",
+          "cache": "cache-miss",
+          "outsideOutputChanges": {
+            "apps/api/tsconfig.build.tsbuildinfo": "58da932e1d1215bd4f7ca3da0d57ea3c8fa0c182f3c26d6b819ffc62ff046056"
+          },
+          "http": {
+            "path": "/",
+            "status": 200,
+            "body": "Hello World!"
+          },
+          "outputManifest": "output-1"
+        },
+        {
+          "step": "first-restore",
+          "hash": "6657709800856083800",
+          "cache": "cache-miss",
+          "outsideOutputChanges": {},
+          "http": {
+            "path": "/",
+            "status": 200,
+            "body": "Hello World!"
+          },
+          "outputManifest": "output-1"
+        },
+        {
+          "step": "warm-restore",
+          "hash": "6657709800856083800",
+          "cache": "local-cache-hit",
+          "outsideOutputChanges": {},
+          "http": {
+            "path": "/",
+            "status": 200,
+            "body": "Hello World!"
+          },
+          "outputManifest": "output-1"
+        },
+        {
+          "step": "remove-sidecar",
+          "hash": "7048000399589434375",
+          "cache": "local-cache-hit",
+          "outsideOutputChanges": {},
+          "http": {
+            "path": "/",
+            "status": 200,
+            "body": "Hello World!"
+          },
+          "outputManifest": "output-1"
+        },
+        {
+          "step": "reinstate-sidecar",
+          "hash": "6657709800856083800",
+          "cache": "local-cache-hit",
+          "outsideOutputChanges": {},
+          "http": {
+            "path": "/",
+            "status": 200,
+            "body": "Hello World!"
+          },
+          "outputManifest": "output-1"
+        },
+        {
+          "step": "contained-cold",
+          "hash": "4123667665021142091",
+          "cache": "cache-miss",
+          "outsideOutputChanges": {},
+          "http": {
+            "path": "/",
+            "status": 200,
+            "body": "Hello World!"
+          },
+          "outputManifest": "output-2"
+        },
+        {
+          "step": "contained-restore",
+          "hash": "4123667665021142091",
+          "cache": "local-cache-hit",
+          "outsideOutputChanges": {},
+          "http": {
+            "path": "/",
+            "status": 200,
+            "body": "Hello World!"
+          },
+          "outputManifest": "output-2"
+        },
+        {
+          "step": "declared-cold",
+          "hash": "12521218270800831667",
+          "cache": "cache-miss",
+          "sidecarSHA256": "58da932e1d1215bd4f7ca3da0d57ea3c8fa0c182f3c26d6b819ffc62ff046056",
+          "http": {
+            "path": "/",
+            "status": 200,
+            "body": "Hello World!"
+          },
+          "outputManifest": "output-1"
+        },
+        {
+          "step": "declared-retained",
+          "hash": "14685805392394165973",
+          "cache": "cache-miss",
+          "sidecarSHA256": "58da932e1d1215bd4f7ca3da0d57ea3c8fa0c182f3c26d6b819ffc62ff046056",
+          "http": {
+            "path": "/",
+            "status": 200,
+            "body": "Hello World!"
+          },
+          "outputManifest": "output-1"
+        },
+        {
+          "step": "declared-both-deleted",
+          "hash": "12521218270800831667",
+          "cache": "local-cache-hit",
+          "sidecarSHA256": "58da932e1d1215bd4f7ca3da0d57ea3c8fa0c182f3c26d6b819ffc62ff046056",
+          "http": {
+            "path": "/",
+            "status": 200,
+            "body": "Hello World!"
+          },
+          "outputManifest": "output-1"
+        },
+        {
+          "step": "exclude-cold",
+          "hash": "6272382907863854144",
+          "cache": "cache-miss",
+          "sidecarSHA256": "58da932e1d1215bd4f7ca3da0d57ea3c8fa0c182f3c26d6b819ffc62ff046056",
+          "http": {
+            "path": "/",
+            "status": 200,
+            "body": "Hello World!"
+          },
+          "outputManifest": "output-1"
+        },
+        {
+          "step": "exclude-retained",
+          "hash": "6272382907863854144",
+          "cache": "local-cache-hit",
+          "sidecarSHA256": "58da932e1d1215bd4f7ca3da0d57ea3c8fa0c182f3c26d6b819ffc62ff046056",
+          "http": {
+            "path": "/",
+            "status": 200,
+            "body": "Hello World!"
+          },
+          "outputManifest": "output-1"
+        },
+        {
+          "step": "exclude-both-deleted",
+          "hash": "6272382907863854144",
+          "cache": "local-cache-hit",
+          "sidecarSHA256": "58da932e1d1215bd4f7ca3da0d57ea3c8fa0c182f3c26d6b819ffc62ff046056",
+          "http": {
+            "path": "/",
+            "status": 200,
+            "body": "Hello World!"
+          },
+          "outputManifest": "output-1"
+        },
+        {
+          "step": "exclude-source",
+          "hash": "10036622658340971936",
+          "cache": "cache-miss",
+          "markerEmitted": true,
+          "http": {
+            "path": "/",
+            "status": 200,
+            "body": "Hello World!"
+          }
+        }
+      ],
+      "declaredTarget": {
+        "cache": true,
+        "dependsOn": ["^build"],
+        "inputs": [
+          "default",
+          "^default",
+          {
+            "externalDependencies": ["@nestjs/cli"]
+          },
+          "{workspaceRoot}/tsconfig.json",
+          "{workspaceRoot}/tsconfig.base.json",
+          "{workspaceRoot}/apps/api/tsconfig.build.json",
+          "{workspaceRoot}/apps/api/tsconfig.json"
+        ],
+        "outputs": [
+          "{projectRoot}/dist",
+          "{projectRoot}/tsconfig.build.tsbuildinfo"
+        ],
+        "metadata": {
+          "technologies": ["nest"],
+          "description": "Build the Nest project."
+        },
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "apps/api",
+          "command": "nest build"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "excludeTarget": {
+        "cache": true,
+        "dependsOn": ["^build"],
+        "inputs": [
+          "default",
+          "^default",
+          {
+            "externalDependencies": ["@nestjs/cli"]
+          },
+          "{workspaceRoot}/tsconfig.json",
+          "{workspaceRoot}/tsconfig.base.json",
+          "{workspaceRoot}/apps/api/tsconfig.build.json",
+          "{workspaceRoot}/apps/api/tsconfig.json",
+          "!{projectRoot}/tsconfig.build.tsbuildinfo"
+        ],
+        "outputs": [
+          "{projectRoot}/dist",
+          "{projectRoot}/tsconfig.build.tsbuildinfo"
+        ],
+        "metadata": {
+          "technologies": ["nest"],
+          "description": "Build the Nest project."
+        },
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "apps/api",
+          "command": "nest build"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "outputManifests": {
+        "output-1": {
+          "app.controller.d.ts": "4c5977a60c9c6c07964e8abbb91b2408fe8129d2808f00852a9972b5fb8563df",
+          "app.controller.js": "ddddb06b523abdb7f46a2e107cc95ddce15336f8dc60f75528da6ed89b3b6897",
+          "app.controller.js.map": "749f5ea9d3c62ad8dbd48f6d05890d5643eefd204dadd2fb935c373875022254",
+          "app.module.d.ts": "b82491e2990291580288c5602d4c017238977749d52b17391f0e45d9a29be644",
+          "app.module.js": "e212b5b066cef66abc372b3e70a12d2e3841bfa5269fdb8205f5796af34e0909",
+          "app.module.js.map": "8b80a50c5750ea50e82d96ff02af954a20cc3d4f1cc56ea37df6bf6cadaf8bc6",
+          "app.service.d.ts": "653711fba8904aa27fd8911b63cf526e7b334e13a292da4cefdbbe179ac3f3f2",
+          "app.service.js": "95e26ee6771971df6dce4cee7aae958acc6166abebf83a3903bb221b73c9e3ef",
+          "app.service.js.map": "6c671a9fe505f6b7b42d806dd55d7f72f86573052b832ad50b98c1ca54e8e732",
+          "main.d.ts": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881",
+          "main.js": "8778e9a3d406d6b15f3f054b1a62c5b7dccad71096550d77a5ab640aec7751e2",
+          "main.js.map": "bcd83fd9a7275eef5bbbc4d594d16afa11a12e811c20809ac2e88aa6fa072fba"
+        },
+        "output-2": {
+          "app.controller.d.ts": "4c5977a60c9c6c07964e8abbb91b2408fe8129d2808f00852a9972b5fb8563df",
+          "app.controller.js": "ddddb06b523abdb7f46a2e107cc95ddce15336f8dc60f75528da6ed89b3b6897",
+          "app.controller.js.map": "749f5ea9d3c62ad8dbd48f6d05890d5643eefd204dadd2fb935c373875022254",
+          "app.module.d.ts": "b82491e2990291580288c5602d4c017238977749d52b17391f0e45d9a29be644",
+          "app.module.js": "e212b5b066cef66abc372b3e70a12d2e3841bfa5269fdb8205f5796af34e0909",
+          "app.module.js.map": "8b80a50c5750ea50e82d96ff02af954a20cc3d4f1cc56ea37df6bf6cadaf8bc6",
+          "app.service.d.ts": "653711fba8904aa27fd8911b63cf526e7b334e13a292da4cefdbbe179ac3f3f2",
+          "app.service.js": "95e26ee6771971df6dce4cee7aae958acc6166abebf83a3903bb221b73c9e3ef",
+          "app.service.js.map": "6c671a9fe505f6b7b42d806dd55d7f72f86573052b832ad50b98c1ca54e8e732",
+          "compiler.tsbuildinfo": "247366fbdf41200a98d0163d7eab2d21257d6d7c50e0235679bb1270129616c3",
+          "main.d.ts": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881",
+          "main.js": "8778e9a3d406d6b15f3f054b1a62c5b7dccad71096550d77a5ab640aec7751e2",
+          "main.js.map": "bcd83fd9a7275eef5bbbc4d594d16afa11a12e811c20809ac2e88aa6fa072fba"
+        }
+      },
+      "rootManifest": {
+        "name": "proof-aa",
+        "private": true,
+        "packageManager": "yarn@4.19.0",
+        "workspaces": ["apps/*"],
+        "dependencies": {
+          "@anarchitects/nest": "file:./candidate.tgz",
+          "@nestjs/cli": "12.0.13",
+          "@nestjs/common": "12.5.0",
+          "@nestjs/core": "12.5.0",
+          "@nestjs/platform-express": "12.5.0",
+          "@nestjs/schematics": "12.0.13",
+          "@nx/devkit": "24.1.1",
+          "@types/node": "24.10.0",
+          "nx": "24.1.1",
+          "reflect-metadata": "0.2.2",
+          "rxjs": "7.8.2",
+          "typescript": "6.0.3"
+        }
+      },
+      "appManifest": {
+        "name": "api",
+        "version": "0.0.1",
+        "description": "",
+        "author": "",
+        "private": true,
+        "license": "UNLICENSED",
+        "type": "module",
+        "scripts": {
+          "build": "nest build",
+          "deploy": "nest deploy",
+          "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
+          "start": "nest start",
+          "start:dev": "nest start --watch",
+          "start:debug": "nest start --debug --watch",
+          "start:prod": "node dist/main",
+          "lint": "oxlint --type-aware src/ test/",
+          "test": "vitest run",
+          "test:watch": "vitest",
+          "test:cov": "vitest run --coverage",
+          "test:debug": "vitest --inspect-brk --no-file-parallelism",
+          "test:e2e": "vitest run --config ./vitest.config.e2e.ts"
+        },
+        "dependencies": {
+          "@nestjs/common": "12.5.0",
+          "@nestjs/core": "12.5.0",
+          "@nestjs/platform-express": "12.5.0",
+          "reflect-metadata": "0.2.2",
+          "rxjs": "7.8.2"
+        },
+        "devDependencies": {
+          "@nestjs/cli": "12.0.13",
+          "@nestjs/mau": "^0.2.6",
+          "@nestjs/schematics": "12.0.13",
+          "@nestjs/testing": "12.5.0",
+          "@types/express": "^5.0.0",
+          "@types/node": "24.10.0",
+          "@types/supertest": "^7.0.0",
+          "@vitest/coverage-v8": "^4.1.2",
+          "oxlint": "^1.58.0",
+          "oxlint-tsgolint": "^7.0.2001",
+          "prettier": "^3.4.2",
+          "source-map-support": "^0.5.21",
+          "supertest": "^7.0.0",
+          "typescript": "6.0.3",
+          "vite": "^8.0.0",
+          "vitest": "^4.1.2"
+        },
+        "nx": {
+          "includedScripts": [
+            "deploy",
+            "format",
+            "start:dev",
+            "start:debug",
+            "start:prod",
+            "lint",
+            "test",
+            "test:watch",
+            "test:cov",
+            "test:debug",
+            "test:e2e"
+          ]
+        }
+      }
+    }
+  }
+}

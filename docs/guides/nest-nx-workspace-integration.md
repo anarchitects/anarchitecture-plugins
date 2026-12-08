@@ -565,15 +565,16 @@ app with a workspace using distinct names. Verify effective commands, cwd,
 build restoration and HTTP startup, preservation of a custom direct script,
 visibility of a later-added script, and preservation of existing apps on
 upgrade. Exercise a conflicting owner and verify that the generator reports
-the collision before writing. The first cold restoration miss in #666 remains
-open.
+the collision before writing. The [#660 cold-cache comparison](../audits/nest-660-cold-restore/README.md)
+isolated the first native restore miss on Nx 24.1.0 and 24.1.1 to the generated
+TypeScript incremental file outside the declared output. A consumer target
+control verified exact input exclusion and output restoration. #646 owns
+assessment of a production inference fix.
 
-For #652, explicit omission is accepted. Selection, compatibility and lane admission remain open. Include a helper-only negative control
-in the selected lint lane: prime a success with a rule disabled, enable the rule
-in the imported helper alone, then require ordinary and cache-bypassed lint to
-report the same violation. Verify the configured target name and direct script
-behavior independently. The 8 December report supplies the ESM/CJS evidence
-for one root flat config and one explicitly declared helper.
+Johan accepted #652's Nx 24.1.0 implementation after #673 merged. The
+[packed ESLint evidence](../audits/nest-652-implementation/README.md) covers
+clean setup, configured reuse and helper-only invalidation. The 24.1.1 build
+comparison exercised native build ownership; #652 admission covers 24.1.0.
 
 The original comparative proof plan follows.
 
