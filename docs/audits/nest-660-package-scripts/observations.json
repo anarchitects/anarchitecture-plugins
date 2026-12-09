@@ -1,0 +1,1046 @@
+{
+  "date": "2026-12-09",
+  "pluginsMerge": "f23038cc2b32fc5b148602b029c84b1ca39a75b4",
+  "environment": {
+    "node": "24.22.3",
+    "yarn": "4.19.0",
+    "os": "macOS 27.2.1 arm64",
+    "linker": "node-modules",
+    "cache": "local, cloud and daemon disabled"
+  },
+  "integrity": {
+    "merged candidate": "sha512-g0Rp+DSoq4DKEUPrEXs76ClBuBzg4I3shzzZAr6xKfT4dvVK5lvQhlqmK4rcmulxb0o7KtGnsLoWkZyZ2/gJQw==",
+    "@nx/nest@24.1.1": "sha512-HtSCwrIv7b0+5OpmRX/OXo9/xB3D8AALz/q6bYfPJWee4tCxhe0ZBC8bnNbzEZripe+5Fq53oHtrKiyq6wXEPw==",
+    "@anarchitects/nest@0.1.2": "sha512-pd6YwRUpT3Qw6LbKfHWV5OjVTscRdqcw//XdfznVrJETzS7x1YGrglXcfoqxJh1QlVYxOsTwK1PvIhOg7HFrsQ=="
+  },
+  "driver": "const fs = require('node:fs');\nconst policy = require('./policy.cjs');\nconst value = fs.readFileSync('contract.txt', 'utf8').trim();\nif (policy === 'reject') { console.error('contract rejected'); process.exit(42); }\nfs.writeFileSync('script-report.txt', [process.argv[2], value, policy].join('/') + '\\n');\n",
+  "lanes": {
+    "official": {
+      "lockSHA256": "56dbee341313aee0402a44ff7fa8494280b09d70479299e03820e73bc406e7a6",
+      "versions": {
+        "nx": "24.1.1",
+        "@nx/devkit": "24.1.1",
+        "@nestjs/cli": "12.0.13",
+        "typescript": "6.0.3",
+        "@nx/nest": "24.1.1"
+      },
+      "ordinaryBuild": {
+        "cache": true,
+        "dependsOn": ["^build"],
+        "inputs": [
+          "default",
+          "^default",
+          {
+            "externalDependencies": ["webpack-cli"]
+          },
+          {
+            "json": "{workspaceRoot}/tsconfig.json",
+            "fields": ["extends", "files", "include"]
+          },
+          {
+            "dependentTasksOutputFiles": "**/*",
+            "transitive": true
+          }
+        ],
+        "outputs": ["{workspaceRoot}/apps/api/dist"],
+        "metadata": {
+          "technologies": ["webpack"],
+          "description": "Runs Webpack build",
+          "help": {
+            "command": "yarn webpack-cli build --help",
+            "example": {
+              "options": {
+                "json": "stats.json"
+              },
+              "args": ["--profile"]
+            }
+          }
+        },
+        "syncGenerators": ["@nx/js:typescript-sync"],
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "apps/api",
+          "env": {
+            "NODE_ENV": "production"
+          },
+          "command": "webpack-cli build"
+        },
+        "configurations": {
+          "development": {
+            "env": {
+              "NODE_ENV": "development"
+            }
+          }
+        },
+        "parallelism": true
+      },
+      "runs": [
+        {
+          "step": "prime",
+          "exit": 0,
+          "output": "alpha/input/first",
+          "taskHash": "3999359772200078627",
+          "cache": "cache-miss"
+        },
+        {
+          "step": "restore",
+          "exit": 0,
+          "output": "alpha/input/first",
+          "taskHash": "3999359772200078627",
+          "cache": "local-cache-hit"
+        },
+        {
+          "step": "unrelated-script",
+          "exit": 0,
+          "output": "alpha/input/first",
+          "taskHash": "1145707496681685906",
+          "cache": "cache-miss"
+        },
+        {
+          "step": "selected-script",
+          "exit": 0,
+          "output": "beta/input/first",
+          "taskHash": "3013245640093157190",
+          "cache": "cache-miss"
+        },
+        {
+          "step": "selected-direct",
+          "exit": 0,
+          "output": "beta/input/first"
+        },
+        {
+          "step": "selected-bypassed",
+          "exit": 0,
+          "output": "beta/input/first",
+          "taskHash": "3013245640093157190",
+          "cache": "cache-miss"
+        },
+        {
+          "step": "undeclared-helper",
+          "exit": 0,
+          "output": "beta/input/first",
+          "taskHash": "3013245640093157190",
+          "cache": "local-cache-hit"
+        },
+        {
+          "step": "undeclared-direct",
+          "exit": 42,
+          "output": null
+        },
+        {
+          "step": "undeclared-bypassed",
+          "exit": 1,
+          "output": null,
+          "taskHash": "3013245640093157190",
+          "cache": "cache-miss"
+        },
+        {
+          "step": "explicit-prime",
+          "exit": 0,
+          "output": "beta/input/first",
+          "taskHash": "17577283264275751533",
+          "cache": "cache-miss"
+        },
+        {
+          "step": "explicit-restore",
+          "exit": 0,
+          "output": "beta/input/first",
+          "taskHash": "17577283264275751533",
+          "cache": "local-cache-hit"
+        },
+        {
+          "step": "explicit-unrelated-script",
+          "exit": 0,
+          "output": "beta/input/first",
+          "taskHash": "7606521264465000279",
+          "cache": "cache-miss"
+        },
+        {
+          "step": "explicit-selected-script",
+          "exit": 0,
+          "output": "gamma/input/first",
+          "taskHash": "2657789671687515148",
+          "cache": "cache-miss"
+        },
+        {
+          "step": "explicit-local-input",
+          "exit": 0,
+          "output": "gamma/new/first",
+          "taskHash": "15072461231775966278",
+          "cache": "cache-miss"
+        },
+        {
+          "step": "explicit-helper",
+          "exit": 1,
+          "output": null,
+          "taskHash": "6698933137583591684",
+          "cache": "cache-miss"
+        },
+        {
+          "step": "explicit-bypassed",
+          "exit": 1,
+          "output": null,
+          "taskHash": "6698933137583591684",
+          "cache": "cache-miss"
+        },
+        {
+          "step": "explicit-recover",
+          "exit": 0,
+          "output": "gamma/new/first",
+          "taskHash": "15072461231775966278",
+          "cache": "local-cache-hit"
+        },
+        {
+          "step": "hidden-prime",
+          "exit": 0,
+          "output": "gamma/new/first",
+          "taskHash": "8463736701246622226",
+          "cache": "cache-miss"
+        },
+        {
+          "step": "hidden-warm",
+          "exit": 0,
+          "output": "gamma/new/first",
+          "taskHash": "8463736701246622226",
+          "cache": "local-cache-hit"
+        },
+        {
+          "step": "hidden-unrelated-edit",
+          "exit": 0,
+          "output": "gamma/new/first",
+          "taskHash": "8463736701246622226",
+          "cache": "local-cache-hit"
+        },
+        {
+          "step": "visible-prime",
+          "exit": 0,
+          "output": "gamma/new/first",
+          "taskHash": "8008047108384492478",
+          "cache": "cache-miss"
+        },
+        {
+          "step": "visible-warm",
+          "exit": 0,
+          "output": "gamma/new/first",
+          "taskHash": "8008047108384492478",
+          "cache": "local-cache-hit"
+        },
+        {
+          "step": "visible-unrelated-edit",
+          "exit": 0,
+          "output": "gamma/new/first",
+          "taskHash": "13605493307454087678",
+          "cache": "cache-miss"
+        },
+        {
+          "step": "helper-only-declared",
+          "exit": 1,
+          "output": null,
+          "taskHash": "16892087701754520727",
+          "cache": "cache-miss"
+        },
+        {
+          "step": "helper-only-recover",
+          "exit": 0,
+          "output": "gamma/new/first",
+          "taskHash": "13605493307454087678",
+          "cache": "local-cache-hit"
+        }
+      ],
+      "visibleBeforeSelection": true,
+      "initialTarget": {
+        "executor": "nx:run-script",
+        "metadata": {
+          "scriptContent": "node ../../tools/verify.cjs alpha",
+          "runCommand": "yarn verify"
+        },
+        "cache": true,
+        "inputs": [
+          "{projectRoot}/contract.txt",
+          "{workspaceRoot}/tools/verify.cjs"
+        ],
+        "outputs": ["{projectRoot}/script-report.txt"],
+        "options": {
+          "script": "verify"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "changedCommandTarget": {
+        "executor": "nx:run-script",
+        "metadata": {
+          "scriptContent": "node ../../tools/verify.cjs beta",
+          "runCommand": "yarn verify"
+        },
+        "cache": true,
+        "inputs": [
+          "{projectRoot}/contract.txt",
+          "{workspaceRoot}/tools/verify.cjs"
+        ],
+        "outputs": ["{projectRoot}/script-report.txt"],
+        "options": {
+          "script": "verify"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "explicitTarget": {
+        "executor": "nx:run-script",
+        "metadata": {
+          "scriptContent": "node ../../tools/verify.cjs beta",
+          "runCommand": "yarn verify"
+        },
+        "cache": true,
+        "inputs": [
+          "{projectRoot}/contract.txt",
+          "{workspaceRoot}/tools/verify.cjs",
+          "{workspaceRoot}/tools/policy.cjs",
+          {
+            "json": "{projectRoot}/package.json",
+            "fields": ["scripts.verify"]
+          }
+        ],
+        "outputs": ["{projectRoot}/script-report.txt"],
+        "options": {
+          "script": "verify"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "visibilityControl": {
+        "hidden": {
+          "includedScripts": ["verify"],
+          "verify": {
+            "executor": "nx:run-script",
+            "metadata": {
+              "scriptContent": "node ../../tools/verify.cjs gamma",
+              "runCommand": "yarn verify"
+            },
+            "cache": true,
+            "inputs": [
+              "{projectRoot}/contract.txt",
+              "{workspaceRoot}/tools/verify.cjs",
+              "{workspaceRoot}/tools/policy.cjs"
+            ],
+            "outputs": ["{projectRoot}/script-report.txt"],
+            "options": {
+              "script": "verify"
+            },
+            "configurations": {},
+            "parallelism": true
+          }
+        },
+        "visible": {
+          "includedScripts": ["verify", "unrelated"],
+          "verify": {
+            "executor": "nx:run-script",
+            "metadata": {
+              "scriptContent": "node ../../tools/verify.cjs gamma",
+              "runCommand": "yarn verify"
+            },
+            "cache": true,
+            "inputs": [
+              "{projectRoot}/contract.txt",
+              "{workspaceRoot}/tools/verify.cjs",
+              "{workspaceRoot}/tools/policy.cjs"
+            ],
+            "outputs": ["{projectRoot}/script-report.txt"],
+            "options": {
+              "script": "verify"
+            },
+            "configurations": {},
+            "parallelism": true
+          }
+        }
+      },
+      "baseLockSHA256": "56dbee341313aee0402a44ff7fa8494280b09d70479299e03820e73bc406e7a6"
+    },
+    "released": {
+      "lockSHA256": "201b90d29017d0c76e8e137d8e268f0911da641372a9eeece73272bbf8ab3a1a",
+      "versions": {
+        "nx": "24.1.1",
+        "@nx/devkit": "24.1.1",
+        "@nestjs/cli": "12.0.13",
+        "typescript": "6.0.3",
+        "@anarchitects/nest": "0.1.2"
+      },
+      "ordinaryBuild": {
+        "executor": "nx:run-script",
+        "metadata": {
+          "technologies": ["nest"],
+          "description": "Build the Nest project.",
+          "scriptContent": "nest build",
+          "runCommand": "yarn build"
+        },
+        "options": {
+          "script": "build"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "runs": [
+        {
+          "step": "prime",
+          "exit": 0,
+          "output": "alpha/input/first",
+          "taskHash": "16751162896041540629",
+          "cache": "cache-miss"
+        },
+        {
+          "step": "restore",
+          "exit": 0,
+          "output": "alpha/input/first",
+          "taskHash": "16751162896041540629",
+          "cache": "local-cache-hit"
+        },
+        {
+          "step": "unrelated-script",
+          "exit": 0,
+          "output": "alpha/input/first",
+          "taskHash": "5012667104042457509",
+          "cache": "cache-miss"
+        },
+        {
+          "step": "selected-script",
+          "exit": 0,
+          "output": "beta/input/first",
+          "taskHash": "14224256472209471621",
+          "cache": "cache-miss"
+        },
+        {
+          "step": "selected-direct",
+          "exit": 0,
+          "output": "beta/input/first"
+        },
+        {
+          "step": "selected-bypassed",
+          "exit": 0,
+          "output": "beta/input/first",
+          "taskHash": "14224256472209471621",
+          "cache": "cache-miss"
+        },
+        {
+          "step": "undeclared-helper",
+          "exit": 0,
+          "output": "beta/input/first",
+          "taskHash": "14224256472209471621",
+          "cache": "local-cache-hit"
+        },
+        {
+          "step": "undeclared-direct",
+          "exit": 42,
+          "output": null
+        },
+        {
+          "step": "undeclared-bypassed",
+          "exit": 1,
+          "output": null,
+          "taskHash": "14224256472209471621",
+          "cache": "cache-miss"
+        },
+        {
+          "step": "explicit-prime",
+          "exit": 0,
+          "output": "beta/input/first",
+          "taskHash": "10382007869591427557",
+          "cache": "cache-miss"
+        },
+        {
+          "step": "explicit-restore",
+          "exit": 0,
+          "output": "beta/input/first",
+          "taskHash": "10382007869591427557",
+          "cache": "local-cache-hit"
+        },
+        {
+          "step": "explicit-unrelated-script",
+          "exit": 0,
+          "output": "beta/input/first",
+          "taskHash": "11426951430581007055",
+          "cache": "cache-miss"
+        },
+        {
+          "step": "explicit-selected-script",
+          "exit": 0,
+          "output": "gamma/input/first",
+          "taskHash": "6558395109595302981",
+          "cache": "cache-miss"
+        },
+        {
+          "step": "explicit-local-input",
+          "exit": 0,
+          "output": "gamma/new/first",
+          "taskHash": "8488756932382578758",
+          "cache": "cache-miss"
+        },
+        {
+          "step": "explicit-helper",
+          "exit": 1,
+          "output": null,
+          "taskHash": "7915669739338390626",
+          "cache": "cache-miss"
+        },
+        {
+          "step": "explicit-bypassed",
+          "exit": 1,
+          "output": null,
+          "taskHash": "7915669739338390626",
+          "cache": "cache-miss"
+        },
+        {
+          "step": "explicit-recover",
+          "exit": 0,
+          "output": "gamma/new/first",
+          "taskHash": "8488756932382578758",
+          "cache": "local-cache-hit"
+        },
+        {
+          "step": "hidden-prime",
+          "exit": 0,
+          "output": "gamma/new/first",
+          "taskHash": "8103013358822705316",
+          "cache": "cache-miss"
+        },
+        {
+          "step": "hidden-warm",
+          "exit": 0,
+          "output": "gamma/new/first",
+          "taskHash": "8103013358822705316",
+          "cache": "local-cache-hit"
+        },
+        {
+          "step": "hidden-unrelated-edit",
+          "exit": 0,
+          "output": "gamma/new/first",
+          "taskHash": "8103013358822705316",
+          "cache": "local-cache-hit"
+        },
+        {
+          "step": "visible-prime",
+          "exit": 0,
+          "output": "gamma/new/first",
+          "taskHash": "2553597008284687910",
+          "cache": "cache-miss"
+        },
+        {
+          "step": "visible-warm",
+          "exit": 0,
+          "output": "gamma/new/first",
+          "taskHash": "2553597008284687910",
+          "cache": "local-cache-hit"
+        },
+        {
+          "step": "visible-unrelated-edit",
+          "exit": 0,
+          "output": "gamma/new/first",
+          "taskHash": "3092349175397749795",
+          "cache": "cache-miss"
+        },
+        {
+          "step": "helper-only-declared",
+          "exit": 1,
+          "output": null,
+          "taskHash": "12867725475884091076",
+          "cache": "cache-miss"
+        },
+        {
+          "step": "helper-only-recover",
+          "exit": 0,
+          "output": "gamma/new/first",
+          "taskHash": "3092349175397749795",
+          "cache": "local-cache-hit"
+        }
+      ],
+      "visibleBeforeSelection": true,
+      "initialTarget": {
+        "executor": "nx:run-script",
+        "metadata": {
+          "scriptContent": "node ../../tools/verify.cjs alpha",
+          "runCommand": "yarn verify"
+        },
+        "cache": true,
+        "inputs": [
+          "{projectRoot}/contract.txt",
+          "{workspaceRoot}/tools/verify.cjs"
+        ],
+        "outputs": ["{projectRoot}/script-report.txt"],
+        "options": {
+          "script": "verify"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "changedCommandTarget": {
+        "executor": "nx:run-script",
+        "metadata": {
+          "scriptContent": "node ../../tools/verify.cjs beta",
+          "runCommand": "yarn verify"
+        },
+        "cache": true,
+        "inputs": [
+          "{projectRoot}/contract.txt",
+          "{workspaceRoot}/tools/verify.cjs"
+        ],
+        "outputs": ["{projectRoot}/script-report.txt"],
+        "options": {
+          "script": "verify"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "explicitTarget": {
+        "executor": "nx:run-script",
+        "metadata": {
+          "scriptContent": "node ../../tools/verify.cjs beta",
+          "runCommand": "yarn verify"
+        },
+        "cache": true,
+        "inputs": [
+          "{projectRoot}/contract.txt",
+          "{workspaceRoot}/tools/verify.cjs",
+          "{workspaceRoot}/tools/policy.cjs",
+          {
+            "json": "{projectRoot}/package.json",
+            "fields": ["scripts.verify"]
+          }
+        ],
+        "outputs": ["{projectRoot}/script-report.txt"],
+        "options": {
+          "script": "verify"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "visibilityControl": {
+        "hidden": {
+          "includedScripts": [
+            "build",
+            "deploy",
+            "format",
+            "start",
+            "start:dev",
+            "start:debug",
+            "start:prod",
+            "lint",
+            "test",
+            "test:watch",
+            "test:cov",
+            "test:debug",
+            "test:e2e",
+            "verify"
+          ],
+          "verify": {
+            "executor": "nx:run-script",
+            "metadata": {
+              "scriptContent": "node ../../tools/verify.cjs gamma",
+              "runCommand": "yarn verify"
+            },
+            "cache": true,
+            "inputs": [
+              "{projectRoot}/contract.txt",
+              "{workspaceRoot}/tools/verify.cjs",
+              "{workspaceRoot}/tools/policy.cjs"
+            ],
+            "outputs": ["{projectRoot}/script-report.txt"],
+            "options": {
+              "script": "verify"
+            },
+            "configurations": {},
+            "parallelism": true
+          }
+        },
+        "visible": {
+          "includedScripts": [
+            "build",
+            "deploy",
+            "format",
+            "start",
+            "start:dev",
+            "start:debug",
+            "start:prod",
+            "lint",
+            "test",
+            "test:watch",
+            "test:cov",
+            "test:debug",
+            "test:e2e",
+            "verify",
+            "unrelated"
+          ],
+          "verify": {
+            "executor": "nx:run-script",
+            "metadata": {
+              "scriptContent": "node ../../tools/verify.cjs gamma",
+              "runCommand": "yarn verify"
+            },
+            "cache": true,
+            "inputs": [
+              "{projectRoot}/contract.txt",
+              "{workspaceRoot}/tools/verify.cjs",
+              "{workspaceRoot}/tools/policy.cjs"
+            ],
+            "outputs": ["{projectRoot}/script-report.txt"],
+            "options": {
+              "script": "verify"
+            },
+            "configurations": {},
+            "parallelism": true
+          }
+        }
+      },
+      "baseLockSHA256": "201b90d29017d0c76e8e137d8e268f0911da641372a9eeece73272bbf8ab3a1a"
+    },
+    "merged": {
+      "lockSHA256": "05b7859cd38723944cccb02067d39834e86fa24ea4023ad83af5f43f85a23e98",
+      "versions": {
+        "nx": "24.1.1",
+        "@nx/devkit": "24.1.1",
+        "@nestjs/cli": "12.0.13",
+        "typescript": "6.0.3",
+        "@anarchitects/nest": "0.1.2"
+      },
+      "ordinaryBuild": {
+        "cache": true,
+        "dependsOn": ["^build"],
+        "inputs": [
+          "default",
+          "^default",
+          {
+            "dependentTasksOutputFiles": "**/*.{d.ts,d.mts,d.cts}",
+            "transitive": true
+          },
+          {
+            "externalDependencies": ["@nestjs/cli"]
+          },
+          "{workspaceRoot}/tsconfig.json",
+          "{workspaceRoot}/tsconfig.base.json",
+          "{workspaceRoot}/apps/api/tsconfig.build.json",
+          "{workspaceRoot}/apps/api/tsconfig.json",
+          "!{projectRoot}/tsconfig.build.tsbuildinfo"
+        ],
+        "outputs": [
+          "{projectRoot}/dist",
+          "{projectRoot}/tsconfig.build.tsbuildinfo"
+        ],
+        "metadata": {
+          "technologies": ["nest"],
+          "description": "Build the Nest project."
+        },
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "apps/api",
+          "command": "nest build"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "runs": [
+        {
+          "step": "prime",
+          "exit": 0,
+          "output": "alpha/input/first",
+          "taskHash": "18099207698081617708",
+          "cache": "cache-miss"
+        },
+        {
+          "step": "restore",
+          "exit": 0,
+          "output": "alpha/input/first",
+          "taskHash": "18099207698081617708",
+          "cache": "local-cache-hit"
+        },
+        {
+          "step": "unrelated-script",
+          "exit": 0,
+          "output": "alpha/input/first",
+          "taskHash": "18099207698081617708",
+          "cache": "local-cache-hit"
+        },
+        {
+          "step": "selected-script",
+          "exit": 0,
+          "output": "beta/input/first",
+          "taskHash": "3625097476419144064",
+          "cache": "cache-miss"
+        },
+        {
+          "step": "selected-direct",
+          "exit": 0,
+          "output": "beta/input/first"
+        },
+        {
+          "step": "selected-bypassed",
+          "exit": 0,
+          "output": "beta/input/first",
+          "taskHash": "3625097476419144064",
+          "cache": "cache-miss"
+        },
+        {
+          "step": "undeclared-helper",
+          "exit": 0,
+          "output": "beta/input/first",
+          "taskHash": "3625097476419144064",
+          "cache": "local-cache-hit"
+        },
+        {
+          "step": "undeclared-direct",
+          "exit": 42,
+          "output": null
+        },
+        {
+          "step": "undeclared-bypassed",
+          "exit": 1,
+          "output": null,
+          "taskHash": "3625097476419144064",
+          "cache": "cache-miss"
+        },
+        {
+          "step": "explicit-prime",
+          "exit": 0,
+          "output": "beta/input/first",
+          "taskHash": "9846539572775304426",
+          "cache": "cache-miss"
+        },
+        {
+          "step": "explicit-restore",
+          "exit": 0,
+          "output": "beta/input/first",
+          "taskHash": "9846539572775304426",
+          "cache": "local-cache-hit"
+        },
+        {
+          "step": "explicit-unrelated-script",
+          "exit": 0,
+          "output": "beta/input/first",
+          "taskHash": "9846539572775304426",
+          "cache": "local-cache-hit"
+        },
+        {
+          "step": "explicit-selected-script",
+          "exit": 0,
+          "output": "gamma/input/first",
+          "taskHash": "13493710885439463524",
+          "cache": "cache-miss"
+        },
+        {
+          "step": "explicit-local-input",
+          "exit": 0,
+          "output": "gamma/new/first",
+          "taskHash": "15103222656288988673",
+          "cache": "cache-miss"
+        },
+        {
+          "step": "explicit-helper",
+          "exit": 1,
+          "output": null,
+          "taskHash": "1334927946898820378",
+          "cache": "cache-miss"
+        },
+        {
+          "step": "explicit-bypassed",
+          "exit": 1,
+          "output": null,
+          "taskHash": "1334927946898820378",
+          "cache": "cache-miss"
+        },
+        {
+          "step": "explicit-recover",
+          "exit": 0,
+          "output": "gamma/new/first",
+          "taskHash": "15103222656288988673",
+          "cache": "local-cache-hit"
+        },
+        {
+          "step": "hidden-prime",
+          "exit": 0,
+          "output": "gamma/new/first",
+          "taskHash": "4910802771713197224",
+          "cache": "cache-miss"
+        },
+        {
+          "step": "hidden-warm",
+          "exit": 0,
+          "output": "gamma/new/first",
+          "taskHash": "4910802771713197224",
+          "cache": "local-cache-hit"
+        },
+        {
+          "step": "hidden-unrelated-edit",
+          "exit": 0,
+          "output": "gamma/new/first",
+          "taskHash": "4910802771713197224",
+          "cache": "local-cache-hit"
+        },
+        {
+          "step": "visible-prime",
+          "exit": 0,
+          "output": "gamma/new/first",
+          "taskHash": "10293059730413379871",
+          "cache": "cache-miss"
+        },
+        {
+          "step": "visible-warm",
+          "exit": 0,
+          "output": "gamma/new/first",
+          "taskHash": "10293059730413379871",
+          "cache": "local-cache-hit"
+        },
+        {
+          "step": "visible-unrelated-edit",
+          "exit": 0,
+          "output": "gamma/new/first",
+          "taskHash": "10503574583055583247",
+          "cache": "cache-miss"
+        },
+        {
+          "step": "helper-only-declared",
+          "exit": 1,
+          "output": null,
+          "taskHash": "13396473798628364634",
+          "cache": "cache-miss"
+        },
+        {
+          "step": "helper-only-recover",
+          "exit": 0,
+          "output": "gamma/new/first",
+          "taskHash": "10503574583055583247",
+          "cache": "local-cache-hit"
+        }
+      ],
+      "visibleBeforeSelection": false,
+      "initialTarget": {
+        "executor": "nx:run-script",
+        "metadata": {
+          "scriptContent": "node ../../tools/verify.cjs alpha",
+          "runCommand": "yarn verify"
+        },
+        "cache": true,
+        "inputs": [
+          "{projectRoot}/contract.txt",
+          "{workspaceRoot}/tools/verify.cjs"
+        ],
+        "outputs": ["{projectRoot}/script-report.txt"],
+        "options": {
+          "script": "verify"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "changedCommandTarget": {
+        "executor": "nx:run-script",
+        "metadata": {
+          "scriptContent": "node ../../tools/verify.cjs beta",
+          "runCommand": "yarn verify"
+        },
+        "cache": true,
+        "inputs": [
+          "{projectRoot}/contract.txt",
+          "{workspaceRoot}/tools/verify.cjs"
+        ],
+        "outputs": ["{projectRoot}/script-report.txt"],
+        "options": {
+          "script": "verify"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "explicitTarget": {
+        "executor": "nx:run-script",
+        "metadata": {
+          "scriptContent": "node ../../tools/verify.cjs beta",
+          "runCommand": "yarn verify"
+        },
+        "cache": true,
+        "inputs": [
+          "{projectRoot}/contract.txt",
+          "{workspaceRoot}/tools/verify.cjs",
+          "{workspaceRoot}/tools/policy.cjs",
+          {
+            "json": "{projectRoot}/package.json",
+            "fields": ["scripts.verify"]
+          }
+        ],
+        "outputs": ["{projectRoot}/script-report.txt"],
+        "options": {
+          "script": "verify"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "visibilityControl": {
+        "hidden": {
+          "includedScripts": [
+            "deploy",
+            "format",
+            "start:dev",
+            "start:debug",
+            "start:prod",
+            "lint",
+            "test",
+            "test:watch",
+            "test:cov",
+            "test:debug",
+            "test:e2e",
+            "verify"
+          ],
+          "verify": {
+            "executor": "nx:run-script",
+            "metadata": {
+              "scriptContent": "node ../../tools/verify.cjs gamma",
+              "runCommand": "yarn verify"
+            },
+            "cache": true,
+            "inputs": [
+              "{projectRoot}/contract.txt",
+              "{workspaceRoot}/tools/verify.cjs",
+              "{workspaceRoot}/tools/policy.cjs"
+            ],
+            "outputs": ["{projectRoot}/script-report.txt"],
+            "options": {
+              "script": "verify"
+            },
+            "configurations": {},
+            "parallelism": true
+          }
+        },
+        "visible": {
+          "includedScripts": [
+            "deploy",
+            "format",
+            "start:dev",
+            "start:debug",
+            "start:prod",
+            "lint",
+            "test",
+            "test:watch",
+            "test:cov",
+            "test:debug",
+            "test:e2e",
+            "verify",
+            "unrelated"
+          ],
+          "verify": {
+            "executor": "nx:run-script",
+            "metadata": {
+              "scriptContent": "node ../../tools/verify.cjs gamma",
+              "runCommand": "yarn verify"
+            },
+            "cache": true,
+            "inputs": [
+              "{projectRoot}/contract.txt",
+              "{workspaceRoot}/tools/verify.cjs",
+              "{workspaceRoot}/tools/policy.cjs"
+            ],
+            "outputs": ["{projectRoot}/script-report.txt"],
+            "options": {
+              "script": "verify"
+            },
+            "configurations": {},
+            "parallelism": true
+          }
+        }
+      },
+      "baseLockSHA256": "d1dcbb2b49aa6ad645e5cd5993e03da226dd18344d1fdc9381cea759e7563279"
+    }
+  }
+}
