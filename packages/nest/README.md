@@ -247,6 +247,22 @@ follow the effective TypeScript `outDir`, including inherited configuration;
 writes elsewhere or copies assets outside that output, declare those additional
 Nx `outputs` yourself. Preserve dependency inputs when customizing cache settings.
 
+Independent native TypeScript apps hash the `.d.ts`, `.d.mts` and `.d.cts`
+files emitted by scheduled dependency tasks, including transitive dependencies.
+A library can re-export another library's type while its own output stays
+byte-identical. Changing the underlying declaration then invalidates the app build.
+Each library must declare its Nx build outputs and participate in the task graph.
+
+To extend the app's inferred inputs, start the target's `inputs` list with
+`"..."` in `project.json` or `nx.json` target defaults, then add your files.
+A complete replacement gives the consumer ownership of the list. To keep the
+declaration check in such a list, include the following entry alongside the
+source, configuration, toolchain and dependency inputs your build needs:
+
+```json
+{ "dependentTasksOutputFiles": "**/*.{d.ts,d.mts,d.cts}", "transitive": true }
+```
+
 For independent apps using the native TypeScript builder, Nx also tracks the
 incremental compiler file resolved from the selected TypeScript configuration.
 A typical generated app emits `tsconfig.build.tsbuildinfo` next to `dist`.

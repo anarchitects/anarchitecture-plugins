@@ -3,9 +3,9 @@ import type { CreateNodesContext } from '@nx/devkit';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { readNamedInputs } from './named-inputs';
+import { readProjectSettings } from './project-settings';
 
-describe('Nest named inputs', () => {
+describe('Nest project settings', () => {
   let context: CreateNodesContext;
   beforeEach(() => {
     context = {
@@ -31,7 +31,7 @@ describe('Nest named inputs', () => {
   }
 
   it('retains workspace named inputs when local manifests are absent', () => {
-    expect(readNamedInputs('apps/api', context)).toEqual(
+    expect(readProjectSettings('apps/api', context).namedInputs).toEqual(
       context.nxJsonConfiguration.namedInputs
     );
   });
@@ -43,7 +43,7 @@ describe('Nest named inputs', () => {
         namedInputs: { production: [], local: ['{projectRoot}/local.txt'] },
       };
       write(filename, filename === 'package.json' ? { nx: config } : config);
-      expect(readNamedInputs('apps/api', context)).toEqual({
+      expect(readProjectSettings('apps/api', context).namedInputs).toEqual({
         default: ['{projectRoot}/**/*'],
         production: [],
         local: ['{projectRoot}/local.txt'],
@@ -53,24 +53,33 @@ describe('Nest named inputs', () => {
 
   it('gives project.json precedence over package.json and nx.json without mutating context', () => {
     write('package.json', {
-      nx: { namedInputs: { production: ['package'], packageOnly: [] } },
+      nx: {
+        projectType: 'library',
+        namedInputs: { production: ['package'], packageOnly: [] },
+      },
     });
-    write('project.json', { namedInputs: { production: ['project'] } });
+    write('project.json', {
+      projectType: 'application',
+      namedInputs: { production: ['project'] },
+    });
     const before = structuredClone(context);
-    expect(readNamedInputs('apps/api', context)).toEqual({
-      default: ['{projectRoot}/**/*'],
-      production: ['project'],
-      packageOnly: [],
+    expect(readProjectSettings('apps/api', context)).toEqual({
+      projectType: 'application',
+      namedInputs: {
+        default: ['{projectRoot}/**/*'],
+        production: ['project'],
+        packageOnly: [],
+      },
     });
     expect(context).toEqual(before);
   });
 
   it('ignores package fields outside nx and reports invalid manifest JSON', () => {
     write('package.json', { production: [], namedInputs: { production: [] } });
-    expect(readNamedInputs('apps/api', context)).toEqual(
+    expect(readProjectSettings('apps/api', context).namedInputs).toEqual(
       context.nxJsonConfiguration.namedInputs
     );
     writeFileSync(join(context.workspaceRoot, 'apps/api/project.json'), '{');
-    expect(() => readNamedInputs('apps/api', context)).toThrow();
+    expect(() => readProjectSettings('apps/api', context)).toThrow();
   });
 });

@@ -4,7 +4,7 @@ import { createNodesFromFiles, type CreateNodes } from '@nx/devkit';
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { createNestBuildTarget } from '../utils/build-target';
-import { readNamedInputs } from '../utils/named-inputs';
+import { readProjectSettings } from '../utils/project-settings';
 import { readBuildOutputs } from '../utils/read-build-outputs';
 import { createNestStartTarget } from '../utils/start-target';
 import { nativeMemberProjects } from '../utils/native-member-projects';
@@ -52,11 +52,15 @@ export const createNodes: CreateNodes<NestPluginOptions> = [
             'Nest plugin buildTargetName and startTargetName must be different.'
           );
         }
+        const { namedInputs, projectType } = readProjectSettings(
+          projectRoot,
+          context
+        );
         const buildTarget = createNestBuildTarget(
           projectRoot,
-          readNamedInputs(projectRoot, context),
+          namedInputs,
           buildTargetName,
-          readBuildOutputs(context.workspaceRoot, projectRoot)
+          readBuildOutputs(context.workspaceRoot, projectRoot, { projectType })
         );
         const members = nativeMemberProjects(
           projectRoot,

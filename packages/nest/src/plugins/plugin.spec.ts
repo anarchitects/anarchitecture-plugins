@@ -36,7 +36,7 @@ describe('Nest project discovery', () => {
     writeFileSync(absolutePath, JSON.stringify(value));
   }
 
-  function expectedProject(root: string) {
+  function expectedProject(root: string, independentApp = true) {
     return {
       projects: {
         [root]: {
@@ -61,6 +61,14 @@ describe('Nest project discovery', () => {
               inputs: [
                 'default',
                 '^default',
+                ...(independentApp
+                  ? [
+                      {
+                        dependentTasksOutputFiles: '**/*.{d.ts,d.mts,d.cts}',
+                        transitive: true,
+                      },
+                    ]
+                  : []),
                 { externalDependencies: ['@nestjs/cli'] },
                 '{workspaceRoot}/tsconfig.json',
                 '{workspaceRoot}/tsconfig.base.json',
@@ -117,9 +125,51 @@ describe('Nest project discovery', () => {
     expect(
       await createNodesV2[1](['services/backend/nest-cli.json'], {}, context)
     ).toEqual([
-      ['services/backend/nest-cli.json', expectedProject('services/backend')],
+      [
+        'services/backend/nest-cli.json',
+        expectedProject('services/backend', !config.monorepo),
+      ],
     ]);
   });
+
+  it.each([
+    [{ compilerOptions: { builder: 'swc' } }, {}, {}],
+    [{ compilerOptions: { builder: { type: 'rspack' } } }, {}, {}],
+    [{ compilerOptions: { webpack: true } }, {}, {}],
+    [{ type: 'library' }, {}, {}],
+    [{}, { projectType: 'library' }, {}],
+    [{}, {}, { nx: { projectType: 'library' } }],
+    [
+      {
+        monorepo: true,
+        projects: { api: { root: 'apps/api', type: 'application' } },
+      },
+      {},
+      {},
+    ],
+  ])(
+    'keeps declaration hashing scoped to independent tsc apps (%j, %j, %j)',
+    async (nest, project, pkg) => {
+      write('nest-cli.json', nest);
+      write('project.json', project);
+      write('package.json', pkg);
+      write('apps/api/project.json', {});
+      const result = await createNodesV2[1](
+        ['nest-cli.json'],
+        undefined,
+        context
+      );
+      const projects = result[0][1].projects ?? {};
+      expect(projects['.']).toBeDefined();
+      for (const project of Object.values(projects)) {
+        expect(project.targets?.build.inputs).not.toContainEqual(
+          expect.objectContaining({
+            dependentTasksOutputFiles: expect.any(String),
+          })
+        );
+      }
+    }
+  );
 
   it('ignores configs without a sibling manifest, even when a parent has one', async () => {
     write('package.json', { name: 'workspace' });
@@ -164,6 +214,10 @@ describe('Nest project discovery', () => {
       inputs: [
         'production',
         '^production',
+        {
+          dependentTasksOutputFiles: '**/*.{d.ts,d.mts,d.cts}',
+          transitive: true,
+        },
         { externalDependencies: ['@nestjs/cli'] },
         '{workspaceRoot}/tsconfig.json',
         '{workspaceRoot}/tsconfig.base.json',

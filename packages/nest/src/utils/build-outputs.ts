@@ -2,6 +2,7 @@
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 
 export interface NestCliConfig {
+  type?: 'application' | 'library';
   monorepo?: boolean;
   projects?: Record<string, NestCliConfig>;
   compilerOptions?: {
