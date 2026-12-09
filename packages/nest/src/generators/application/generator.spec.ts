@@ -661,3 +661,53 @@ describe('Nx Vitest workspace compatibility', () => {
     `);
   });
 });
+
+describe('joint workspace ESLint and Vitest selection', () => {
+  it('keeps target owners distinct on generation and repeat, including the Vitest CI target', () => {
+    runApplication(
+      `
+      const versions = {
+        nx: '24.1.1', '@nx/eslint': '24.1.1', eslint: '10.9.1',
+        '@nx/vitest': '24.1.1', vitest: '4.1.12', vite: '8.4.1'
+      };
+      local('./dist/utils/installed-nest-package').installedNestPackageResolver =
+        () => (_, name) => versions[name] && {version: versions[name]};
+      tree.write('eslint.config.mjs', 'export default []');
+      tree.write('package.json', JSON.stringify({
+        name: 'root', private: true, workspaces: ['apps/*'],
+        devDependencies: {vitest: versions.vitest, vite: versions.vite}
+      }));
+      function select(lintTarget) {
+        tree.write('nx.json', JSON.stringify({plugins: [
+          '@anarchitects/nest/plugin',
+          {plugin: '@nx/eslint/plugin', options: {targetName: lintTarget}},
+          {plugin: '@nx/vitest', options: {testTargetName: 'unit', ciTargetName: 'unit-ci'}}
+        ]}));
+      }
+      const options = {
+        name: 'api', directory: 'apps/api', linter: 'eslint', unitTestRunner: 'vitest', skipInstall: true
+      };
+      async function expectConflict(target) {
+        select(target);
+        const before = snapshotNxTree(tree);
+        await assert.rejects(() => applicationGenerator(tree, options),
+          error => error.message.includes('ESLint and Vitest both claim "' + target + '"'));
+        assert.deepEqual(snapshotNxTree(tree), before);
+      }
+      for (const target of ['unit', 'unit-ci', 'unit-ci--src/app.controller.spec.ts']) {
+        await expectConflict(target);
+      }
+      select('quality');
+      await applicationGenerator(tree, options);
+      const project = JSON.parse(tree.read('apps/api/project.json'));
+      assert.equal(project.metadata['@anarchitects/nest'].linter, 'eslint');
+      assert.equal(project.metadata['@anarchitects/nest'].vitestTarget, 'unit');
+      const before = snapshotNxTree(tree);
+      await applicationGenerator(tree, options);
+      assert.deepEqual(snapshotNxTree(tree), before);
+      await expectConflict('unit');
+    `,
+      true
+    );
+  });
+});
