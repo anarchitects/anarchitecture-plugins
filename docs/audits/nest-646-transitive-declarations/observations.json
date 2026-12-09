@@ -1,0 +1,1427 @@
+{
+  "date": "2026-12-09",
+  "base": "b2a9e3ac77ba35e256a25bb87a5239d2d01f89f4",
+  "environment": {
+    "node": "24.22.3",
+    "yarn": "4.19.0",
+    "os": "macOS 27.2.1 arm64",
+    "linker": "node-modules",
+    "cache": "local, cloud and daemon disabled"
+  },
+  "baselineIntegrity": "sha512-2GrZp2l6TDjf7Ms5NVcWvjZIY+hX1lyW8phFtHVruwPYS7LQ/RajAahv8DUv95U8HaRlyfUkZ69lQjX9L9gJdA==",
+  "proofIntegrity": "sha512-ks+iuYVGJd31SWitbWqkZkXGOAg1/54XLyoU6zS0bedrk3NFWOr3V393wcF+Z1ZuzO9nJG0WvoYSVNRQHmL4qA==",
+  "changedArchiveMember": "package/dist/utils/build-target.js",
+  "taskFields": ["hash", "cacheStatus", "exitCode"],
+  "cases": {
+    "cts-direct-candidate": {
+      "lane": "cts-direct-candidate",
+      "integrity": "sha512-ks+iuYVGJd31SWitbWqkZkXGOAg1/54XLyoU6zS0bedrk3NFWOr3V393wcF+Z1ZuzO9nJG0WvoYSVNRQHmL4qA==",
+      "lockSHA256": "71b3484d083a063db61687ab7323e37bbfee211f72a9c66463eac10a00681576",
+      "graph": {
+        "api": ["message"],
+        "message": []
+      },
+      "target": {
+        "cache": true,
+        "dependsOn": ["^build"],
+        "inputs": [
+          "default",
+          "^default",
+          {
+            "dependentTasksOutputFiles": "**/*.{d.ts,d.mts,d.cts}",
+            "transitive": true
+          },
+          {
+            "externalDependencies": ["@nestjs/cli"]
+          },
+          "{workspaceRoot}/tsconfig.json",
+          "{workspaceRoot}/tsconfig.base.json",
+          "{workspaceRoot}/apps/api/tsconfig.build.json",
+          "{workspaceRoot}/apps/api/tsconfig.json",
+          "!{projectRoot}/tsconfig.build.tsbuildinfo"
+        ],
+        "outputs": [
+          "{projectRoot}/dist",
+          "{projectRoot}/tsconfig.build.tsbuildinfo"
+        ],
+        "metadata": {
+          "technologies": ["nest"],
+          "description": "Build the Nest project."
+        },
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "apps/api",
+          "command": "nest build"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "inputInventorySHA256": "607479480d45d8f2c5a4743a7ac6a32b4e4014357185554143a00564311ff6bc",
+      "runs": [
+        {
+          "step": "prime",
+          "exit": 0,
+          "tasks": {
+            "message:build": ["46880207404718082", "cache-miss", 0],
+            "api:build": ["10363108164226850983", "cache-miss", 0]
+          },
+          "http": [200, "library-v1"],
+          "artifactSet": "compatible"
+        },
+        {
+          "step": "warm",
+          "exit": 0,
+          "tasks": {
+            "message:build": ["46880207404718082", "local-cache-hit", 0],
+            "api:build": ["10363108164226850983", "local-cache-hit", 0]
+          },
+          "http": [200, "library-v1"],
+          "artifactSet": "compatible"
+        },
+        {
+          "step": "equivalent",
+          "exit": 0,
+          "tasks": {
+            "message:build": ["13735168040434361818", "cache-miss", 0],
+            "api:build": ["10363108164226850983", "local-cache-hit", 0]
+          },
+          "http": [200, "library-v1"],
+          "artifactSet": "compatible"
+        },
+        {
+          "step": "incompatible",
+          "exit": 1,
+          "tasks": {
+            "message:build": ["17712360443455953013", "cache-miss", 0],
+            "api:build": ["16964196242739727435", "cache-miss", 1]
+          },
+          "error": [
+            "src/app.service.ts:7:5 - error TS2322: Type 'number' is not assignable to type 'string'."
+          ],
+          "artifactSet": "incompatible"
+        },
+        {
+          "step": "bypassed",
+          "exit": 1,
+          "tasks": {
+            "message:build": ["17712360443455953013", "cache-miss", 0],
+            "api:build": ["16964196242739727435", "cache-miss", 1]
+          },
+          "error": [
+            "src/app.service.ts:7:5 - error TS2322: Type 'number' is not assignable to type 'string'."
+          ],
+          "artifactSet": "incompatible"
+        },
+        {
+          "step": "recover",
+          "exit": 0,
+          "tasks": {
+            "message:build": ["46880207404718082", "local-cache-hit", 0],
+            "api:build": ["10363108164226850983", "local-cache-hit", 0]
+          },
+          "http": [200, "library-v1"],
+          "artifactSet": "compatible"
+        }
+      ],
+      "projectConfig": {
+        "name": "api",
+        "projectType": "application",
+        "sourceRoot": "apps/api/src"
+      },
+      "nxConfig": {
+        "plugins": ["@anarchitects/nest/plugin"]
+      },
+      "artifactDigests": {
+        "compatible": {
+          "libs/message/dist/index.cjs": "7882ec299bf0c4a27b0b7d06dda8bbb151e04ad6ccb6da8dd8eeb534a3c1ad31",
+          "libs/message/dist/index.d.cts": "d0c184244821467cdd00cf15701d02f1fb44d027690f25479096d836c96946c0"
+        },
+        "incompatible": {
+          "libs/message/dist/index.cjs": "7882ec299bf0c4a27b0b7d06dda8bbb151e04ad6ccb6da8dd8eeb534a3c1ad31",
+          "libs/message/dist/index.d.cts": "827404c61e6a4fcaa0af5ae402ab606892496e468f476468f068c20ea588af61"
+        }
+      }
+    },
+    "mts-chain-candidate": {
+      "lane": "mts-chain-candidate",
+      "integrity": "sha512-ks+iuYVGJd31SWitbWqkZkXGOAg1/54XLyoU6zS0bedrk3NFWOr3V393wcF+Z1ZuzO9nJG0WvoYSVNRQHmL4qA==",
+      "lockSHA256": "e12212500b1daf0b7f35d12fc9d4687442b9ee05255c6a42c07f0afafafffd87",
+      "graph": {
+        "api": ["message"],
+        "message": ["leaf"],
+        "leaf": []
+      },
+      "target": {
+        "cache": true,
+        "dependsOn": ["^build"],
+        "inputs": [
+          "default",
+          "^default",
+          {
+            "dependentTasksOutputFiles": "**/*.{d.ts,d.mts,d.cts}",
+            "transitive": true
+          },
+          {
+            "externalDependencies": ["@nestjs/cli"]
+          },
+          "{workspaceRoot}/tsconfig.json",
+          "{workspaceRoot}/tsconfig.base.json",
+          "{workspaceRoot}/apps/api/tsconfig.build.json",
+          "{workspaceRoot}/apps/api/tsconfig.json",
+          "!{projectRoot}/tsconfig.build.tsbuildinfo"
+        ],
+        "outputs": [
+          "{projectRoot}/dist",
+          "{projectRoot}/tsconfig.build.tsbuildinfo"
+        ],
+        "metadata": {
+          "technologies": ["nest"],
+          "description": "Build the Nest project."
+        },
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "apps/api",
+          "command": "nest build"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "inputInventorySHA256": "7007a03973655f0af92da37f596fc31848c1587d6e9773d60c1f7b4c6bd8cefb",
+      "runs": [
+        {
+          "step": "prime",
+          "exit": 0,
+          "tasks": {
+            "leaf:build": ["4887546479234620095", "cache-miss", 0],
+            "message:build": ["11745523367225179589", "cache-miss", 0],
+            "api:build": ["6510458309425167190", "cache-miss", 0]
+          },
+          "http": [200, "library-v1"],
+          "artifactSet": "compatible"
+        },
+        {
+          "step": "warm",
+          "exit": 0,
+          "tasks": {
+            "leaf:build": ["4887546479234620095", "local-cache-hit", 0],
+            "message:build": ["11745523367225179589", "local-cache-hit", 0],
+            "api:build": ["6510458309425167190", "local-cache-hit", 0]
+          },
+          "http": [200, "library-v1"],
+          "artifactSet": "compatible"
+        },
+        {
+          "step": "equivalent",
+          "exit": 0,
+          "tasks": {
+            "leaf:build": ["1827056959793273974", "cache-miss", 0],
+            "message:build": ["11745523367225179589", "local-cache-hit", 0],
+            "api:build": ["6510458309425167190", "local-cache-hit", 0]
+          },
+          "http": [200, "library-v1"],
+          "artifactSet": "compatible"
+        },
+        {
+          "step": "incompatible",
+          "exit": 1,
+          "tasks": {
+            "leaf:build": ["17985858806998414872", "cache-miss", 0],
+            "message:build": ["11745523367225179589", "local-cache-hit", 0],
+            "api:build": ["4871910188654852710", "cache-miss", 1]
+          },
+          "error": [
+            "src/app.service.ts:7:5 - error TS2322: Type 'number' is not assignable to type 'string'."
+          ],
+          "artifactSet": "incompatible"
+        },
+        {
+          "step": "bypassed",
+          "exit": 1,
+          "tasks": {
+            "leaf:build": ["17985858806998414872", "cache-miss", 0],
+            "message:build": ["11745523367225179589", "cache-miss", 0],
+            "api:build": ["4871910188654852710", "cache-miss", 1]
+          },
+          "error": [
+            "src/app.service.ts:7:5 - error TS2322: Type 'number' is not assignable to type 'string'."
+          ],
+          "artifactSet": "incompatible"
+        },
+        {
+          "step": "recover",
+          "exit": 0,
+          "tasks": {
+            "leaf:build": ["4887546479234620095", "local-cache-hit", 0],
+            "message:build": ["11745523367225179589", "local-cache-hit", 0],
+            "api:build": ["6510458309425167190", "local-cache-hit", 0]
+          },
+          "http": [200, "library-v1"],
+          "artifactSet": "compatible"
+        }
+      ],
+      "projectConfig": {
+        "name": "api",
+        "projectType": "application",
+        "sourceRoot": "apps/api/src"
+      },
+      "nxConfig": {
+        "plugins": ["@anarchitects/nest/plugin"]
+      },
+      "artifactDigests": {
+        "compatible": {
+          "libs/message/dist/index.d.mts": "520bdd20be14d2d9d7d1240cea6585c95d1ed5b7d80425c992e4e09bb2a39a3d",
+          "libs/message/dist/index.mjs": "520bdd20be14d2d9d7d1240cea6585c95d1ed5b7d80425c992e4e09bb2a39a3d",
+          "libs/leaf/dist/index.d.mts": "d0c184244821467cdd00cf15701d02f1fb44d027690f25479096d836c96946c0",
+          "libs/leaf/dist/index.mjs": "3ea9f08d9e74f383536133c7738650915d481318a36c18a3edcbe5f37229a512"
+        },
+        "incompatible": {
+          "libs/message/dist/index.d.mts": "520bdd20be14d2d9d7d1240cea6585c95d1ed5b7d80425c992e4e09bb2a39a3d",
+          "libs/message/dist/index.mjs": "520bdd20be14d2d9d7d1240cea6585c95d1ed5b7d80425c992e4e09bb2a39a3d",
+          "libs/leaf/dist/index.d.mts": "827404c61e6a4fcaa0af5ae402ab606892496e468f476468f068c20ea588af61",
+          "libs/leaf/dist/index.mjs": "3ea9f08d9e74f383536133c7738650915d481318a36c18a3edcbe5f37229a512"
+        }
+      }
+    },
+    "mts-chain-directonly": {
+      "lane": "mts-chain-directonly",
+      "integrity": "sha512-2GrZp2l6TDjf7Ms5NVcWvjZIY+hX1lyW8phFtHVruwPYS7LQ/RajAahv8DUv95U8HaRlyfUkZ69lQjX9L9gJdA==",
+      "lockSHA256": "c4da99d1b2e8ad5da628d07cac31df09ffc42fe35a55d51218d0ce24edf68301",
+      "graph": {
+        "api": ["message"],
+        "message": ["leaf"],
+        "leaf": []
+      },
+      "target": {
+        "cache": true,
+        "dependsOn": ["^build"],
+        "inputs": [
+          "default",
+          "^default",
+          {
+            "externalDependencies": ["@nestjs/cli"]
+          },
+          "{workspaceRoot}/tsconfig.json",
+          "{workspaceRoot}/tsconfig.base.json",
+          "{workspaceRoot}/apps/api/tsconfig.build.json",
+          "{workspaceRoot}/apps/api/tsconfig.json",
+          "!{projectRoot}/tsconfig.build.tsbuildinfo",
+          {
+            "dependentTasksOutputFiles": "**/*.{d.ts,d.mts,d.cts}"
+          }
+        ],
+        "outputs": [
+          "{projectRoot}/dist",
+          "{projectRoot}/tsconfig.build.tsbuildinfo"
+        ],
+        "metadata": {
+          "technologies": ["nest"],
+          "description": "Build the Nest project."
+        },
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "apps/api",
+          "command": "nest build"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "inputInventorySHA256": "aaff028a219629e72b140f0e2014e1ef01fdf903623ede91fadac8ed9ded6f6a",
+      "runs": [
+        {
+          "step": "prime",
+          "exit": 0,
+          "tasks": {
+            "leaf:build": ["13147576031926144191", "cache-miss", 0],
+            "message:build": ["9043463444713921436", "cache-miss", 0],
+            "api:build": ["11730288972956390081", "cache-miss", 0]
+          },
+          "http": [200, "library-v1"],
+          "artifactSet": "compatible"
+        },
+        {
+          "step": "warm",
+          "exit": 0,
+          "tasks": {
+            "leaf:build": ["13147576031926144191", "local-cache-hit", 0],
+            "message:build": ["9043463444713921436", "local-cache-hit", 0],
+            "api:build": ["11730288972956390081", "local-cache-hit", 0]
+          },
+          "http": [200, "library-v1"],
+          "artifactSet": "compatible"
+        },
+        {
+          "step": "equivalent",
+          "exit": 0,
+          "tasks": {
+            "leaf:build": ["6665487507552859469", "cache-miss", 0],
+            "message:build": ["9043463444713921436", "local-cache-hit", 0],
+            "api:build": ["11730288972956390081", "local-cache-hit", 0]
+          },
+          "http": [200, "library-v1"],
+          "artifactSet": "compatible"
+        },
+        {
+          "step": "incompatible",
+          "exit": 0,
+          "tasks": {
+            "leaf:build": ["797031506428030006", "cache-miss", 0],
+            "message:build": ["9043463444713921436", "local-cache-hit", 0],
+            "api:build": ["11730288972956390081", "local-cache-hit", 0]
+          },
+          "http": [200, "library-v1"],
+          "artifactSet": "incompatible"
+        },
+        {
+          "step": "bypassed",
+          "exit": 1,
+          "tasks": {
+            "leaf:build": ["797031506428030006", "cache-miss", 0],
+            "message:build": ["9043463444713921436", "cache-miss", 0],
+            "api:build": ["11730288972956390081", "cache-miss", 1]
+          },
+          "error": [
+            "src/app.service.ts:7:5 - error TS2322: Type 'number' is not assignable to type 'string'."
+          ],
+          "artifactSet": "incompatible"
+        },
+        {
+          "step": "recover",
+          "exit": 0,
+          "tasks": {
+            "leaf:build": ["13147576031926144191", "local-cache-hit", 0],
+            "message:build": ["9043463444713921436", "local-cache-hit", 0],
+            "api:build": ["11730288972956390081", "local-cache-hit", 0]
+          },
+          "http": [200, "library-v1"],
+          "artifactSet": "compatible"
+        }
+      ],
+      "projectConfig": {
+        "name": "api",
+        "projectType": "application",
+        "sourceRoot": "apps/api/src",
+        "targets": {
+          "build": {
+            "inputs": [
+              "...",
+              {
+                "dependentTasksOutputFiles": "**/*.{d.ts,d.mts,d.cts}"
+              }
+            ]
+          }
+        }
+      },
+      "nxConfig": {
+        "plugins": ["@anarchitects/nest/plugin"]
+      },
+      "artifactDigests": {
+        "compatible": {
+          "libs/message/dist/index.d.mts": "520bdd20be14d2d9d7d1240cea6585c95d1ed5b7d80425c992e4e09bb2a39a3d",
+          "libs/message/dist/index.mjs": "520bdd20be14d2d9d7d1240cea6585c95d1ed5b7d80425c992e4e09bb2a39a3d",
+          "libs/leaf/dist/index.d.mts": "d0c184244821467cdd00cf15701d02f1fb44d027690f25479096d836c96946c0",
+          "libs/leaf/dist/index.mjs": "3ea9f08d9e74f383536133c7738650915d481318a36c18a3edcbe5f37229a512"
+        },
+        "incompatible": {
+          "libs/message/dist/index.d.mts": "520bdd20be14d2d9d7d1240cea6585c95d1ed5b7d80425c992e4e09bb2a39a3d",
+          "libs/message/dist/index.mjs": "520bdd20be14d2d9d7d1240cea6585c95d1ed5b7d80425c992e4e09bb2a39a3d",
+          "libs/leaf/dist/index.d.mts": "827404c61e6a4fcaa0af5ae402ab606892496e468f476468f068c20ea588af61",
+          "libs/leaf/dist/index.mjs": "3ea9f08d9e74f383536133c7738650915d481318a36c18a3edcbe5f37229a512"
+        }
+      }
+    },
+    "mts-chain-extend": {
+      "lane": "mts-chain-extend",
+      "integrity": "sha512-ks+iuYVGJd31SWitbWqkZkXGOAg1/54XLyoU6zS0bedrk3NFWOr3V393wcF+Z1ZuzO9nJG0WvoYSVNRQHmL4qA==",
+      "lockSHA256": "e12212500b1daf0b7f35d12fc9d4687442b9ee05255c6a42c07f0afafafffd87",
+      "graph": {
+        "api": ["message"],
+        "message": ["leaf"],
+        "leaf": []
+      },
+      "target": {
+        "cache": true,
+        "dependsOn": ["^build"],
+        "inputs": [
+          "default",
+          "^default",
+          {
+            "dependentTasksOutputFiles": "**/*.{d.ts,d.mts,d.cts}",
+            "transitive": true
+          },
+          {
+            "externalDependencies": ["@nestjs/cli"]
+          },
+          "{workspaceRoot}/tsconfig.json",
+          "{workspaceRoot}/tsconfig.base.json",
+          "{workspaceRoot}/apps/api/tsconfig.build.json",
+          "{workspaceRoot}/apps/api/tsconfig.json",
+          "!{projectRoot}/tsconfig.build.tsbuildinfo",
+          "{workspaceRoot}/quality/build-policy.txt"
+        ],
+        "outputs": [
+          "{projectRoot}/dist",
+          "{projectRoot}/tsconfig.build.tsbuildinfo"
+        ],
+        "metadata": {
+          "technologies": ["nest"],
+          "description": "Build the Nest project."
+        },
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "apps/api",
+          "command": "nest build"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "inputInventorySHA256": "fec718687e2866d1ad3a31fd70ba78f778c0e89f805fe53f6ac3daa05ac2e464",
+      "runs": [
+        {
+          "step": "prime",
+          "exit": 0,
+          "tasks": {
+            "leaf:build": ["3981649143322171081", "cache-miss", 0],
+            "message:build": ["17153602529073548287", "cache-miss", 0],
+            "api:compile": ["15911199422002500473", "cache-miss", 0]
+          },
+          "http": [200, "library-v1"],
+          "artifactSet": "compatible"
+        },
+        {
+          "step": "warm",
+          "exit": 0,
+          "tasks": {
+            "leaf:build": ["3981649143322171081", "local-cache-hit", 0],
+            "message:build": ["17153602529073548287", "local-cache-hit", 0],
+            "api:compile": ["15911199422002500473", "local-cache-hit", 0]
+          },
+          "http": [200, "library-v1"],
+          "artifactSet": "compatible"
+        },
+        {
+          "step": "equivalent",
+          "exit": 0,
+          "tasks": {
+            "leaf:build": ["5961384377825671117", "cache-miss", 0],
+            "message:build": ["17153602529073548287", "local-cache-hit", 0],
+            "api:compile": ["15911199422002500473", "local-cache-hit", 0]
+          },
+          "http": [200, "library-v1"],
+          "artifactSet": "compatible"
+        },
+        {
+          "step": "incompatible",
+          "exit": 1,
+          "tasks": {
+            "leaf:build": ["14025974167293336413", "cache-miss", 0],
+            "message:build": ["17153602529073548287", "local-cache-hit", 0],
+            "api:compile": ["12073651215680141101", "cache-miss", 1]
+          },
+          "error": [
+            "src/app.service.ts:7:5 - error TS2322: Type 'number' is not assignable to type 'string'."
+          ],
+          "artifactSet": "incompatible"
+        },
+        {
+          "step": "bypassed",
+          "exit": 1,
+          "tasks": {
+            "leaf:build": ["14025974167293336413", "cache-miss", 0],
+            "message:build": ["17153602529073548287", "cache-miss", 0],
+            "api:compile": ["12073651215680141101", "cache-miss", 1]
+          },
+          "error": [
+            "src/app.service.ts:7:5 - error TS2322: Type 'number' is not assignable to type 'string'."
+          ],
+          "artifactSet": "incompatible"
+        },
+        {
+          "step": "recover",
+          "exit": 0,
+          "tasks": {
+            "leaf:build": ["3981649143322171081", "local-cache-hit", 0],
+            "message:build": ["17153602529073548287", "local-cache-hit", 0],
+            "api:compile": ["15911199422002500473", "local-cache-hit", 0]
+          },
+          "http": [200, "library-v1"],
+          "artifactSet": "compatible"
+        },
+        {
+          "step": "consumer-policy-edit",
+          "exit": 0,
+          "tasks": {
+            "leaf:build": ["3981649143322171081", "local-cache-hit", 0],
+            "message:build": ["17153602529073548287", "local-cache-hit", 0],
+            "api:compile": ["384533782568903297", "cache-miss", 0]
+          },
+          "http": [200, "library-v1"],
+          "artifactSet": "compatible"
+        }
+      ],
+      "projectConfig": {
+        "name": "api",
+        "projectType": "application",
+        "sourceRoot": "apps/api/src",
+        "targets": {
+          "compile": {
+            "inputs": ["...", "{workspaceRoot}/quality/build-policy.txt"],
+            "dependsOn": ["^build"]
+          }
+        }
+      },
+      "nxConfig": {
+        "plugins": [
+          {
+            "plugin": "@anarchitects/nest/plugin",
+            "options": {
+              "buildTargetName": "compile"
+            }
+          }
+        ]
+      },
+      "artifactDigests": {
+        "compatible": {
+          "libs/message/dist/index.d.mts": "520bdd20be14d2d9d7d1240cea6585c95d1ed5b7d80425c992e4e09bb2a39a3d",
+          "libs/message/dist/index.mjs": "520bdd20be14d2d9d7d1240cea6585c95d1ed5b7d80425c992e4e09bb2a39a3d",
+          "libs/leaf/dist/index.d.mts": "d0c184244821467cdd00cf15701d02f1fb44d027690f25479096d836c96946c0",
+          "libs/leaf/dist/index.mjs": "3ea9f08d9e74f383536133c7738650915d481318a36c18a3edcbe5f37229a512"
+        },
+        "incompatible": {
+          "libs/message/dist/index.d.mts": "520bdd20be14d2d9d7d1240cea6585c95d1ed5b7d80425c992e4e09bb2a39a3d",
+          "libs/message/dist/index.mjs": "520bdd20be14d2d9d7d1240cea6585c95d1ed5b7d80425c992e4e09bb2a39a3d",
+          "libs/leaf/dist/index.d.mts": "827404c61e6a4fcaa0af5ae402ab606892496e468f476468f068c20ea588af61",
+          "libs/leaf/dist/index.mjs": "3ea9f08d9e74f383536133c7738650915d481318a36c18a3edcbe5f37229a512"
+        }
+      }
+    },
+    "mts-chain-replace": {
+      "lane": "mts-chain-replace",
+      "integrity": "sha512-ks+iuYVGJd31SWitbWqkZkXGOAg1/54XLyoU6zS0bedrk3NFWOr3V393wcF+Z1ZuzO9nJG0WvoYSVNRQHmL4qA==",
+      "lockSHA256": "e12212500b1daf0b7f35d12fc9d4687442b9ee05255c6a42c07f0afafafffd87",
+      "graph": {
+        "api": ["message"],
+        "message": ["leaf"],
+        "leaf": []
+      },
+      "target": {
+        "cache": true,
+        "dependsOn": ["^build"],
+        "inputs": [
+          "{projectRoot}/src/**/*",
+          "^default",
+          "{workspaceRoot}/quality/build-policy.txt"
+        ],
+        "outputs": [
+          "{projectRoot}/dist",
+          "{projectRoot}/tsconfig.build.tsbuildinfo"
+        ],
+        "metadata": {
+          "technologies": ["nest"],
+          "description": "Build the Nest project."
+        },
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "apps/api",
+          "command": "nest build"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "inputInventorySHA256": "71fa51ff6365492d3c80c90295b72a2b01f0f9d0138632a8083add8464485909",
+      "runs": [
+        {
+          "step": "prime",
+          "exit": 0,
+          "tasks": {
+            "leaf:build": ["4887546479234620095", "cache-miss", 0],
+            "message:build": ["11745523367225179589", "cache-miss", 0],
+            "api:build": ["6251387326599277526", "cache-miss", 0]
+          },
+          "http": [200, "library-v1"],
+          "artifactSet": "compatible"
+        },
+        {
+          "step": "warm",
+          "exit": 0,
+          "tasks": {
+            "leaf:build": ["4887546479234620095", "local-cache-hit", 0],
+            "message:build": ["11745523367225179589", "local-cache-hit", 0],
+            "api:build": ["6251387326599277526", "local-cache-hit", 0]
+          },
+          "http": [200, "library-v1"],
+          "artifactSet": "compatible"
+        },
+        {
+          "step": "equivalent",
+          "exit": 0,
+          "tasks": {
+            "leaf:build": ["1827056959793273974", "cache-miss", 0],
+            "message:build": ["11745523367225179589", "local-cache-hit", 0],
+            "api:build": ["6251387326599277526", "local-cache-hit", 0]
+          },
+          "http": [200, "library-v1"],
+          "artifactSet": "compatible"
+        },
+        {
+          "step": "incompatible",
+          "exit": 0,
+          "tasks": {
+            "leaf:build": ["17985858806998414872", "cache-miss", 0],
+            "message:build": ["11745523367225179589", "local-cache-hit", 0],
+            "api:build": ["6251387326599277526", "local-cache-hit", 0]
+          },
+          "http": [200, "library-v1"],
+          "artifactSet": "incompatible"
+        },
+        {
+          "step": "bypassed",
+          "exit": 1,
+          "tasks": {
+            "leaf:build": ["17985858806998414872", "cache-miss", 0],
+            "message:build": ["11745523367225179589", "cache-miss", 0],
+            "api:build": ["6251387326599277526", "cache-miss", 1]
+          },
+          "error": [
+            "src/app.service.ts:7:5 - error TS2322: Type 'number' is not assignable to type 'string'."
+          ],
+          "artifactSet": "incompatible"
+        },
+        {
+          "step": "recover",
+          "exit": 0,
+          "tasks": {
+            "leaf:build": ["4887546479234620095", "local-cache-hit", 0],
+            "message:build": ["11745523367225179589", "local-cache-hit", 0],
+            "api:build": ["6251387326599277526", "local-cache-hit", 0]
+          },
+          "http": [200, "library-v1"],
+          "artifactSet": "compatible"
+        },
+        {
+          "step": "consumer-policy-edit",
+          "exit": 0,
+          "tasks": {
+            "leaf:build": ["4887546479234620095", "local-cache-hit", 0],
+            "message:build": ["11745523367225179589", "local-cache-hit", 0],
+            "api:build": ["7159148773332230075", "cache-miss", 0]
+          },
+          "http": [200, "library-v1"],
+          "artifactSet": "compatible"
+        }
+      ],
+      "projectConfig": {
+        "name": "api",
+        "projectType": "application",
+        "sourceRoot": "apps/api/src",
+        "targets": {
+          "build": {
+            "inputs": [
+              "{projectRoot}/src/**/*",
+              "^default",
+              "{workspaceRoot}/quality/build-policy.txt"
+            ]
+          }
+        }
+      },
+      "nxConfig": {
+        "plugins": ["@anarchitects/nest/plugin"]
+      },
+      "artifactDigests": {
+        "compatible": {
+          "libs/message/dist/index.d.mts": "520bdd20be14d2d9d7d1240cea6585c95d1ed5b7d80425c992e4e09bb2a39a3d",
+          "libs/message/dist/index.mjs": "520bdd20be14d2d9d7d1240cea6585c95d1ed5b7d80425c992e4e09bb2a39a3d",
+          "libs/leaf/dist/index.d.mts": "d0c184244821467cdd00cf15701d02f1fb44d027690f25479096d836c96946c0",
+          "libs/leaf/dist/index.mjs": "3ea9f08d9e74f383536133c7738650915d481318a36c18a3edcbe5f37229a512"
+        },
+        "incompatible": {
+          "libs/message/dist/index.d.mts": "520bdd20be14d2d9d7d1240cea6585c95d1ed5b7d80425c992e4e09bb2a39a3d",
+          "libs/message/dist/index.mjs": "520bdd20be14d2d9d7d1240cea6585c95d1ed5b7d80425c992e4e09bb2a39a3d",
+          "libs/leaf/dist/index.d.mts": "827404c61e6a4fcaa0af5ae402ab606892496e468f476468f068c20ea588af61",
+          "libs/leaf/dist/index.mjs": "3ea9f08d9e74f383536133c7738650915d481318a36c18a3edcbe5f37229a512"
+        }
+      }
+    },
+    "mts-chain-workspace": {
+      "lane": "mts-chain-workspace",
+      "integrity": "sha512-ks+iuYVGJd31SWitbWqkZkXGOAg1/54XLyoU6zS0bedrk3NFWOr3V393wcF+Z1ZuzO9nJG0WvoYSVNRQHmL4qA==",
+      "lockSHA256": "e12212500b1daf0b7f35d12fc9d4687442b9ee05255c6a42c07f0afafafffd87",
+      "graph": {
+        "api": ["message"],
+        "message": ["leaf"],
+        "leaf": []
+      },
+      "target": {
+        "cache": true,
+        "dependsOn": ["^build"],
+        "inputs": [
+          "default",
+          "^default",
+          {
+            "dependentTasksOutputFiles": "**/*.{d.ts,d.mts,d.cts}",
+            "transitive": true
+          },
+          {
+            "externalDependencies": ["@nestjs/cli"]
+          },
+          "{workspaceRoot}/tsconfig.json",
+          "{workspaceRoot}/tsconfig.base.json",
+          "{workspaceRoot}/apps/api/tsconfig.build.json",
+          "{workspaceRoot}/apps/api/tsconfig.json",
+          "!{projectRoot}/tsconfig.build.tsbuildinfo",
+          "{workspaceRoot}/quality/build-policy.txt"
+        ],
+        "outputs": [
+          "{projectRoot}/dist",
+          "{projectRoot}/tsconfig.build.tsbuildinfo"
+        ],
+        "metadata": {
+          "technologies": ["nest"],
+          "description": "Build the Nest project."
+        },
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "apps/api",
+          "command": "nest build"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "inputInventorySHA256": "73ee664f2b056d0c16fbfbdbf701c48d50e14b1e3201f43c87c1ff082ba5701a",
+      "runs": [
+        {
+          "step": "prime",
+          "exit": 0,
+          "tasks": {
+            "leaf:build": ["9399026424485217565", "cache-miss", 0],
+            "message:build": ["11921492087235119597", "cache-miss", 0],
+            "api:compile": ["11631661074171264776", "cache-miss", 0]
+          },
+          "http": [200, "library-v1"],
+          "artifactSet": "compatible"
+        },
+        {
+          "step": "warm",
+          "exit": 0,
+          "tasks": {
+            "leaf:build": ["9399026424485217565", "local-cache-hit", 0],
+            "message:build": ["11921492087235119597", "local-cache-hit", 0],
+            "api:compile": ["11631661074171264776", "local-cache-hit", 0]
+          },
+          "http": [200, "library-v1"],
+          "artifactSet": "compatible"
+        },
+        {
+          "step": "equivalent",
+          "exit": 0,
+          "tasks": {
+            "leaf:build": ["13905534283765504501", "cache-miss", 0],
+            "message:build": ["11921492087235119597", "local-cache-hit", 0],
+            "api:compile": ["11631661074171264776", "local-cache-hit", 0]
+          },
+          "http": [200, "library-v1"],
+          "artifactSet": "compatible"
+        },
+        {
+          "step": "incompatible",
+          "exit": 1,
+          "tasks": {
+            "leaf:build": ["7466960134899798983", "cache-miss", 0],
+            "message:build": ["11921492087235119597", "local-cache-hit", 0],
+            "api:compile": ["9559713000172794190", "cache-miss", 1]
+          },
+          "error": [
+            "src/app.service.ts:7:5 - error TS2322: Type 'number' is not assignable to type 'string'."
+          ],
+          "artifactSet": "incompatible"
+        },
+        {
+          "step": "bypassed",
+          "exit": 1,
+          "tasks": {
+            "leaf:build": ["7466960134899798983", "cache-miss", 0],
+            "message:build": ["11921492087235119597", "cache-miss", 0],
+            "api:compile": ["9559713000172794190", "cache-miss", 1]
+          },
+          "error": [
+            "src/app.service.ts:7:5 - error TS2322: Type 'number' is not assignable to type 'string'."
+          ],
+          "artifactSet": "incompatible"
+        },
+        {
+          "step": "recover",
+          "exit": 0,
+          "tasks": {
+            "leaf:build": ["9399026424485217565", "local-cache-hit", 0],
+            "message:build": ["11921492087235119597", "local-cache-hit", 0],
+            "api:compile": ["11631661074171264776", "local-cache-hit", 0]
+          },
+          "http": [200, "library-v1"],
+          "artifactSet": "compatible"
+        },
+        {
+          "step": "consumer-policy-edit",
+          "exit": 0,
+          "tasks": {
+            "leaf:build": ["9399026424485217565", "local-cache-hit", 0],
+            "message:build": ["11921492087235119597", "local-cache-hit", 0],
+            "api:compile": ["11235651498355880692", "cache-miss", 0]
+          },
+          "http": [200, "library-v1"],
+          "artifactSet": "compatible"
+        }
+      ],
+      "projectConfig": {
+        "name": "api",
+        "projectType": "application",
+        "sourceRoot": "apps/api/src",
+        "targets": {
+          "compile": {
+            "dependsOn": ["^build"]
+          }
+        }
+      },
+      "nxConfig": {
+        "plugins": [
+          {
+            "plugin": "@anarchitects/nest/plugin",
+            "options": {
+              "buildTargetName": "compile"
+            }
+          }
+        ],
+        "targetDefaults": {
+          "compile": {
+            "inputs": ["...", "{workspaceRoot}/quality/build-policy.txt"]
+          }
+        }
+      },
+      "artifactDigests": {
+        "compatible": {
+          "libs/message/dist/index.d.mts": "520bdd20be14d2d9d7d1240cea6585c95d1ed5b7d80425c992e4e09bb2a39a3d",
+          "libs/message/dist/index.mjs": "520bdd20be14d2d9d7d1240cea6585c95d1ed5b7d80425c992e4e09bb2a39a3d",
+          "libs/leaf/dist/index.d.mts": "d0c184244821467cdd00cf15701d02f1fb44d027690f25479096d836c96946c0",
+          "libs/leaf/dist/index.mjs": "3ea9f08d9e74f383536133c7738650915d481318a36c18a3edcbe5f37229a512"
+        },
+        "incompatible": {
+          "libs/message/dist/index.d.mts": "520bdd20be14d2d9d7d1240cea6585c95d1ed5b7d80425c992e4e09bb2a39a3d",
+          "libs/message/dist/index.mjs": "520bdd20be14d2d9d7d1240cea6585c95d1ed5b7d80425c992e4e09bb2a39a3d",
+          "libs/leaf/dist/index.d.mts": "827404c61e6a4fcaa0af5ae402ab606892496e468f476468f068c20ea588af61",
+          "libs/leaf/dist/index.mjs": "3ea9f08d9e74f383536133c7738650915d481318a36c18a3edcbe5f37229a512"
+        }
+      }
+    },
+    "mts-direct-baseline": {
+      "lane": "mts-direct-baseline",
+      "integrity": "sha512-2GrZp2l6TDjf7Ms5NVcWvjZIY+hX1lyW8phFtHVruwPYS7LQ/RajAahv8DUv95U8HaRlyfUkZ69lQjX9L9gJdA==",
+      "lockSHA256": "54efad2586cf76d4fab2ae1202c7947a7c842d58e62cb580c5293107c63872c4",
+      "graph": {
+        "api": ["message"],
+        "message": []
+      },
+      "target": {
+        "cache": true,
+        "dependsOn": ["^build"],
+        "inputs": [
+          "default",
+          "^default",
+          {
+            "externalDependencies": ["@nestjs/cli"]
+          },
+          "{workspaceRoot}/tsconfig.json",
+          "{workspaceRoot}/tsconfig.base.json",
+          "{workspaceRoot}/apps/api/tsconfig.build.json",
+          "{workspaceRoot}/apps/api/tsconfig.json",
+          "!{projectRoot}/tsconfig.build.tsbuildinfo"
+        ],
+        "outputs": [
+          "{projectRoot}/dist",
+          "{projectRoot}/tsconfig.build.tsbuildinfo"
+        ],
+        "metadata": {
+          "technologies": ["nest"],
+          "description": "Build the Nest project."
+        },
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "apps/api",
+          "command": "nest build"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "inputInventorySHA256": "bd9fc78a9363262d9fc691403c2d580f69a71c335900a67f458e1a09b80b708e",
+      "runs": [
+        {
+          "step": "prime",
+          "exit": 0,
+          "tasks": {
+            "message:build": ["10975168286614173854", "cache-miss", 0],
+            "api:build": ["4122861077101245257", "cache-miss", 0]
+          },
+          "http": [200, "library-v1"],
+          "artifactSet": "compatible"
+        },
+        {
+          "step": "warm",
+          "exit": 0,
+          "tasks": {
+            "message:build": ["10975168286614173854", "local-cache-hit", 0],
+            "api:build": ["4122861077101245257", "local-cache-hit", 0]
+          },
+          "http": [200, "library-v1"],
+          "artifactSet": "compatible"
+        },
+        {
+          "step": "equivalent",
+          "exit": 0,
+          "tasks": {
+            "message:build": ["6885123971683691518", "cache-miss", 0],
+            "api:build": ["4122861077101245257", "local-cache-hit", 0]
+          },
+          "http": [200, "library-v1"],
+          "artifactSet": "compatible"
+        },
+        {
+          "step": "incompatible",
+          "exit": 0,
+          "tasks": {
+            "message:build": ["4576309226760147941", "cache-miss", 0],
+            "api:build": ["4122861077101245257", "local-cache-hit", 0]
+          },
+          "http": [200, "library-v1"],
+          "artifactSet": "incompatible"
+        },
+        {
+          "step": "bypassed",
+          "exit": 1,
+          "tasks": {
+            "message:build": ["4576309226760147941", "cache-miss", 0],
+            "api:build": ["4122861077101245257", "cache-miss", 1]
+          },
+          "error": [
+            "src/app.service.ts:7:5 - error TS2322: Type 'number' is not assignable to type 'string'."
+          ],
+          "artifactSet": "incompatible"
+        },
+        {
+          "step": "recover",
+          "exit": 0,
+          "tasks": {
+            "message:build": ["10975168286614173854", "local-cache-hit", 0],
+            "api:build": ["4122861077101245257", "local-cache-hit", 0]
+          },
+          "http": [200, "library-v1"],
+          "artifactSet": "compatible"
+        }
+      ],
+      "projectConfig": {
+        "name": "api",
+        "projectType": "application",
+        "sourceRoot": "apps/api/src"
+      },
+      "nxConfig": {
+        "plugins": ["@anarchitects/nest/plugin"]
+      },
+      "artifactDigests": {
+        "compatible": {
+          "libs/message/dist/index.d.mts": "d0c184244821467cdd00cf15701d02f1fb44d027690f25479096d836c96946c0",
+          "libs/message/dist/index.mjs": "3ea9f08d9e74f383536133c7738650915d481318a36c18a3edcbe5f37229a512"
+        },
+        "incompatible": {
+          "libs/message/dist/index.d.mts": "827404c61e6a4fcaa0af5ae402ab606892496e468f476468f068c20ea588af61",
+          "libs/message/dist/index.mjs": "3ea9f08d9e74f383536133c7738650915d481318a36c18a3edcbe5f37229a512"
+        }
+      }
+    },
+    "mts-direct-candidate": {
+      "lane": "mts-direct-candidate",
+      "integrity": "sha512-ks+iuYVGJd31SWitbWqkZkXGOAg1/54XLyoU6zS0bedrk3NFWOr3V393wcF+Z1ZuzO9nJG0WvoYSVNRQHmL4qA==",
+      "lockSHA256": "71b3484d083a063db61687ab7323e37bbfee211f72a9c66463eac10a00681576",
+      "graph": {
+        "api": ["message"],
+        "message": []
+      },
+      "target": {
+        "cache": true,
+        "dependsOn": ["^build"],
+        "inputs": [
+          "default",
+          "^default",
+          {
+            "dependentTasksOutputFiles": "**/*.{d.ts,d.mts,d.cts}",
+            "transitive": true
+          },
+          {
+            "externalDependencies": ["@nestjs/cli"]
+          },
+          "{workspaceRoot}/tsconfig.json",
+          "{workspaceRoot}/tsconfig.base.json",
+          "{workspaceRoot}/apps/api/tsconfig.build.json",
+          "{workspaceRoot}/apps/api/tsconfig.json",
+          "!{projectRoot}/tsconfig.build.tsbuildinfo"
+        ],
+        "outputs": [
+          "{projectRoot}/dist",
+          "{projectRoot}/tsconfig.build.tsbuildinfo"
+        ],
+        "metadata": {
+          "technologies": ["nest"],
+          "description": "Build the Nest project."
+        },
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "apps/api",
+          "command": "nest build"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "inputInventorySHA256": "caded5e2b2d79c656aee1f81bcb781e60e5117361d16160f8323d364808bd485",
+      "runs": [
+        {
+          "step": "prime",
+          "exit": 0,
+          "tasks": {
+            "message:build": ["3910140410952209847", "cache-miss", 0],
+            "api:build": ["2045543832524783797", "cache-miss", 0]
+          },
+          "http": [200, "library-v1"],
+          "artifactSet": "compatible"
+        },
+        {
+          "step": "warm",
+          "exit": 0,
+          "tasks": {
+            "message:build": ["3910140410952209847", "local-cache-hit", 0],
+            "api:build": ["2045543832524783797", "local-cache-hit", 0]
+          },
+          "http": [200, "library-v1"],
+          "artifactSet": "compatible"
+        },
+        {
+          "step": "equivalent",
+          "exit": 0,
+          "tasks": {
+            "message:build": ["9994312369488665726", "cache-miss", 0],
+            "api:build": ["2045543832524783797", "local-cache-hit", 0]
+          },
+          "http": [200, "library-v1"],
+          "artifactSet": "compatible"
+        },
+        {
+          "step": "incompatible",
+          "exit": 1,
+          "tasks": {
+            "message:build": ["479740469851423577", "cache-miss", 0],
+            "api:build": ["14807709563008588899", "cache-miss", 1]
+          },
+          "error": [
+            "src/app.service.ts:7:5 - error TS2322: Type 'number' is not assignable to type 'string'."
+          ],
+          "artifactSet": "incompatible"
+        },
+        {
+          "step": "bypassed",
+          "exit": 1,
+          "tasks": {
+            "message:build": ["479740469851423577", "cache-miss", 0],
+            "api:build": ["14807709563008588899", "cache-miss", 1]
+          },
+          "error": [
+            "src/app.service.ts:7:5 - error TS2322: Type 'number' is not assignable to type 'string'."
+          ],
+          "artifactSet": "incompatible"
+        },
+        {
+          "step": "recover",
+          "exit": 0,
+          "tasks": {
+            "message:build": ["3910140410952209847", "local-cache-hit", 0],
+            "api:build": ["2045543832524783797", "local-cache-hit", 0]
+          },
+          "http": [200, "library-v1"],
+          "artifactSet": "compatible"
+        }
+      ],
+      "projectConfig": {
+        "name": "api",
+        "projectType": "application",
+        "sourceRoot": "apps/api/src"
+      },
+      "nxConfig": {
+        "plugins": ["@anarchitects/nest/plugin"]
+      },
+      "artifactDigests": {
+        "compatible": {
+          "libs/message/dist/index.d.mts": "d0c184244821467cdd00cf15701d02f1fb44d027690f25479096d836c96946c0",
+          "libs/message/dist/index.mjs": "3ea9f08d9e74f383536133c7738650915d481318a36c18a3edcbe5f37229a512"
+        },
+        "incompatible": {
+          "libs/message/dist/index.d.mts": "827404c61e6a4fcaa0af5ae402ab606892496e468f476468f068c20ea588af61",
+          "libs/message/dist/index.mjs": "3ea9f08d9e74f383536133c7738650915d481318a36c18a3edcbe5f37229a512"
+        }
+      }
+    },
+    "ts-direct-baseline": {
+      "lane": "ts-direct-baseline",
+      "integrity": "sha512-2GrZp2l6TDjf7Ms5NVcWvjZIY+hX1lyW8phFtHVruwPYS7LQ/RajAahv8DUv95U8HaRlyfUkZ69lQjX9L9gJdA==",
+      "lockSHA256": "54efad2586cf76d4fab2ae1202c7947a7c842d58e62cb580c5293107c63872c4",
+      "graph": {
+        "api": ["message"],
+        "message": []
+      },
+      "target": {
+        "cache": true,
+        "dependsOn": ["^build"],
+        "inputs": [
+          "default",
+          "^default",
+          {
+            "externalDependencies": ["@nestjs/cli"]
+          },
+          "{workspaceRoot}/tsconfig.json",
+          "{workspaceRoot}/tsconfig.base.json",
+          "{workspaceRoot}/apps/api/tsconfig.build.json",
+          "{workspaceRoot}/apps/api/tsconfig.json",
+          "!{projectRoot}/tsconfig.build.tsbuildinfo"
+        ],
+        "outputs": [
+          "{projectRoot}/dist",
+          "{projectRoot}/tsconfig.build.tsbuildinfo"
+        ],
+        "metadata": {
+          "technologies": ["nest"],
+          "description": "Build the Nest project."
+        },
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "apps/api",
+          "command": "nest build"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "inputInventorySHA256": "667a44e6dfb30ad86121dce29bebb65be98006c39aa780b928cd40d9b2a53219",
+      "runs": [
+        {
+          "step": "prime",
+          "exit": 0,
+          "tasks": {
+            "message:build": ["8334371539424554605", "cache-miss", 0],
+            "api:build": ["14036183360831048947", "cache-miss", 0]
+          },
+          "http": [200, "library-v1"],
+          "artifactSet": "compatible"
+        },
+        {
+          "step": "warm",
+          "exit": 0,
+          "tasks": {
+            "message:build": ["8334371539424554605", "local-cache-hit", 0],
+            "api:build": ["14036183360831048947", "local-cache-hit", 0]
+          },
+          "http": [200, "library-v1"],
+          "artifactSet": "compatible"
+        },
+        {
+          "step": "equivalent",
+          "exit": 0,
+          "tasks": {
+            "message:build": ["13986832132456164168", "cache-miss", 0],
+            "api:build": ["14036183360831048947", "local-cache-hit", 0]
+          },
+          "http": [200, "library-v1"],
+          "artifactSet": "compatible"
+        },
+        {
+          "step": "incompatible",
+          "exit": 0,
+          "tasks": {
+            "message:build": ["13577808264078758606", "cache-miss", 0],
+            "api:build": ["14036183360831048947", "local-cache-hit", 0]
+          },
+          "http": [200, "library-v1"],
+          "artifactSet": "incompatible"
+        },
+        {
+          "step": "bypassed",
+          "exit": 1,
+          "tasks": {
+            "message:build": ["13577808264078758606", "cache-miss", 0],
+            "api:build": ["14036183360831048947", "cache-miss", 1]
+          },
+          "error": [
+            "src/app.service.ts:7:5 - error TS2322: Type 'number' is not assignable to type 'string'."
+          ],
+          "artifactSet": "incompatible"
+        },
+        {
+          "step": "recover",
+          "exit": 0,
+          "tasks": {
+            "message:build": ["8334371539424554605", "local-cache-hit", 0],
+            "api:build": ["14036183360831048947", "local-cache-hit", 0]
+          },
+          "http": [200, "library-v1"],
+          "artifactSet": "compatible"
+        }
+      ],
+      "projectConfig": {
+        "name": "api",
+        "projectType": "application",
+        "sourceRoot": "apps/api/src"
+      },
+      "nxConfig": {
+        "plugins": ["@anarchitects/nest/plugin"]
+      },
+      "artifactDigests": {
+        "compatible": {
+          "libs/message/dist/index.d.ts": "d0c184244821467cdd00cf15701d02f1fb44d027690f25479096d836c96946c0",
+          "libs/message/dist/index.js": "3ea9f08d9e74f383536133c7738650915d481318a36c18a3edcbe5f37229a512"
+        },
+        "incompatible": {
+          "libs/message/dist/index.d.ts": "827404c61e6a4fcaa0af5ae402ab606892496e468f476468f068c20ea588af61",
+          "libs/message/dist/index.js": "3ea9f08d9e74f383536133c7738650915d481318a36c18a3edcbe5f37229a512"
+        }
+      }
+    },
+    "ts-direct-candidate": {
+      "lane": "ts-direct-candidate",
+      "integrity": "sha512-ks+iuYVGJd31SWitbWqkZkXGOAg1/54XLyoU6zS0bedrk3NFWOr3V393wcF+Z1ZuzO9nJG0WvoYSVNRQHmL4qA==",
+      "lockSHA256": "71b3484d083a063db61687ab7323e37bbfee211f72a9c66463eac10a00681576",
+      "graph": {
+        "api": ["message"],
+        "message": []
+      },
+      "target": {
+        "cache": true,
+        "dependsOn": ["^build"],
+        "inputs": [
+          "default",
+          "^default",
+          {
+            "dependentTasksOutputFiles": "**/*.{d.ts,d.mts,d.cts}",
+            "transitive": true
+          },
+          {
+            "externalDependencies": ["@nestjs/cli"]
+          },
+          "{workspaceRoot}/tsconfig.json",
+          "{workspaceRoot}/tsconfig.base.json",
+          "{workspaceRoot}/apps/api/tsconfig.build.json",
+          "{workspaceRoot}/apps/api/tsconfig.json",
+          "!{projectRoot}/tsconfig.build.tsbuildinfo"
+        ],
+        "outputs": [
+          "{projectRoot}/dist",
+          "{projectRoot}/tsconfig.build.tsbuildinfo"
+        ],
+        "metadata": {
+          "technologies": ["nest"],
+          "description": "Build the Nest project."
+        },
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "apps/api",
+          "command": "nest build"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "inputInventorySHA256": "5576fdf2965fbaa77a7c3bd195d26187e223ef3864c1376e955378cb4bb631fc",
+      "runs": [
+        {
+          "step": "prime",
+          "exit": 0,
+          "tasks": {
+            "message:build": ["11102630917367262222", "cache-miss", 0],
+            "api:build": ["1629763656965198824", "cache-miss", 0]
+          },
+          "http": [200, "library-v1"],
+          "artifactSet": "compatible"
+        },
+        {
+          "step": "warm",
+          "exit": 0,
+          "tasks": {
+            "message:build": ["11102630917367262222", "local-cache-hit", 0],
+            "api:build": ["1629763656965198824", "local-cache-hit", 0]
+          },
+          "http": [200, "library-v1"],
+          "artifactSet": "compatible"
+        },
+        {
+          "step": "equivalent",
+          "exit": 0,
+          "tasks": {
+            "message:build": ["12433239400157383400", "cache-miss", 0],
+            "api:build": ["1629763656965198824", "local-cache-hit", 0]
+          },
+          "http": [200, "library-v1"],
+          "artifactSet": "compatible"
+        },
+        {
+          "step": "incompatible",
+          "exit": 1,
+          "tasks": {
+            "message:build": ["3213016987177755336", "cache-miss", 0],
+            "api:build": ["18249259886715823630", "cache-miss", 1]
+          },
+          "error": [
+            "src/app.service.ts:7:5 - error TS2322: Type 'number' is not assignable to type 'string'."
+          ],
+          "artifactSet": "incompatible"
+        },
+        {
+          "step": "bypassed",
+          "exit": 1,
+          "tasks": {
+            "message:build": ["3213016987177755336", "cache-miss", 0],
+            "api:build": ["18249259886715823630", "cache-miss", 1]
+          },
+          "error": [
+            "src/app.service.ts:7:5 - error TS2322: Type 'number' is not assignable to type 'string'."
+          ],
+          "artifactSet": "incompatible"
+        },
+        {
+          "step": "recover",
+          "exit": 0,
+          "tasks": {
+            "message:build": ["11102630917367262222", "local-cache-hit", 0],
+            "api:build": ["1629763656965198824", "local-cache-hit", 0]
+          },
+          "http": [200, "library-v1"],
+          "artifactSet": "compatible"
+        }
+      ],
+      "projectConfig": {
+        "name": "api",
+        "projectType": "application",
+        "sourceRoot": "apps/api/src"
+      },
+      "nxConfig": {
+        "plugins": ["@anarchitects/nest/plugin"]
+      },
+      "artifactDigests": {
+        "compatible": {
+          "libs/message/dist/index.d.ts": "d0c184244821467cdd00cf15701d02f1fb44d027690f25479096d836c96946c0",
+          "libs/message/dist/index.js": "3ea9f08d9e74f383536133c7738650915d481318a36c18a3edcbe5f37229a512"
+        },
+        "incompatible": {
+          "libs/message/dist/index.d.ts": "827404c61e6a4fcaa0af5ae402ab606892496e468f476468f068c20ea588af61",
+          "libs/message/dist/index.js": "3ea9f08d9e74f383536133c7738650915d481318a36c18a3edcbe5f37229a512"
+        }
+      }
+    }
+  },
+  "versions": {
+    "nx": "24.1.1",
+    "@nx/devkit": "24.1.1",
+    "@nestjs/cli": "12.0.13",
+    "@nestjs/core": "12.5.0",
+    "@nestjs/schematics": "12.0.13",
+    "typescript": "6.0.3",
+    "@anarchitects/nest": "0.1.2"
+  }
+}
