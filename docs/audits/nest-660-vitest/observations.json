@@ -1,0 +1,1302 @@
+{
+  "revisions": {
+    "plugins": "9a15536beb43302d4ea07e53653d21d41e42dfe7",
+    "meta": "fbd4177a409cee38a6e1dcc5ec8e9984b841918b"
+  },
+  "environment": {
+    "node": "24.22.3",
+    "yarn": "4.19.0",
+    "nx": "24.1.1",
+    "vitest": "4.1.12",
+    "vite": "8.4.1",
+    "nestRuntime": "12.5.0",
+    "nestCli": "12.0.13",
+    "nestSchematics": "12.0.13",
+    "typescript": "6.0.3",
+    "platform": "macOS arm64",
+    "CI": "true",
+    "daemon": false,
+    "cloud": false
+  },
+  "fixture": {
+    "helper": [
+      "import { basename, relative, resolve } from 'node:path';",
+      "export function settings(appDir) {",
+      "  const name = basename(appDir);",
+      "  const workspace = resolve(appDir, '../..');",
+      "  return {",
+      "    env: { PROOF_POLICY: 'accept', PROOF_CONFIG: name, PROOF_CONFIG_CWD: relative(workspace, process.cwd()) || '.' },",
+      "    reporters: ['default', 'json'],",
+      "    outputFile: {json: resolve(workspace, 'reports', name + '.json')},",
+      "  };",
+      "}"
+    ],
+    "apiSpec": [
+      "import { expect, it } from 'vitest';",
+      "import { relative, resolve } from 'node:path';",
+      "const worker = relative(resolve(import.meta.dirname, '../../..'), process.cwd()) || '.';",
+      "it('api policy config=' + process.env.PROOF_CONFIG + ' configCwd=' + process.env.PROOF_CONFIG_CWD + ' workerCwd=' + worker, () => {",
+      "  expect(process.env.PROOF_CONFIG).toBe('api');",
+      "  expect(process.env.PROOF_POLICY).toBe('accept');",
+      "});"
+    ]
+  },
+  "lanes": {
+    "official": {
+      "lock": {
+        "patch": "locks/official.patch",
+        "baseSHA256": "56dbee341313aee0402a44ff7fa8494280b09d70479299e03820e73bc406e7a6",
+        "lockSHA256": "55d19cb3a3e604ed55877fabeffd29890cd9cfbcf9b4fc335217cdd1a4ec6d6f"
+      },
+      "ordinaryAppTarget": {
+        "cache": true,
+        "inputs": [
+          "default",
+          "^default",
+          {
+            "json": "{workspaceRoot}/tsconfig.json",
+            "fields": ["compilerOptions"]
+          },
+          {
+            "externalDependencies": ["vitest"]
+          },
+          {
+            "env": "CI"
+          },
+          {
+            "dependentTasksOutputFiles": "**/*.js",
+            "transitive": true
+          }
+        ],
+        "outputs": ["{projectRoot}/test-output/vitest/coverage"],
+        "metadata": {
+          "technologies": ["vitest"],
+          "description": "Run Vitest tests",
+          "help": {
+            "command": "yarn vitest --help",
+            "example": {
+              "options": {
+                "bail": 1,
+                "coverage": true
+              }
+            }
+          }
+        },
+        "executor": "nx:run-commands",
+        "dependsOn": ["^build"],
+        "options": {
+          "cwd": "apps/api",
+          "command": "vitest"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "generatedTasks": [
+        {
+          "taskId": "api:test",
+          "status": 0,
+          "hash": "9247328118424501745"
+        },
+        {
+          "taskId": "peer:test",
+          "status": 0,
+          "hash": "17015994369451161431"
+        }
+      ],
+      "configuredInputs": [
+        "default",
+        "^default",
+        {
+          "json": "{workspaceRoot}/tsconfig.json",
+          "fields": ["compilerOptions"]
+        },
+        {
+          "externalDependencies": ["vitest"]
+        },
+        {
+          "env": "CI"
+        },
+        {
+          "dependentTasksOutputFiles": "**/*.js",
+          "transitive": true
+        },
+        "{workspaceRoot}/tools/vitest-policy.mjs"
+      ],
+      "configuredOutputs": [
+        "{projectRoot}/test-output/vitest/coverage",
+        "{workspaceRoot}/reports/api.json"
+      ],
+      "projects": {
+        "api": {
+          "suites": [
+            "apps/api/src/app/app.controller.spec.ts",
+            "apps/api/src/app/app.service.spec.ts",
+            "apps/api/src/policy.spec.ts"
+          ],
+          "report": "reports/api.json"
+        },
+        "peer": {
+          "suites": [
+            "apps/peer/src/app/app.controller.spec.ts",
+            "apps/peer/src/app/app.service.spec.ts",
+            "apps/peer/src/policy.spec.ts"
+          ],
+          "report": "reports/peer.json"
+        }
+      },
+      "runs": [
+        {
+          "step": "prime",
+          "exit": 0,
+          "tasks": [
+            {
+              "task": "api:test",
+              "hash": "7805943041734527609",
+              "cache": "cache-miss",
+              "exit": 0,
+              "passed": 3,
+              "failed": 0,
+              "marker": "api policy config=api configCwd=apps/api workerCwd=apps/api",
+              "reportSHA256": "4f9b91027e596978e58adec0daac4f0735cc5fe77f8331a6a7e65a02732f9d87"
+            },
+            {
+              "task": "peer:test",
+              "hash": "5657265268118297585",
+              "cache": "cache-miss",
+              "exit": 0,
+              "passed": 3,
+              "failed": 0,
+              "marker": "peer policy config=peer configCwd=apps/peer workerCwd=apps/peer",
+              "reportSHA256": "5b76562857645bc1b281a3b1ae117abf335477a2758450b794ece2acba5481fc"
+            }
+          ]
+        },
+        {
+          "step": "restore",
+          "exit": 0,
+          "tasks": [
+            {
+              "task": "api:test",
+              "hash": "7805943041734527609",
+              "cache": "local-cache-hit",
+              "exit": 0,
+              "passed": 3,
+              "failed": 0,
+              "marker": "api policy config=api configCwd=apps/api workerCwd=apps/api",
+              "reportSHA256": "4f9b91027e596978e58adec0daac4f0735cc5fe77f8331a6a7e65a02732f9d87"
+            },
+            {
+              "task": "peer:test",
+              "hash": "5657265268118297585",
+              "cache": "local-cache-hit",
+              "exit": 0,
+              "passed": 3,
+              "failed": 0,
+              "marker": "peer policy config=peer configCwd=apps/peer workerCwd=apps/peer",
+              "reportSHA256": "5b76562857645bc1b281a3b1ae117abf335477a2758450b794ece2acba5481fc"
+            }
+          ]
+        },
+        {
+          "step": "undeclared",
+          "exit": 0,
+          "tasks": [
+            {
+              "task": "api:test",
+              "hash": "7805943041734527609",
+              "cache": "local-cache-hit",
+              "exit": 0,
+              "passed": 3,
+              "failed": 0,
+              "marker": "api policy config=api configCwd=apps/api workerCwd=apps/api",
+              "reportSHA256": "4f9b91027e596978e58adec0daac4f0735cc5fe77f8331a6a7e65a02732f9d87"
+            },
+            {
+              "task": "peer:test",
+              "hash": "5657265268118297585",
+              "cache": "local-cache-hit",
+              "exit": 0,
+              "passed": 3,
+              "failed": 0,
+              "marker": "peer policy config=peer configCwd=apps/peer workerCwd=apps/peer",
+              "reportSHA256": "5b76562857645bc1b281a3b1ae117abf335477a2758450b794ece2acba5481fc"
+            }
+          ]
+        },
+        {
+          "step": "undeclared-fresh",
+          "exit": 1,
+          "tasks": [
+            {
+              "task": "api:test",
+              "hash": "7805943041734527609",
+              "cache": "cache-miss",
+              "exit": 1,
+              "passed": 2,
+              "failed": 1,
+              "marker": "api policy config=api configCwd=apps/api workerCwd=apps/api",
+              "reportSHA256": "8adbeb33ac6faf27ff915e07e81768588bfa5df67c9664ae9631983ca2297c4d"
+            },
+            {
+              "task": "peer:test",
+              "hash": "5657265268118297585",
+              "cache": "cache-miss",
+              "exit": 1,
+              "passed": 2,
+              "failed": 1,
+              "marker": "peer policy config=peer configCwd=apps/peer workerCwd=apps/peer",
+              "reportSHA256": "39f2d5d7f929f02a04021eabdca8d66d2e6d2885ef200b3eb6e16317bb200778"
+            }
+          ]
+        },
+        {
+          "step": "declared-prime",
+          "exit": 0,
+          "tasks": [
+            {
+              "task": "api:test",
+              "hash": "4879941055196243606",
+              "cache": "cache-miss",
+              "exit": 0,
+              "passed": 3,
+              "failed": 0,
+              "marker": "api policy config=api configCwd=apps/api workerCwd=apps/api",
+              "reportSHA256": "e56f15922776e571e0dbc72e087eb5c77c969ebdcac6694897b08847e76e696f"
+            },
+            {
+              "task": "peer:test",
+              "hash": "8669222202489542123",
+              "cache": "cache-miss",
+              "exit": 0,
+              "passed": 3,
+              "failed": 0,
+              "marker": "peer policy config=peer configCwd=apps/peer workerCwd=apps/peer",
+              "reportSHA256": "75af568f79276481ad224c22045562d93498039986076a0765cbc98020b90bcd"
+            }
+          ]
+        },
+        {
+          "step": "declared-restore",
+          "exit": 0,
+          "tasks": [
+            {
+              "task": "api:test",
+              "hash": "4879941055196243606",
+              "cache": "local-cache-hit",
+              "exit": 0,
+              "passed": 3,
+              "failed": 0,
+              "marker": "api policy config=api configCwd=apps/api workerCwd=apps/api",
+              "reportSHA256": "e56f15922776e571e0dbc72e087eb5c77c969ebdcac6694897b08847e76e696f"
+            },
+            {
+              "task": "peer:test",
+              "hash": "8669222202489542123",
+              "cache": "local-cache-hit",
+              "exit": 0,
+              "passed": 3,
+              "failed": 0,
+              "marker": "peer policy config=peer configCwd=apps/peer workerCwd=apps/peer",
+              "reportSHA256": "75af568f79276481ad224c22045562d93498039986076a0765cbc98020b90bcd"
+            }
+          ]
+        },
+        {
+          "step": "declared-reject",
+          "exit": 1,
+          "tasks": [
+            {
+              "task": "api:test",
+              "hash": "15965018200958105156",
+              "cache": "cache-miss",
+              "exit": 1,
+              "passed": 2,
+              "failed": 1,
+              "marker": "api policy config=api configCwd=apps/api workerCwd=apps/api",
+              "reportSHA256": "9806827f17a23f53a4e49ef3c52180effacfd8a88142f9848f47ed0d8c5df842"
+            },
+            {
+              "task": "peer:test",
+              "hash": "2455823522556677080",
+              "cache": "cache-miss",
+              "exit": 1,
+              "passed": 2,
+              "failed": 1,
+              "marker": "peer policy config=peer configCwd=apps/peer workerCwd=apps/peer",
+              "reportSHA256": "32c4f473571c47db47d4aad14da0685aaa6b662ac33d8359c4db1db0827fca58"
+            }
+          ]
+        },
+        {
+          "step": "recovery",
+          "exit": 0,
+          "tasks": [
+            {
+              "task": "api:test",
+              "hash": "4879941055196243606",
+              "cache": "local-cache-hit",
+              "exit": 0,
+              "passed": 3,
+              "failed": 0,
+              "marker": "api policy config=api configCwd=apps/api workerCwd=apps/api",
+              "reportSHA256": "e56f15922776e571e0dbc72e087eb5c77c969ebdcac6694897b08847e76e696f"
+            },
+            {
+              "task": "peer:test",
+              "hash": "8669222202489542123",
+              "cache": "local-cache-hit",
+              "exit": 0,
+              "passed": 3,
+              "failed": 0,
+              "marker": "peer policy config=peer configCwd=apps/peer workerCwd=apps/peer",
+              "reportSHA256": "75af568f79276481ad224c22045562d93498039986076a0765cbc98020b90bcd"
+            }
+          ]
+        },
+        {
+          "step": "api-only-fail",
+          "exit": 1,
+          "tasks": [
+            {
+              "task": "api:test",
+              "hash": "13757217697496778725",
+              "cache": "cache-miss",
+              "exit": 1,
+              "passed": 2,
+              "failed": 1,
+              "marker": "api policy config=api configCwd=apps/api workerCwd=apps/api",
+              "reportSHA256": "37438a690ca375649d562728a2c92b6e57038fa0282a6de36ead2763714b8786"
+            },
+            {
+              "task": "peer:test",
+              "hash": "8669222202489542123",
+              "cache": "local-cache-hit",
+              "exit": 0,
+              "passed": 3,
+              "failed": 0,
+              "marker": "peer policy config=peer configCwd=apps/peer workerCwd=apps/peer",
+              "reportSHA256": "75af568f79276481ad224c22045562d93498039986076a0765cbc98020b90bcd"
+            }
+          ]
+        },
+        {
+          "step": "local-recovery",
+          "exit": 0,
+          "tasks": [
+            {
+              "task": "api:test",
+              "hash": "4879941055196243606",
+              "cache": "local-cache-hit",
+              "exit": 0,
+              "passed": 3,
+              "failed": 0,
+              "marker": "api policy config=api configCwd=apps/api workerCwd=apps/api",
+              "reportSHA256": "e56f15922776e571e0dbc72e087eb5c77c969ebdcac6694897b08847e76e696f"
+            },
+            {
+              "task": "peer:test",
+              "hash": "8669222202489542123",
+              "cache": "local-cache-hit",
+              "exit": 0,
+              "passed": 3,
+              "failed": 0,
+              "marker": "peer policy config=peer configCwd=apps/peer workerCwd=apps/peer",
+              "reportSHA256": "75af568f79276481ad224c22045562d93498039986076a0765cbc98020b90bcd"
+            }
+          ]
+        },
+        {
+          "step": "workspace-cwd",
+          "exit": 0,
+          "tasks": [
+            {
+              "task": "api:test",
+              "hash": "8890914458759918701",
+              "cache": "cache-miss",
+              "exit": 0,
+              "passed": 3,
+              "failed": 0,
+              "marker": "api policy config=api configCwd=. workerCwd=.",
+              "reportSHA256": "97a65301393bd6f9ab8848f3e9b0311e97474d21c6e690e2fd67887edb1c4f00"
+            },
+            {
+              "task": "peer:test",
+              "hash": "12443960443316891427",
+              "cache": "cache-miss",
+              "exit": 0,
+              "passed": 3,
+              "failed": 0,
+              "marker": "peer policy config=peer configCwd=. workerCwd=.",
+              "reportSHA256": "da95351ff48fb39444472cbeac970e47e9b65860f68aa46f7990e8ef6b4b65a6"
+            }
+          ]
+        }
+      ],
+      "workspaceCwdCommand": {
+        "cwd": ".",
+        "command": "vitest --root apps/api"
+      }
+    },
+    "released": {
+      "lock": {
+        "patch": "locks/released.patch",
+        "baseSHA256": "201b90d29017d0c76e8e137d8e268f0911da641372a9eeece73272bbf8ab3a1a",
+        "lockSHA256": "53680488547a60f8fa59c66655dea5689f86461f15edf5283fcd437560d7e29f"
+      },
+      "ordinaryAppTarget": {
+        "executor": "nx:run-script",
+        "metadata": {
+          "scriptContent": "vitest run",
+          "runCommand": "yarn test"
+        },
+        "options": {
+          "script": "test"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "generatedTasks": [
+        {
+          "taskId": "api:test",
+          "status": 0,
+          "hash": "5812119016768231817"
+        },
+        {
+          "taskId": "peer:test",
+          "status": 0,
+          "hash": "451451023228570530"
+        }
+      ],
+      "configuredInputs": [
+        "default",
+        "^default",
+        "{workspaceRoot}/tools/vitest-policy.mjs"
+      ],
+      "configuredOutputs": ["{workspaceRoot}/reports/api.json"],
+      "projects": {
+        "api": {
+          "suites": [
+            "apps/api/src/app.controller.spec.ts",
+            "apps/api/src/policy.spec.ts"
+          ],
+          "report": "reports/api.json"
+        },
+        "peer": {
+          "suites": [
+            "apps/peer/src/app.controller.spec.ts",
+            "apps/peer/src/policy.spec.ts"
+          ],
+          "report": "reports/peer.json"
+        }
+      },
+      "runs": [
+        {
+          "step": "prime",
+          "exit": 0,
+          "tasks": [
+            {
+              "task": "api:test",
+              "hash": "5412240605325100081",
+              "cache": "cache-miss",
+              "exit": 0,
+              "passed": 2,
+              "failed": 0,
+              "marker": "api policy config=api configCwd=apps/api workerCwd=apps/api",
+              "reportSHA256": "977057bb9ef4a5e0b365b9c977fc5999e19afe71fee730af5ed0e1cb0e912ae8"
+            },
+            {
+              "task": "peer:test",
+              "hash": "13912662582712249524",
+              "cache": "cache-miss",
+              "exit": 0,
+              "passed": 2,
+              "failed": 0,
+              "marker": "peer policy config=peer configCwd=apps/peer workerCwd=apps/peer",
+              "reportSHA256": "24b5a0e86a15f664e57601510824e8e7cc9935d82055aff19065cf7d71d3ad9b"
+            }
+          ]
+        },
+        {
+          "step": "restore",
+          "exit": 0,
+          "tasks": [
+            {
+              "task": "api:test",
+              "hash": "5412240605325100081",
+              "cache": "local-cache-hit",
+              "exit": 0,
+              "passed": 2,
+              "failed": 0,
+              "marker": "api policy config=api configCwd=apps/api workerCwd=apps/api",
+              "reportSHA256": "977057bb9ef4a5e0b365b9c977fc5999e19afe71fee730af5ed0e1cb0e912ae8"
+            },
+            {
+              "task": "peer:test",
+              "hash": "13912662582712249524",
+              "cache": "local-cache-hit",
+              "exit": 0,
+              "passed": 2,
+              "failed": 0,
+              "marker": "peer policy config=peer configCwd=apps/peer workerCwd=apps/peer",
+              "reportSHA256": "24b5a0e86a15f664e57601510824e8e7cc9935d82055aff19065cf7d71d3ad9b"
+            }
+          ]
+        },
+        {
+          "step": "undeclared",
+          "exit": 0,
+          "tasks": [
+            {
+              "task": "api:test",
+              "hash": "5412240605325100081",
+              "cache": "local-cache-hit",
+              "exit": 0,
+              "passed": 2,
+              "failed": 0,
+              "marker": "api policy config=api configCwd=apps/api workerCwd=apps/api",
+              "reportSHA256": "977057bb9ef4a5e0b365b9c977fc5999e19afe71fee730af5ed0e1cb0e912ae8"
+            },
+            {
+              "task": "peer:test",
+              "hash": "13912662582712249524",
+              "cache": "local-cache-hit",
+              "exit": 0,
+              "passed": 2,
+              "failed": 0,
+              "marker": "peer policy config=peer configCwd=apps/peer workerCwd=apps/peer",
+              "reportSHA256": "24b5a0e86a15f664e57601510824e8e7cc9935d82055aff19065cf7d71d3ad9b"
+            }
+          ]
+        },
+        {
+          "step": "undeclared-fresh",
+          "exit": 1,
+          "tasks": [
+            {
+              "task": "api:test",
+              "hash": "5412240605325100081",
+              "cache": "cache-miss",
+              "exit": 1,
+              "passed": 1,
+              "failed": 1,
+              "marker": "api policy config=api configCwd=apps/api workerCwd=apps/api",
+              "reportSHA256": "2e36250e8a00522bc2b522cc76d2d0e7341e13fb2553ba432bf18a0d0983f1cc"
+            },
+            {
+              "task": "peer:test",
+              "hash": "13912662582712249524",
+              "cache": "cache-miss",
+              "exit": 1,
+              "passed": 1,
+              "failed": 1,
+              "marker": "peer policy config=peer configCwd=apps/peer workerCwd=apps/peer",
+              "reportSHA256": "41808cc2aeab9be1c84714b1503170023ca551e8a7e0b5113dd6b8eeceb7a9d2"
+            }
+          ]
+        },
+        {
+          "step": "declared-prime",
+          "exit": 0,
+          "tasks": [
+            {
+              "task": "api:test",
+              "hash": "11384166208775225639",
+              "cache": "cache-miss",
+              "exit": 0,
+              "passed": 2,
+              "failed": 0,
+              "marker": "api policy config=api configCwd=apps/api workerCwd=apps/api",
+              "reportSHA256": "c747edafa60781188326f5a1583c438fceb527e53a993368deba9bb74d78fe91"
+            },
+            {
+              "task": "peer:test",
+              "hash": "7867911856848300265",
+              "cache": "cache-miss",
+              "exit": 0,
+              "passed": 2,
+              "failed": 0,
+              "marker": "peer policy config=peer configCwd=apps/peer workerCwd=apps/peer",
+              "reportSHA256": "166486fbccd49ab553b48fb8e71e8a4aae43db26bff726da20aecd5e61ef8a21"
+            }
+          ]
+        },
+        {
+          "step": "declared-restore",
+          "exit": 0,
+          "tasks": [
+            {
+              "task": "api:test",
+              "hash": "11384166208775225639",
+              "cache": "local-cache-hit",
+              "exit": 0,
+              "passed": 2,
+              "failed": 0,
+              "marker": "api policy config=api configCwd=apps/api workerCwd=apps/api",
+              "reportSHA256": "c747edafa60781188326f5a1583c438fceb527e53a993368deba9bb74d78fe91"
+            },
+            {
+              "task": "peer:test",
+              "hash": "7867911856848300265",
+              "cache": "local-cache-hit",
+              "exit": 0,
+              "passed": 2,
+              "failed": 0,
+              "marker": "peer policy config=peer configCwd=apps/peer workerCwd=apps/peer",
+              "reportSHA256": "166486fbccd49ab553b48fb8e71e8a4aae43db26bff726da20aecd5e61ef8a21"
+            }
+          ]
+        },
+        {
+          "step": "declared-reject",
+          "exit": 1,
+          "tasks": [
+            {
+              "task": "api:test",
+              "hash": "4591851270016371187",
+              "cache": "cache-miss",
+              "exit": 1,
+              "passed": 1,
+              "failed": 1,
+              "marker": "api policy config=api configCwd=apps/api workerCwd=apps/api",
+              "reportSHA256": "ac915587e11ea4ba01cfeca1ef9fb5fd51766ed8834aa149da81bdebd5d39828"
+            },
+            {
+              "task": "peer:test",
+              "hash": "4916968546474169650",
+              "cache": "cache-miss",
+              "exit": 1,
+              "passed": 1,
+              "failed": 1,
+              "marker": "peer policy config=peer configCwd=apps/peer workerCwd=apps/peer",
+              "reportSHA256": "cfa886dd9afc1258532ed764b538740019d96c9ca139efc4910a0750d910fb01"
+            }
+          ]
+        },
+        {
+          "step": "recovery",
+          "exit": 0,
+          "tasks": [
+            {
+              "task": "api:test",
+              "hash": "11384166208775225639",
+              "cache": "local-cache-hit",
+              "exit": 0,
+              "passed": 2,
+              "failed": 0,
+              "marker": "api policy config=api configCwd=apps/api workerCwd=apps/api",
+              "reportSHA256": "c747edafa60781188326f5a1583c438fceb527e53a993368deba9bb74d78fe91"
+            },
+            {
+              "task": "peer:test",
+              "hash": "7867911856848300265",
+              "cache": "local-cache-hit",
+              "exit": 0,
+              "passed": 2,
+              "failed": 0,
+              "marker": "peer policy config=peer configCwd=apps/peer workerCwd=apps/peer",
+              "reportSHA256": "166486fbccd49ab553b48fb8e71e8a4aae43db26bff726da20aecd5e61ef8a21"
+            }
+          ]
+        },
+        {
+          "step": "api-only-fail",
+          "exit": 1,
+          "tasks": [
+            {
+              "task": "api:test",
+              "hash": "16984717933791621713",
+              "cache": "cache-miss",
+              "exit": 1,
+              "passed": 1,
+              "failed": 1,
+              "marker": "api policy config=api configCwd=apps/api workerCwd=apps/api",
+              "reportSHA256": "365ca445630c0ed5568bb44c3afcd84808c38c40541cfca473ed47cdd016b900"
+            },
+            {
+              "task": "peer:test",
+              "hash": "7867911856848300265",
+              "cache": "local-cache-hit",
+              "exit": 0,
+              "passed": 2,
+              "failed": 0,
+              "marker": "peer policy config=peer configCwd=apps/peer workerCwd=apps/peer",
+              "reportSHA256": "166486fbccd49ab553b48fb8e71e8a4aae43db26bff726da20aecd5e61ef8a21"
+            }
+          ]
+        },
+        {
+          "step": "local-recovery",
+          "exit": 0,
+          "tasks": [
+            {
+              "task": "api:test",
+              "hash": "11384166208775225639",
+              "cache": "local-cache-hit",
+              "exit": 0,
+              "passed": 2,
+              "failed": 0,
+              "marker": "api policy config=api configCwd=apps/api workerCwd=apps/api",
+              "reportSHA256": "c747edafa60781188326f5a1583c438fceb527e53a993368deba9bb74d78fe91"
+            },
+            {
+              "task": "peer:test",
+              "hash": "7867911856848300265",
+              "cache": "local-cache-hit",
+              "exit": 0,
+              "passed": 2,
+              "failed": 0,
+              "marker": "peer policy config=peer configCwd=apps/peer workerCwd=apps/peer",
+              "reportSHA256": "166486fbccd49ab553b48fb8e71e8a4aae43db26bff726da20aecd5e61ef8a21"
+            }
+          ]
+        }
+      ]
+    },
+    "merged": {
+      "lock": {
+        "patch": "locks/merged.patch",
+        "baseSHA256": "05b7859cd38723944cccb02067d39834e86fa24ea4023ad83af5f43f85a23e98",
+        "lockSHA256": "df78d4714cd2036334e6286b4016d59736be4ba9c1d34b9138c92479c25470b1"
+      },
+      "ordinaryAppTarget": {
+        "executor": "nx:run-script",
+        "metadata": {
+          "scriptContent": "vitest run",
+          "runCommand": "yarn test"
+        },
+        "options": {
+          "script": "test"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "generatedTasks": [
+        {
+          "taskId": "api:test",
+          "status": 0,
+          "hash": "7124870128302868327"
+        },
+        {
+          "taskId": "peer:test",
+          "status": 0,
+          "hash": "2989343612355626085"
+        }
+      ],
+      "configuredInputs": [
+        "default",
+        "^default",
+        "{workspaceRoot}/tools/vitest-policy.mjs"
+      ],
+      "configuredOutputs": ["{workspaceRoot}/reports/api.json"],
+      "projects": {
+        "api": {
+          "suites": [
+            "apps/api/src/app.controller.spec.ts",
+            "apps/api/src/policy.spec.ts"
+          ],
+          "report": "reports/api.json"
+        },
+        "peer": {
+          "suites": [
+            "apps/peer/src/app.controller.spec.ts",
+            "apps/peer/src/policy.spec.ts"
+          ],
+          "report": "reports/peer.json"
+        }
+      },
+      "runs": [
+        {
+          "step": "prime",
+          "exit": 0,
+          "tasks": [
+            {
+              "task": "api:test",
+              "hash": "817995268568077885",
+              "cache": "cache-miss",
+              "exit": 0,
+              "passed": 2,
+              "failed": 0,
+              "marker": "api policy config=api configCwd=apps/api workerCwd=apps/api",
+              "reportSHA256": "4112c4221d5c1aa141b9742abd61fd403bcefc7d94abb843c4509f71a8381bba"
+            },
+            {
+              "task": "peer:test",
+              "hash": "8313155661778758301",
+              "cache": "cache-miss",
+              "exit": 0,
+              "passed": 2,
+              "failed": 0,
+              "marker": "peer policy config=peer configCwd=apps/peer workerCwd=apps/peer",
+              "reportSHA256": "3efbfa6c1f5780eaf0d3c24b8ed9f2c2299d813bb5bf31e81386bb9f0796d5f1"
+            }
+          ]
+        },
+        {
+          "step": "restore",
+          "exit": 0,
+          "tasks": [
+            {
+              "task": "api:test",
+              "hash": "817995268568077885",
+              "cache": "local-cache-hit",
+              "exit": 0,
+              "passed": 2,
+              "failed": 0,
+              "marker": "api policy config=api configCwd=apps/api workerCwd=apps/api",
+              "reportSHA256": "4112c4221d5c1aa141b9742abd61fd403bcefc7d94abb843c4509f71a8381bba"
+            },
+            {
+              "task": "peer:test",
+              "hash": "8313155661778758301",
+              "cache": "local-cache-hit",
+              "exit": 0,
+              "passed": 2,
+              "failed": 0,
+              "marker": "peer policy config=peer configCwd=apps/peer workerCwd=apps/peer",
+              "reportSHA256": "3efbfa6c1f5780eaf0d3c24b8ed9f2c2299d813bb5bf31e81386bb9f0796d5f1"
+            }
+          ]
+        },
+        {
+          "step": "undeclared",
+          "exit": 0,
+          "tasks": [
+            {
+              "task": "api:test",
+              "hash": "817995268568077885",
+              "cache": "local-cache-hit",
+              "exit": 0,
+              "passed": 2,
+              "failed": 0,
+              "marker": "api policy config=api configCwd=apps/api workerCwd=apps/api",
+              "reportSHA256": "4112c4221d5c1aa141b9742abd61fd403bcefc7d94abb843c4509f71a8381bba"
+            },
+            {
+              "task": "peer:test",
+              "hash": "8313155661778758301",
+              "cache": "local-cache-hit",
+              "exit": 0,
+              "passed": 2,
+              "failed": 0,
+              "marker": "peer policy config=peer configCwd=apps/peer workerCwd=apps/peer",
+              "reportSHA256": "3efbfa6c1f5780eaf0d3c24b8ed9f2c2299d813bb5bf31e81386bb9f0796d5f1"
+            }
+          ]
+        },
+        {
+          "step": "undeclared-fresh",
+          "exit": 1,
+          "tasks": [
+            {
+              "task": "api:test",
+              "hash": "817995268568077885",
+              "cache": "cache-miss",
+              "exit": 1,
+              "passed": 1,
+              "failed": 1,
+              "marker": "api policy config=api configCwd=apps/api workerCwd=apps/api",
+              "reportSHA256": "3e9d47f3dbf00d35c99c62da95471a023e0287b5b2499d86314628731345ad21"
+            },
+            {
+              "task": "peer:test",
+              "hash": "8313155661778758301",
+              "cache": "cache-miss",
+              "exit": 1,
+              "passed": 1,
+              "failed": 1,
+              "marker": "peer policy config=peer configCwd=apps/peer workerCwd=apps/peer",
+              "reportSHA256": "3be5dba669e6ef6e3bd8df3ac4c1e64bbd633880075c3fc9a2fe7f7014fa622c"
+            }
+          ]
+        },
+        {
+          "step": "declared-prime",
+          "exit": 0,
+          "tasks": [
+            {
+              "task": "api:test",
+              "hash": "12617917641483186655",
+              "cache": "cache-miss",
+              "exit": 0,
+              "passed": 2,
+              "failed": 0,
+              "marker": "api policy config=api configCwd=apps/api workerCwd=apps/api",
+              "reportSHA256": "00f53778aa247b775133f7e9c662d15d488183b96fddd3ba0abf89f85ff338ca"
+            },
+            {
+              "task": "peer:test",
+              "hash": "8086800473270135886",
+              "cache": "cache-miss",
+              "exit": 0,
+              "passed": 2,
+              "failed": 0,
+              "marker": "peer policy config=peer configCwd=apps/peer workerCwd=apps/peer",
+              "reportSHA256": "29398e55a259c1a624818c3cfc78ca7976c5499d12056feb4157ae712bb096b2"
+            }
+          ]
+        },
+        {
+          "step": "declared-restore",
+          "exit": 0,
+          "tasks": [
+            {
+              "task": "api:test",
+              "hash": "12617917641483186655",
+              "cache": "local-cache-hit",
+              "exit": 0,
+              "passed": 2,
+              "failed": 0,
+              "marker": "api policy config=api configCwd=apps/api workerCwd=apps/api",
+              "reportSHA256": "00f53778aa247b775133f7e9c662d15d488183b96fddd3ba0abf89f85ff338ca"
+            },
+            {
+              "task": "peer:test",
+              "hash": "8086800473270135886",
+              "cache": "local-cache-hit",
+              "exit": 0,
+              "passed": 2,
+              "failed": 0,
+              "marker": "peer policy config=peer configCwd=apps/peer workerCwd=apps/peer",
+              "reportSHA256": "29398e55a259c1a624818c3cfc78ca7976c5499d12056feb4157ae712bb096b2"
+            }
+          ]
+        },
+        {
+          "step": "declared-reject",
+          "exit": 1,
+          "tasks": [
+            {
+              "task": "api:test",
+              "hash": "16141512920572326605",
+              "cache": "cache-miss",
+              "exit": 1,
+              "passed": 1,
+              "failed": 1,
+              "marker": "api policy config=api configCwd=apps/api workerCwd=apps/api",
+              "reportSHA256": "5c961e0e8e7cf35fe7ef448635adb109e91939e7b11cd7a0b505a137332cffe3"
+            },
+            {
+              "task": "peer:test",
+              "hash": "1804773240889241700",
+              "cache": "cache-miss",
+              "exit": 1,
+              "passed": 1,
+              "failed": 1,
+              "marker": "peer policy config=peer configCwd=apps/peer workerCwd=apps/peer",
+              "reportSHA256": "47484e7026684c626c39ec5595c523e9898119392f2c6a545f87d09ebf8feaaa"
+            }
+          ]
+        },
+        {
+          "step": "recovery",
+          "exit": 0,
+          "tasks": [
+            {
+              "task": "api:test",
+              "hash": "12617917641483186655",
+              "cache": "local-cache-hit",
+              "exit": 0,
+              "passed": 2,
+              "failed": 0,
+              "marker": "api policy config=api configCwd=apps/api workerCwd=apps/api",
+              "reportSHA256": "00f53778aa247b775133f7e9c662d15d488183b96fddd3ba0abf89f85ff338ca"
+            },
+            {
+              "task": "peer:test",
+              "hash": "8086800473270135886",
+              "cache": "local-cache-hit",
+              "exit": 0,
+              "passed": 2,
+              "failed": 0,
+              "marker": "peer policy config=peer configCwd=apps/peer workerCwd=apps/peer",
+              "reportSHA256": "29398e55a259c1a624818c3cfc78ca7976c5499d12056feb4157ae712bb096b2"
+            }
+          ]
+        },
+        {
+          "step": "api-only-fail",
+          "exit": 1,
+          "tasks": [
+            {
+              "task": "api:test",
+              "hash": "1172096523924169142",
+              "cache": "cache-miss",
+              "exit": 1,
+              "passed": 1,
+              "failed": 1,
+              "marker": "api policy config=api configCwd=apps/api workerCwd=apps/api",
+              "reportSHA256": "1a588d298def5808b36d067a99bf0b14b0379c22c9ab1ad58fbad9e35e3ee9cd"
+            },
+            {
+              "task": "peer:test",
+              "hash": "8086800473270135886",
+              "cache": "local-cache-hit",
+              "exit": 0,
+              "passed": 2,
+              "failed": 0,
+              "marker": "peer policy config=peer configCwd=apps/peer workerCwd=apps/peer",
+              "reportSHA256": "29398e55a259c1a624818c3cfc78ca7976c5499d12056feb4157ae712bb096b2"
+            }
+          ]
+        },
+        {
+          "step": "local-recovery",
+          "exit": 0,
+          "tasks": [
+            {
+              "task": "api:test",
+              "hash": "12617917641483186655",
+              "cache": "local-cache-hit",
+              "exit": 0,
+              "passed": 2,
+              "failed": 0,
+              "marker": "api policy config=api configCwd=apps/api workerCwd=apps/api",
+              "reportSHA256": "00f53778aa247b775133f7e9c662d15d488183b96fddd3ba0abf89f85ff338ca"
+            },
+            {
+              "task": "peer:test",
+              "hash": "8086800473270135886",
+              "cache": "local-cache-hit",
+              "exit": 0,
+              "passed": 2,
+              "failed": 0,
+              "marker": "peer policy config=peer configCwd=apps/peer workerCwd=apps/peer",
+              "reportSHA256": "29398e55a259c1a624818c3cfc78ca7976c5499d12056feb4157ae712bb096b2"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "mergedOptionalVitest": {
+    "runs": [
+      {
+        "mode": "project-root",
+        "target": {
+          "cache": true,
+          "inputs": [
+            "default",
+            "^default",
+            {
+              "externalDependencies": ["vitest"]
+            },
+            {
+              "env": "CI"
+            },
+            {
+              "dependentTasksOutputFiles": "**/*.js",
+              "transitive": true
+            }
+          ],
+          "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
+          "metadata": {
+            "technologies": ["vitest"],
+            "description": "Run Vitest tests",
+            "help": {
+              "command": "yarn vitest --help",
+              "example": {
+                "options": {
+                  "bail": 1,
+                  "coverage": true
+                }
+              }
+            }
+          },
+          "executor": "nx:run-commands",
+          "options": {
+            "cwd": "apps/api",
+            "command": "vitest run"
+          },
+          "configurations": {},
+          "parallelism": true
+        },
+        "ordinaryTargetPreserved": true,
+        "nxExit": 0,
+        "reports": [
+          {
+            "file": "reports/api.json",
+            "passed": 2,
+            "failed": 0,
+            "suites": [
+              "apps/api/src/app.controller.spec.ts",
+              "apps/api/src/policy.spec.ts"
+            ],
+            "markers": [
+              "api policy config=api configCwd=apps/api workerCwd=apps/api"
+            ]
+          },
+          {
+            "file": "reports/peer.json",
+            "passed": 2,
+            "failed": 0,
+            "suites": [
+              "apps/peer/src/app.controller.spec.ts",
+              "apps/peer/src/policy.spec.ts"
+            ],
+            "markers": [
+              "peer policy config=peer configCwd=apps/peer workerCwd=apps/peer"
+            ]
+          }
+        ],
+        "runnerSummaries": [
+          "Test Files  2 passed (2)",
+          "Test Files  2 passed (2)"
+        ]
+      },
+      {
+        "mode": "workspace-root",
+        "target": {
+          "cache": true,
+          "inputs": [
+            "default",
+            "^default",
+            {
+              "externalDependencies": ["vitest"]
+            },
+            {
+              "env": "CI"
+            },
+            {
+              "dependentTasksOutputFiles": "**/*.js",
+              "transitive": true
+            }
+          ],
+          "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
+          "metadata": {
+            "technologies": ["vitest"],
+            "description": "Run Vitest tests",
+            "help": {
+              "command": "yarn vitest --help",
+              "example": {
+                "options": {
+                  "bail": 1,
+                  "coverage": true
+                }
+              }
+            }
+          },
+          "executor": "nx:run-commands",
+          "options": {
+            "cwd": ".",
+            "command": "vitest run --root apps/api"
+          },
+          "configurations": {},
+          "parallelism": true
+        },
+        "ordinaryTargetPreserved": true,
+        "nxExit": 1,
+        "reports": [
+          {
+            "file": "reports/api.json",
+            "passed": 3,
+            "failed": 1,
+            "suites": [
+              "apps/peer/src/app.controller.spec.ts",
+              "apps/peer/src/policy.spec.ts",
+              "apps/api/src/app.controller.spec.ts",
+              "apps/api/src/policy.spec.ts"
+            ],
+            "markers": [
+              "peer policy config=api configCwd=. workerCwd=.",
+              "api policy config=api configCwd=. workerCwd=."
+            ]
+          },
+          {
+            "file": "reports/peer.json",
+            "passed": 3,
+            "failed": 1,
+            "suites": [
+              "apps/api/src/app.controller.spec.ts",
+              "apps/api/src/policy.spec.ts",
+              "apps/peer/src/app.controller.spec.ts",
+              "apps/peer/src/policy.spec.ts"
+            ],
+            "markers": [
+              "api policy config=peer configCwd=. workerCwd=.",
+              "peer policy config=peer configCwd=. workerCwd=."
+            ]
+          }
+        ],
+        "runnerSummaries": [
+          "Test Files  1 failed | 3 passed (4)",
+          "Test Files  1 failed | 3 passed (4)"
+        ]
+      },
+      {
+        "mode": "anchored-test-root",
+        "target": {
+          "cache": true,
+          "inputs": [
+            "default",
+            "^default",
+            {
+              "externalDependencies": ["vitest"]
+            },
+            {
+              "env": "CI"
+            },
+            {
+              "dependentTasksOutputFiles": "**/*.js",
+              "transitive": true
+            }
+          ],
+          "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
+          "metadata": {
+            "technologies": ["vitest"],
+            "description": "Run Vitest tests",
+            "help": {
+              "command": "yarn vitest --help",
+              "example": {
+                "options": {
+                  "bail": 1,
+                  "coverage": true
+                }
+              }
+            }
+          },
+          "executor": "nx:run-commands",
+          "options": {
+            "cwd": ".",
+            "command": "vitest run --root apps/api"
+          },
+          "configurations": {},
+          "parallelism": true
+        },
+        "ordinaryTargetPreserved": true,
+        "nxExit": 0,
+        "reports": [
+          {
+            "file": "reports/api.json",
+            "passed": 2,
+            "failed": 0,
+            "suites": [
+              "apps/api/src/app.controller.spec.ts",
+              "apps/api/src/policy.spec.ts"
+            ],
+            "markers": ["api policy config=api configCwd=. workerCwd=."]
+          },
+          {
+            "file": "reports/peer.json",
+            "passed": 2,
+            "failed": 0,
+            "suites": [
+              "apps/peer/src/app.controller.spec.ts",
+              "apps/peer/src/policy.spec.ts"
+            ],
+            "markers": ["peer policy config=peer configCwd=. workerCwd=."]
+          }
+        ],
+        "runnerSummaries": [
+          "Test Files  2 passed (2)",
+          "Test Files  2 passed (2)"
+        ]
+      }
+    ],
+    "lockSHA256": "4bb2d6bf12a2f9c16ea5d19a37d33bd474cc5fa97bafe35a27df11c9824f37d6",
+    "lock": {
+      "patch": "locks/merged-optional.patch",
+      "baseSHA256": "df78d4714cd2036334e6286b4016d59736be4ba9c1d34b9138c92479c25470b1",
+      "lockSHA256": "4bb2d6bf12a2f9c16ea5d19a37d33bd474cc5fa97bafe35a27df11c9824f37d6"
+    }
+  }
+}
