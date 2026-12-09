@@ -58,6 +58,8 @@ DEFER retains a requirement or optional opportunity with explicit demand and
 revisit criteria. These dispositions are accepted planning direction, not implementation approval.
 No required capability is currently proposed for unconditional retirement.
 
+The [9 December 2026 assessment](../guides/nest-nx-workspace-integration.md#published-capability-assessment--9-december-2026) applies these decisions to published `@anarchitects/nest@0.2.0` and released Nx 24.1.1. It records the independent-app evidence, consumer configuration costs and remaining ownership decisions by capability.
+
 Before replacing or retiring a plugin-owned implementation:
 
 1. Identify the exact released upstream package, immutable source and integrity,
