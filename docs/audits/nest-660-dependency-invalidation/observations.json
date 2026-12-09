@@ -1,0 +1,1108 @@
+{
+  "date": "2026-12-09",
+  "environment": {
+    "node": "24.22.3",
+    "yarn": "4.19.0",
+    "os": "macOS 27.2.1 arm64",
+    "linker": "node-modules",
+    "cache": "local, cloud and daemon disabled"
+  },
+  "mergedCommit": "6445ec7bc545491f3c00ac65e617acc13fde477e",
+  "integrity": {
+    "merged candidate": "sha512-2GrZp2l6TDjf7Ms5NVcWvjZIY+hX1lyW8phFtHVruwPYS7LQ/RajAahv8DUv95U8HaRlyfUkZ69lQjX9L9gJdA==",
+    "@nx/nest@24.1.1": "sha512-HtSCwrIv7b0+5OpmRX/OXo9/xB3D8AALz/q6bYfPJWee4tCxhe0ZBC8bnNbzEZripe+5Fq53oHtrKiyq6wXEPw==",
+    "@anarchitects/nest@0.1.2": "sha512-pd6YwRUpT3Qw6LbKfHWV5OjVTscRdqcw//XdfznVrJETzS7x1YGrglXcfoqxJh1QlVYxOsTwK1PvIhOg7HFrsQ=="
+  },
+  "library": {
+    "package.json": {
+      "name": "@proof/message",
+      "version": "1.0.0",
+      "private": true,
+      "main": "./dist/index.cjs",
+      "types": "./dist/index.d.cts",
+      "nx": {
+        "name": "message",
+        "targets": {
+          "build": {
+            "command": "tsc -p tsconfig.json",
+            "options": {
+              "cwd": "libs/message"
+            },
+            "cache": true,
+            "inputs": ["default"],
+            "outputs": ["{projectRoot}/dist"]
+          }
+        }
+      }
+    },
+    "tsconfig.json": {
+      "compilerOptions": {
+        "rootDir": "src",
+        "outDir": "dist",
+        "module": "Node16",
+        "target": "ES2022",
+        "declaration": true,
+        "types": [],
+        "skipLibCheck": true
+      },
+      "include": ["src"]
+    }
+  },
+  "lanes": {
+    "official": {
+      "lane": "official",
+      "runs": [
+        {
+          "step": "prime",
+          "target": "api:build",
+          "exit": 0,
+          "tasks": [
+            {
+              "taskId": "message:build",
+              "hash": "14772446231980358592",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            },
+            {
+              "taskId": "api:build",
+              "hash": "9587436286540656183",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            }
+          ],
+          "http": {
+            "status": 200,
+            "body": "{\"message\":\"library-v1\"}",
+            "path": "/api"
+          },
+          "appDist": {
+            "main.js": "443480c4d7cf8b4d706f0f42b4153213b56e0e890f93cd8df7d4ff9b9a01b119",
+            "main.js.map": "c3bcaecbeb4295570101cb1908c39c48e067d15927ab2381007721713d99f375"
+          },
+          "libraryDist": {
+            "index.cjs": "7882ec299bf0c4a27b0b7d06dda8bbb151e04ad6ccb6da8dd8eeb534a3c1ad31",
+            "index.d.cts": "d0c184244821467cdd00cf15701d02f1fb44d027690f25479096d836c96946c0"
+          }
+        },
+        {
+          "step": "unchanged",
+          "target": "api:build",
+          "exit": 0,
+          "tasks": [
+            {
+              "taskId": "message:build",
+              "hash": "14772446231980358592",
+              "cacheStatus": "local-cache-hit",
+              "status": 0
+            },
+            {
+              "taskId": "api:build",
+              "hash": "9587436286540656183",
+              "cacheStatus": "local-cache-hit",
+              "status": 0
+            }
+          ],
+          "http": {
+            "status": 200,
+            "body": "{\"message\":\"library-v1\"}",
+            "path": "/api"
+          },
+          "appDist": {
+            "main.js": "443480c4d7cf8b4d706f0f42b4153213b56e0e890f93cd8df7d4ff9b9a01b119",
+            "main.js.map": "c3bcaecbeb4295570101cb1908c39c48e067d15927ab2381007721713d99f375"
+          },
+          "libraryDist": {
+            "index.cjs": "7882ec299bf0c4a27b0b7d06dda8bbb151e04ad6ccb6da8dd8eeb534a3c1ad31",
+            "index.d.cts": "d0c184244821467cdd00cf15701d02f1fb44d027690f25479096d836c96946c0"
+          }
+        },
+        {
+          "step": "library-edit",
+          "target": "api:build",
+          "exit": 0,
+          "tasks": [
+            {
+              "taskId": "message:build",
+              "hash": "3853441863253675993",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            },
+            {
+              "taskId": "api:build",
+              "hash": "2999597964372651525",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            }
+          ],
+          "http": {
+            "status": 200,
+            "body": "{\"message\":\"library-v2\"}",
+            "path": "/api"
+          },
+          "appDist": {
+            "main.js": "443480c4d7cf8b4d706f0f42b4153213b56e0e890f93cd8df7d4ff9b9a01b119",
+            "main.js.map": "c3bcaecbeb4295570101cb1908c39c48e067d15927ab2381007721713d99f375"
+          },
+          "libraryDist": {
+            "index.cjs": "478eab9404ea83108dbea81d65c27ddebeff795eef0fdb7de05223587e2a9786",
+            "index.d.cts": "d0c184244821467cdd00cf15701d02f1fb44d027690f25479096d836c96946c0"
+          }
+        },
+        {
+          "step": "deleted-restore",
+          "target": "api:build",
+          "exit": 0,
+          "tasks": [
+            {
+              "taskId": "message:build",
+              "hash": "3853441863253675993",
+              "cacheStatus": "local-cache-hit",
+              "status": 0
+            },
+            {
+              "taskId": "api:build",
+              "hash": "2999597964372651525",
+              "cacheStatus": "local-cache-hit",
+              "status": 0
+            }
+          ],
+          "http": {
+            "status": 200,
+            "body": "{\"message\":\"library-v2\"}",
+            "path": "/api"
+          },
+          "appDist": {
+            "main.js": "443480c4d7cf8b4d706f0f42b4153213b56e0e890f93cd8df7d4ff9b9a01b119",
+            "main.js.map": "c3bcaecbeb4295570101cb1908c39c48e067d15927ab2381007721713d99f375"
+          },
+          "libraryDist": {
+            "index.cjs": "478eab9404ea83108dbea81d65c27ddebeff795eef0fdb7de05223587e2a9786",
+            "index.d.cts": "d0c184244821467cdd00cf15701d02f1fb44d027690f25479096d836c96946c0"
+          }
+        },
+        {
+          "step": "incompatible",
+          "target": "api:build",
+          "exit": 0,
+          "tasks": [
+            {
+              "taskId": "message:build",
+              "hash": "8928049705180628697",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            },
+            {
+              "taskId": "api:build",
+              "hash": "10379074170519510462",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            }
+          ],
+          "diagnostics": [],
+          "http": {
+            "status": 200,
+            "path": "/api",
+            "body": "{\"message\":2}"
+          }
+        },
+        {
+          "step": "incompatible-bypassed",
+          "target": "api:build",
+          "exit": 0,
+          "tasks": [
+            {
+              "taskId": "message:build",
+              "hash": "8928049705180628697",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            },
+            {
+              "taskId": "api:build",
+              "hash": "10379074170519510462",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            }
+          ],
+          "diagnostics": [],
+          "http": {
+            "status": 200,
+            "path": "/api",
+            "body": "{\"message\":2}"
+          }
+        },
+        {
+          "step": "incompatible-typecheck",
+          "target": "api:typecheck",
+          "exit": 1,
+          "tasks": [
+            {
+              "taskId": "message:typecheck",
+              "hash": "11846151849288086347",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            },
+            {
+              "taskId": "api:typecheck",
+              "hash": "4531403342968909895",
+              "cacheStatus": "cache-miss",
+              "status": 1
+            }
+          ],
+          "diagnostics": [
+            "src/app/app.service.ts(7,15): error TS2322: Type 'number' is not assignable to type 'string'."
+          ]
+        },
+        {
+          "step": "incompatible-fresh",
+          "target": "api:build",
+          "exit": 0,
+          "tasks": [
+            {
+              "taskId": "message:build",
+              "hash": "8928049705180628697",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            },
+            {
+              "taskId": "api:build",
+              "hash": "10379074170519510462",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            }
+          ],
+          "diagnostics": [],
+          "http": {
+            "status": 200,
+            "path": "/api",
+            "body": "{\"message\":2}"
+          }
+        }
+      ],
+      "versions": {
+        "nx": "24.1.1",
+        "@nx/devkit": "24.1.1",
+        "@nestjs/cli": "12.0.13",
+        "@nestjs/core": "12.5.0",
+        "@nestjs/schematics": "12.0.13",
+        "typescript": "6.0.3",
+        "@nx/nest": "24.1.1"
+      },
+      "lockSHA256": "de543cb27efbbbf6141cd095442f359f35443e3b8c96bd8191299d8ede824480",
+      "edges": [
+        {
+          "source": "api",
+          "target": "message",
+          "type": "static"
+        }
+      ],
+      "affected": ["message", "api"],
+      "appTargets": {
+        "build": {
+          "cache": true,
+          "dependsOn": ["^build"],
+          "inputs": [
+            "default",
+            "^default",
+            {
+              "externalDependencies": ["webpack-cli"]
+            },
+            {
+              "json": "{workspaceRoot}/tsconfig.json",
+              "fields": ["extends", "files", "include"]
+            },
+            {
+              "dependentTasksOutputFiles": "**/*",
+              "transitive": true
+            }
+          ],
+          "outputs": ["{workspaceRoot}/apps/api/dist"],
+          "metadata": {
+            "technologies": ["webpack"],
+            "description": "Runs Webpack build",
+            "help": {
+              "command": "yarn webpack-cli build --help",
+              "example": {
+                "options": {
+                  "json": "stats.json"
+                },
+                "args": ["--profile"]
+              }
+            }
+          },
+          "syncGenerators": ["@nx/js:typescript-sync"],
+          "executor": "nx:run-commands",
+          "options": {
+            "cwd": "apps/api",
+            "env": {
+              "NODE_ENV": "production"
+            },
+            "command": "webpack-cli build"
+          },
+          "configurations": {
+            "development": {
+              "env": {
+                "NODE_ENV": "development"
+              }
+            }
+          },
+          "parallelism": true
+        }
+      },
+      "libBuild": {
+        "cache": true,
+        "inputs": ["default"],
+        "outputs": ["{projectRoot}/dist"],
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "libs/message",
+          "command": "tsc -p tsconfig.json"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "sourceDelta": ["libs/message/src/index.cts"],
+      "baseLockSHA256": "56dbee341313aee0402a44ff7fa8494280b09d70479299e03820e73bc406e7a6",
+      "serviceSource": "import { message } from '@proof/message';\nimport { Injectable } from '@nestjs/common';\n\n@Injectable()\nexport class AppService {\n  getData(): { message: string } {\n    return ({ message: message() });\n  }\n}\n",
+      "generatedAppConfig": {
+        "extends": "../../tsconfig.base.json",
+        "compilerOptions": {
+          "outDir": "dist",
+          "types": ["node"],
+          "rootDir": "src",
+          "tsBuildInfoFile": "dist/tsconfig.app.tsbuildinfo",
+          "experimentalDecorators": true,
+          "emitDecoratorMetadata": true,
+          "target": "es2021"
+        },
+        "include": ["src/**/*.ts"],
+        "exclude": []
+      }
+    },
+    "released": {
+      "lane": "released",
+      "runs": [
+        {
+          "step": "ordinary-clean",
+          "target": "api:build",
+          "exit": 1,
+          "tasks": [
+            {
+              "taskId": "api:build",
+              "hash": "391311389625041033",
+              "cacheStatus": "cache-miss",
+              "status": 1
+            }
+          ],
+          "diagnostics": [
+            "src/app.service.ts:1:25 - error TS2307: Cannot find module '@proof/message' or its corresponding type declarations."
+          ]
+        },
+        {
+          "step": "inferred-clean",
+          "target": "api:compile",
+          "exit": 1,
+          "tasks": [
+            {
+              "taskId": "api:compile",
+              "hash": "1454079970156385489",
+              "cacheStatus": "cache-miss",
+              "status": 1
+            }
+          ],
+          "diagnostics": [
+            "src/app.service.ts:1:25 - error TS2307: Cannot find module '@proof/message' or its corresponding type declarations."
+          ]
+        },
+        {
+          "step": "prime",
+          "target": "api:compile",
+          "exit": 0,
+          "tasks": [
+            {
+              "taskId": "message:build",
+              "hash": "11639381371776570717",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            },
+            {
+              "taskId": "api:compile",
+              "hash": "3466084305476275054",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            }
+          ],
+          "http": {
+            "status": 200,
+            "body": "library-v1",
+            "path": "/"
+          },
+          "appDist": {
+            "app.controller.d.ts": "4c5977a60c9c6c07964e8abbb91b2408fe8129d2808f00852a9972b5fb8563df",
+            "app.controller.js": "ddddb06b523abdb7f46a2e107cc95ddce15336f8dc60f75528da6ed89b3b6897",
+            "app.controller.js.map": "749f5ea9d3c62ad8dbd48f6d05890d5643eefd204dadd2fb935c373875022254",
+            "app.module.d.ts": "b82491e2990291580288c5602d4c017238977749d52b17391f0e45d9a29be644",
+            "app.module.js": "e212b5b066cef66abc372b3e70a12d2e3841bfa5269fdb8205f5796af34e0909",
+            "app.module.js.map": "8b80a50c5750ea50e82d96ff02af954a20cc3d4f1cc56ea37df6bf6cadaf8bc6",
+            "app.service.d.ts": "653711fba8904aa27fd8911b63cf526e7b334e13a292da4cefdbbe179ac3f3f2",
+            "app.service.js": "94d19d7fa72d4299a73a6fff22a007ea1c36e37dd2a37794ddd5b4e5efc29d0f",
+            "app.service.js.map": "ad50af82e0f20a1f92d55a2d810ca9dc0cd43017d3f1450b4ec25e8f545c4a76",
+            "main.d.ts": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881",
+            "main.js": "8778e9a3d406d6b15f3f054b1a62c5b7dccad71096550d77a5ab640aec7751e2",
+            "main.js.map": "bcd83fd9a7275eef5bbbc4d594d16afa11a12e811c20809ac2e88aa6fa072fba"
+          },
+          "libraryDist": {
+            "index.cjs": "7882ec299bf0c4a27b0b7d06dda8bbb151e04ad6ccb6da8dd8eeb534a3c1ad31",
+            "index.d.cts": "d0c184244821467cdd00cf15701d02f1fb44d027690f25479096d836c96946c0"
+          }
+        },
+        {
+          "step": "unchanged",
+          "target": "api:compile",
+          "exit": 0,
+          "tasks": [
+            {
+              "taskId": "message:build",
+              "hash": "11639381371776570717",
+              "cacheStatus": "local-cache-hit",
+              "status": 0
+            },
+            {
+              "taskId": "api:compile",
+              "hash": "5774066588928430868",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            }
+          ],
+          "http": {
+            "status": 200,
+            "body": "library-v1",
+            "path": "/"
+          },
+          "appDist": {
+            "app.controller.d.ts": "4c5977a60c9c6c07964e8abbb91b2408fe8129d2808f00852a9972b5fb8563df",
+            "app.controller.js": "ddddb06b523abdb7f46a2e107cc95ddce15336f8dc60f75528da6ed89b3b6897",
+            "app.controller.js.map": "749f5ea9d3c62ad8dbd48f6d05890d5643eefd204dadd2fb935c373875022254",
+            "app.module.d.ts": "b82491e2990291580288c5602d4c017238977749d52b17391f0e45d9a29be644",
+            "app.module.js": "e212b5b066cef66abc372b3e70a12d2e3841bfa5269fdb8205f5796af34e0909",
+            "app.module.js.map": "8b80a50c5750ea50e82d96ff02af954a20cc3d4f1cc56ea37df6bf6cadaf8bc6",
+            "app.service.d.ts": "653711fba8904aa27fd8911b63cf526e7b334e13a292da4cefdbbe179ac3f3f2",
+            "app.service.js": "94d19d7fa72d4299a73a6fff22a007ea1c36e37dd2a37794ddd5b4e5efc29d0f",
+            "app.service.js.map": "ad50af82e0f20a1f92d55a2d810ca9dc0cd43017d3f1450b4ec25e8f545c4a76",
+            "main.d.ts": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881",
+            "main.js": "8778e9a3d406d6b15f3f054b1a62c5b7dccad71096550d77a5ab640aec7751e2",
+            "main.js.map": "bcd83fd9a7275eef5bbbc4d594d16afa11a12e811c20809ac2e88aa6fa072fba"
+          },
+          "libraryDist": {
+            "index.cjs": "7882ec299bf0c4a27b0b7d06dda8bbb151e04ad6ccb6da8dd8eeb534a3c1ad31",
+            "index.d.cts": "d0c184244821467cdd00cf15701d02f1fb44d027690f25479096d836c96946c0"
+          }
+        },
+        {
+          "step": "unchanged-again",
+          "target": "api:compile",
+          "exit": 0,
+          "tasks": [
+            {
+              "taskId": "message:build",
+              "hash": "11639381371776570717",
+              "cacheStatus": "local-cache-hit",
+              "status": 0
+            },
+            {
+              "taskId": "api:compile",
+              "hash": "5774066588928430868",
+              "cacheStatus": "local-cache-hit",
+              "status": 0
+            }
+          ],
+          "http": {
+            "status": 200,
+            "body": "library-v1",
+            "path": "/"
+          },
+          "appDist": {
+            "app.controller.d.ts": "4c5977a60c9c6c07964e8abbb91b2408fe8129d2808f00852a9972b5fb8563df",
+            "app.controller.js": "ddddb06b523abdb7f46a2e107cc95ddce15336f8dc60f75528da6ed89b3b6897",
+            "app.controller.js.map": "749f5ea9d3c62ad8dbd48f6d05890d5643eefd204dadd2fb935c373875022254",
+            "app.module.d.ts": "b82491e2990291580288c5602d4c017238977749d52b17391f0e45d9a29be644",
+            "app.module.js": "e212b5b066cef66abc372b3e70a12d2e3841bfa5269fdb8205f5796af34e0909",
+            "app.module.js.map": "8b80a50c5750ea50e82d96ff02af954a20cc3d4f1cc56ea37df6bf6cadaf8bc6",
+            "app.service.d.ts": "653711fba8904aa27fd8911b63cf526e7b334e13a292da4cefdbbe179ac3f3f2",
+            "app.service.js": "94d19d7fa72d4299a73a6fff22a007ea1c36e37dd2a37794ddd5b4e5efc29d0f",
+            "app.service.js.map": "ad50af82e0f20a1f92d55a2d810ca9dc0cd43017d3f1450b4ec25e8f545c4a76",
+            "main.d.ts": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881",
+            "main.js": "8778e9a3d406d6b15f3f054b1a62c5b7dccad71096550d77a5ab640aec7751e2",
+            "main.js.map": "bcd83fd9a7275eef5bbbc4d594d16afa11a12e811c20809ac2e88aa6fa072fba"
+          },
+          "libraryDist": {
+            "index.cjs": "7882ec299bf0c4a27b0b7d06dda8bbb151e04ad6ccb6da8dd8eeb534a3c1ad31",
+            "index.d.cts": "d0c184244821467cdd00cf15701d02f1fb44d027690f25479096d836c96946c0"
+          }
+        },
+        {
+          "step": "library-edit",
+          "target": "api:compile",
+          "exit": 0,
+          "tasks": [
+            {
+              "taskId": "message:build",
+              "hash": "12166563512671873313",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            },
+            {
+              "taskId": "api:compile",
+              "hash": "103345449487415213",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            }
+          ],
+          "http": {
+            "status": 200,
+            "body": "library-v2",
+            "path": "/"
+          },
+          "appDist": {
+            "app.controller.d.ts": "4c5977a60c9c6c07964e8abbb91b2408fe8129d2808f00852a9972b5fb8563df",
+            "app.controller.js": "ddddb06b523abdb7f46a2e107cc95ddce15336f8dc60f75528da6ed89b3b6897",
+            "app.controller.js.map": "749f5ea9d3c62ad8dbd48f6d05890d5643eefd204dadd2fb935c373875022254",
+            "app.module.d.ts": "b82491e2990291580288c5602d4c017238977749d52b17391f0e45d9a29be644",
+            "app.module.js": "e212b5b066cef66abc372b3e70a12d2e3841bfa5269fdb8205f5796af34e0909",
+            "app.module.js.map": "8b80a50c5750ea50e82d96ff02af954a20cc3d4f1cc56ea37df6bf6cadaf8bc6",
+            "app.service.d.ts": "653711fba8904aa27fd8911b63cf526e7b334e13a292da4cefdbbe179ac3f3f2",
+            "app.service.js": "94d19d7fa72d4299a73a6fff22a007ea1c36e37dd2a37794ddd5b4e5efc29d0f",
+            "app.service.js.map": "ad50af82e0f20a1f92d55a2d810ca9dc0cd43017d3f1450b4ec25e8f545c4a76",
+            "main.d.ts": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881",
+            "main.js": "8778e9a3d406d6b15f3f054b1a62c5b7dccad71096550d77a5ab640aec7751e2",
+            "main.js.map": "bcd83fd9a7275eef5bbbc4d594d16afa11a12e811c20809ac2e88aa6fa072fba"
+          },
+          "libraryDist": {
+            "index.cjs": "478eab9404ea83108dbea81d65c27ddebeff795eef0fdb7de05223587e2a9786",
+            "index.d.cts": "d0c184244821467cdd00cf15701d02f1fb44d027690f25479096d836c96946c0"
+          }
+        },
+        {
+          "step": "deleted-restore",
+          "target": "api:compile",
+          "exit": 0,
+          "tasks": [
+            {
+              "taskId": "message:build",
+              "hash": "12166563512671873313",
+              "cacheStatus": "local-cache-hit",
+              "status": 0
+            },
+            {
+              "taskId": "api:compile",
+              "hash": "103345449487415213",
+              "cacheStatus": "local-cache-hit",
+              "status": 0
+            }
+          ],
+          "http": {
+            "status": 200,
+            "body": "library-v2",
+            "path": "/"
+          },
+          "appDist": {
+            "app.controller.d.ts": "4c5977a60c9c6c07964e8abbb91b2408fe8129d2808f00852a9972b5fb8563df",
+            "app.controller.js": "ddddb06b523abdb7f46a2e107cc95ddce15336f8dc60f75528da6ed89b3b6897",
+            "app.controller.js.map": "749f5ea9d3c62ad8dbd48f6d05890d5643eefd204dadd2fb935c373875022254",
+            "app.module.d.ts": "b82491e2990291580288c5602d4c017238977749d52b17391f0e45d9a29be644",
+            "app.module.js": "e212b5b066cef66abc372b3e70a12d2e3841bfa5269fdb8205f5796af34e0909",
+            "app.module.js.map": "8b80a50c5750ea50e82d96ff02af954a20cc3d4f1cc56ea37df6bf6cadaf8bc6",
+            "app.service.d.ts": "653711fba8904aa27fd8911b63cf526e7b334e13a292da4cefdbbe179ac3f3f2",
+            "app.service.js": "94d19d7fa72d4299a73a6fff22a007ea1c36e37dd2a37794ddd5b4e5efc29d0f",
+            "app.service.js.map": "ad50af82e0f20a1f92d55a2d810ca9dc0cd43017d3f1450b4ec25e8f545c4a76",
+            "main.d.ts": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881",
+            "main.js": "8778e9a3d406d6b15f3f054b1a62c5b7dccad71096550d77a5ab640aec7751e2",
+            "main.js.map": "bcd83fd9a7275eef5bbbc4d594d16afa11a12e811c20809ac2e88aa6fa072fba"
+          },
+          "libraryDist": {
+            "index.cjs": "478eab9404ea83108dbea81d65c27ddebeff795eef0fdb7de05223587e2a9786",
+            "index.d.cts": "d0c184244821467cdd00cf15701d02f1fb44d027690f25479096d836c96946c0"
+          }
+        },
+        {
+          "step": "incompatible",
+          "target": "api:compile",
+          "exit": 1,
+          "tasks": [
+            {
+              "taskId": "message:build",
+              "hash": "14909458032644381680",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            },
+            {
+              "taskId": "api:compile",
+              "hash": "11354530250653190341",
+              "cacheStatus": "cache-miss",
+              "status": 1
+            }
+          ],
+          "diagnostics": [
+            "src/app.service.ts:7:5 - error TS2322: Type 'number' is not assignable to type 'string'."
+          ]
+        },
+        {
+          "step": "incompatible-bypassed",
+          "target": "api:compile",
+          "exit": 1,
+          "tasks": [
+            {
+              "taskId": "message:build",
+              "hash": "14909458032644381680",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            },
+            {
+              "taskId": "api:compile",
+              "hash": "15501002156846559411",
+              "cacheStatus": "cache-miss",
+              "status": 1
+            }
+          ],
+          "diagnostics": [
+            "src/app.service.ts:7:5 - error TS2322: Type 'number' is not assignable to type 'string'."
+          ]
+        },
+        {
+          "step": "default-registration-cold",
+          "target": "api:build",
+          "exit": 1,
+          "tasks": [
+            {
+              "taskId": "api:build",
+              "hash": "17380720822430749967",
+              "cacheStatus": "cache-miss",
+              "status": 1
+            }
+          ],
+          "diagnostics": [
+            "src/app.service.ts:1:25 - error TS2307: Cannot find module '@proof/message' or its corresponding type declarations."
+          ]
+        }
+      ],
+      "versions": {
+        "nx": "24.1.1",
+        "@nx/devkit": "24.1.1",
+        "@nestjs/cli": "12.0.13",
+        "@nestjs/core": "12.5.0",
+        "@nestjs/schematics": "12.0.13",
+        "typescript": "6.0.3",
+        "@anarchitects/nest": "0.1.2"
+      },
+      "lockSHA256": "7b947a00b006a09d93a725db3893e79035754e55a848d4e570e35c3c6e99281e",
+      "edges": [
+        {
+          "source": "api",
+          "target": "message",
+          "type": "static"
+        }
+      ],
+      "affected": ["message", "api"],
+      "appTargets": {
+        "compile": {
+          "cache": true,
+          "dependsOn": ["^compile"],
+          "inputs": [
+            "default",
+            "^default",
+            {
+              "externalDependencies": ["@nestjs/cli"]
+            },
+            "{workspaceRoot}/tsconfig.json",
+            "{workspaceRoot}/tsconfig.base.json",
+            "{workspaceRoot}/apps/api/tsconfig.build.json",
+            "{workspaceRoot}/apps/api/tsconfig.json"
+          ],
+          "outputs": ["{projectRoot}/dist"],
+          "metadata": {
+            "technologies": ["nest"],
+            "description": "Build the Nest project."
+          },
+          "executor": "nx:run-commands",
+          "options": {
+            "cwd": "apps/api",
+            "command": "nest build"
+          },
+          "configurations": {},
+          "parallelism": true
+        },
+        "build": {
+          "executor": "nx:run-script",
+          "metadata": {
+            "scriptContent": "nest build",
+            "runCommand": "yarn build"
+          },
+          "options": {
+            "script": "build"
+          },
+          "configurations": {},
+          "parallelism": true
+        }
+      },
+      "libBuild": {
+        "cache": true,
+        "inputs": ["default"],
+        "outputs": ["{projectRoot}/dist"],
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "libs/message",
+          "command": "tsc -p tsconfig.json"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "consumerOverride": {
+        "compile": {
+          "dependsOn": ["^build"]
+        }
+      },
+      "composedTarget": {
+        "cache": true,
+        "dependsOn": ["^build"],
+        "inputs": [
+          "default",
+          "^default",
+          {
+            "externalDependencies": ["@nestjs/cli"]
+          },
+          "{workspaceRoot}/tsconfig.json",
+          "{workspaceRoot}/tsconfig.base.json",
+          "{workspaceRoot}/apps/api/tsconfig.build.json",
+          "{workspaceRoot}/apps/api/tsconfig.json"
+        ],
+        "outputs": ["{projectRoot}/dist"],
+        "metadata": {
+          "technologies": ["nest"],
+          "description": "Build the Nest project."
+        },
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "apps/api",
+          "command": "nest build"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "sourceDelta": ["libs/message/src/index.cts"],
+      "defaultRegistrationBuild": {
+        "executor": "nx:run-script",
+        "metadata": {
+          "technologies": ["nest"],
+          "description": "Build the Nest project.",
+          "scriptContent": "nest build",
+          "runCommand": "yarn build"
+        },
+        "options": {
+          "script": "build"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "baseLockSHA256": "201b90d29017d0c76e8e137d8e268f0911da641372a9eeece73272bbf8ab3a1a",
+      "serviceSource": "import { message } from '@proof/message';\nimport { Injectable } from '@nestjs/common';\n\n@Injectable()\nexport class AppService {\n  getHello(): string {\n    return message();\n  }\n}\n",
+      "generatedAppConfig": {
+        "extends": "./tsconfig.json",
+        "compilerOptions": {
+          "rootDir": "./src"
+        },
+        "include": ["src"],
+        "exclude": ["node_modules", "test", "dist", "**/*spec.ts"]
+      }
+    },
+    "merged": {
+      "lane": "merged",
+      "runs": [
+        {
+          "step": "prime",
+          "target": "api:build",
+          "exit": 0,
+          "tasks": [
+            {
+              "taskId": "message:build",
+              "hash": "10080962574740410741",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            },
+            {
+              "taskId": "api:build",
+              "hash": "8678347430350655187",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            }
+          ],
+          "http": {
+            "status": 200,
+            "body": "library-v1",
+            "path": "/"
+          },
+          "appDist": {
+            "app.controller.d.ts": "4c5977a60c9c6c07964e8abbb91b2408fe8129d2808f00852a9972b5fb8563df",
+            "app.controller.js": "ddddb06b523abdb7f46a2e107cc95ddce15336f8dc60f75528da6ed89b3b6897",
+            "app.controller.js.map": "749f5ea9d3c62ad8dbd48f6d05890d5643eefd204dadd2fb935c373875022254",
+            "app.module.d.ts": "b82491e2990291580288c5602d4c017238977749d52b17391f0e45d9a29be644",
+            "app.module.js": "e212b5b066cef66abc372b3e70a12d2e3841bfa5269fdb8205f5796af34e0909",
+            "app.module.js.map": "8b80a50c5750ea50e82d96ff02af954a20cc3d4f1cc56ea37df6bf6cadaf8bc6",
+            "app.service.d.ts": "653711fba8904aa27fd8911b63cf526e7b334e13a292da4cefdbbe179ac3f3f2",
+            "app.service.js": "94d19d7fa72d4299a73a6fff22a007ea1c36e37dd2a37794ddd5b4e5efc29d0f",
+            "app.service.js.map": "ad50af82e0f20a1f92d55a2d810ca9dc0cd43017d3f1450b4ec25e8f545c4a76",
+            "main.d.ts": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881",
+            "main.js": "8778e9a3d406d6b15f3f054b1a62c5b7dccad71096550d77a5ab640aec7751e2",
+            "main.js.map": "bcd83fd9a7275eef5bbbc4d594d16afa11a12e811c20809ac2e88aa6fa072fba"
+          },
+          "libraryDist": {
+            "index.cjs": "7882ec299bf0c4a27b0b7d06dda8bbb151e04ad6ccb6da8dd8eeb534a3c1ad31",
+            "index.d.cts": "d0c184244821467cdd00cf15701d02f1fb44d027690f25479096d836c96946c0"
+          }
+        },
+        {
+          "step": "unchanged",
+          "target": "api:build",
+          "exit": 0,
+          "tasks": [
+            {
+              "taskId": "message:build",
+              "hash": "10080962574740410741",
+              "cacheStatus": "local-cache-hit",
+              "status": 0
+            },
+            {
+              "taskId": "api:build",
+              "hash": "8678347430350655187",
+              "cacheStatus": "local-cache-hit",
+              "status": 0
+            }
+          ],
+          "http": {
+            "status": 200,
+            "body": "library-v1",
+            "path": "/"
+          },
+          "appDist": {
+            "app.controller.d.ts": "4c5977a60c9c6c07964e8abbb91b2408fe8129d2808f00852a9972b5fb8563df",
+            "app.controller.js": "ddddb06b523abdb7f46a2e107cc95ddce15336f8dc60f75528da6ed89b3b6897",
+            "app.controller.js.map": "749f5ea9d3c62ad8dbd48f6d05890d5643eefd204dadd2fb935c373875022254",
+            "app.module.d.ts": "b82491e2990291580288c5602d4c017238977749d52b17391f0e45d9a29be644",
+            "app.module.js": "e212b5b066cef66abc372b3e70a12d2e3841bfa5269fdb8205f5796af34e0909",
+            "app.module.js.map": "8b80a50c5750ea50e82d96ff02af954a20cc3d4f1cc56ea37df6bf6cadaf8bc6",
+            "app.service.d.ts": "653711fba8904aa27fd8911b63cf526e7b334e13a292da4cefdbbe179ac3f3f2",
+            "app.service.js": "94d19d7fa72d4299a73a6fff22a007ea1c36e37dd2a37794ddd5b4e5efc29d0f",
+            "app.service.js.map": "ad50af82e0f20a1f92d55a2d810ca9dc0cd43017d3f1450b4ec25e8f545c4a76",
+            "main.d.ts": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881",
+            "main.js": "8778e9a3d406d6b15f3f054b1a62c5b7dccad71096550d77a5ab640aec7751e2",
+            "main.js.map": "bcd83fd9a7275eef5bbbc4d594d16afa11a12e811c20809ac2e88aa6fa072fba"
+          },
+          "libraryDist": {
+            "index.cjs": "7882ec299bf0c4a27b0b7d06dda8bbb151e04ad6ccb6da8dd8eeb534a3c1ad31",
+            "index.d.cts": "d0c184244821467cdd00cf15701d02f1fb44d027690f25479096d836c96946c0"
+          }
+        },
+        {
+          "step": "library-edit",
+          "target": "api:build",
+          "exit": 0,
+          "tasks": [
+            {
+              "taskId": "message:build",
+              "hash": "16107295677703223646",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            },
+            {
+              "taskId": "api:build",
+              "hash": "14613190821917562322",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            }
+          ],
+          "http": {
+            "status": 200,
+            "body": "library-v2",
+            "path": "/"
+          },
+          "appDist": {
+            "app.controller.d.ts": "4c5977a60c9c6c07964e8abbb91b2408fe8129d2808f00852a9972b5fb8563df",
+            "app.controller.js": "ddddb06b523abdb7f46a2e107cc95ddce15336f8dc60f75528da6ed89b3b6897",
+            "app.controller.js.map": "749f5ea9d3c62ad8dbd48f6d05890d5643eefd204dadd2fb935c373875022254",
+            "app.module.d.ts": "b82491e2990291580288c5602d4c017238977749d52b17391f0e45d9a29be644",
+            "app.module.js": "e212b5b066cef66abc372b3e70a12d2e3841bfa5269fdb8205f5796af34e0909",
+            "app.module.js.map": "8b80a50c5750ea50e82d96ff02af954a20cc3d4f1cc56ea37df6bf6cadaf8bc6",
+            "app.service.d.ts": "653711fba8904aa27fd8911b63cf526e7b334e13a292da4cefdbbe179ac3f3f2",
+            "app.service.js": "94d19d7fa72d4299a73a6fff22a007ea1c36e37dd2a37794ddd5b4e5efc29d0f",
+            "app.service.js.map": "ad50af82e0f20a1f92d55a2d810ca9dc0cd43017d3f1450b4ec25e8f545c4a76",
+            "main.d.ts": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881",
+            "main.js": "8778e9a3d406d6b15f3f054b1a62c5b7dccad71096550d77a5ab640aec7751e2",
+            "main.js.map": "bcd83fd9a7275eef5bbbc4d594d16afa11a12e811c20809ac2e88aa6fa072fba"
+          },
+          "libraryDist": {
+            "index.cjs": "478eab9404ea83108dbea81d65c27ddebeff795eef0fdb7de05223587e2a9786",
+            "index.d.cts": "d0c184244821467cdd00cf15701d02f1fb44d027690f25479096d836c96946c0"
+          }
+        },
+        {
+          "step": "deleted-restore",
+          "target": "api:build",
+          "exit": 0,
+          "tasks": [
+            {
+              "taskId": "message:build",
+              "hash": "16107295677703223646",
+              "cacheStatus": "local-cache-hit",
+              "status": 0
+            },
+            {
+              "taskId": "api:build",
+              "hash": "14613190821917562322",
+              "cacheStatus": "local-cache-hit",
+              "status": 0
+            }
+          ],
+          "http": {
+            "status": 200,
+            "body": "library-v2",
+            "path": "/"
+          },
+          "appDist": {
+            "app.controller.d.ts": "4c5977a60c9c6c07964e8abbb91b2408fe8129d2808f00852a9972b5fb8563df",
+            "app.controller.js": "ddddb06b523abdb7f46a2e107cc95ddce15336f8dc60f75528da6ed89b3b6897",
+            "app.controller.js.map": "749f5ea9d3c62ad8dbd48f6d05890d5643eefd204dadd2fb935c373875022254",
+            "app.module.d.ts": "b82491e2990291580288c5602d4c017238977749d52b17391f0e45d9a29be644",
+            "app.module.js": "e212b5b066cef66abc372b3e70a12d2e3841bfa5269fdb8205f5796af34e0909",
+            "app.module.js.map": "8b80a50c5750ea50e82d96ff02af954a20cc3d4f1cc56ea37df6bf6cadaf8bc6",
+            "app.service.d.ts": "653711fba8904aa27fd8911b63cf526e7b334e13a292da4cefdbbe179ac3f3f2",
+            "app.service.js": "94d19d7fa72d4299a73a6fff22a007ea1c36e37dd2a37794ddd5b4e5efc29d0f",
+            "app.service.js.map": "ad50af82e0f20a1f92d55a2d810ca9dc0cd43017d3f1450b4ec25e8f545c4a76",
+            "main.d.ts": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881",
+            "main.js": "8778e9a3d406d6b15f3f054b1a62c5b7dccad71096550d77a5ab640aec7751e2",
+            "main.js.map": "bcd83fd9a7275eef5bbbc4d594d16afa11a12e811c20809ac2e88aa6fa072fba"
+          },
+          "libraryDist": {
+            "index.cjs": "478eab9404ea83108dbea81d65c27ddebeff795eef0fdb7de05223587e2a9786",
+            "index.d.cts": "d0c184244821467cdd00cf15701d02f1fb44d027690f25479096d836c96946c0"
+          }
+        },
+        {
+          "step": "incompatible",
+          "target": "api:build",
+          "exit": 1,
+          "tasks": [
+            {
+              "taskId": "message:build",
+              "hash": "9560749387516498955",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            },
+            {
+              "taskId": "api:build",
+              "hash": "6725098929159779931",
+              "cacheStatus": "cache-miss",
+              "status": 1
+            }
+          ],
+          "diagnostics": [
+            "src/app.service.ts:7:5 - error TS2322: Type 'number' is not assignable to type 'string'."
+          ]
+        },
+        {
+          "step": "incompatible-bypassed",
+          "target": "api:build",
+          "exit": 1,
+          "tasks": [
+            {
+              "taskId": "message:build",
+              "hash": "9560749387516498955",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            },
+            {
+              "taskId": "api:build",
+              "hash": "6725098929159779931",
+              "cacheStatus": "cache-miss",
+              "status": 1
+            }
+          ],
+          "diagnostics": [
+            "src/app.service.ts:7:5 - error TS2322: Type 'number' is not assignable to type 'string'."
+          ]
+        }
+      ],
+      "versions": {
+        "nx": "24.1.1",
+        "@nx/devkit": "24.1.1",
+        "@nestjs/cli": "12.0.13",
+        "@nestjs/core": "12.5.0",
+        "@nestjs/schematics": "12.0.13",
+        "typescript": "6.0.3",
+        "@anarchitects/nest": "0.1.2"
+      },
+      "lockSHA256": "54efad2586cf76d4fab2ae1202c7947a7c842d58e62cb580c5293107c63872c4",
+      "edges": [
+        {
+          "source": "api",
+          "target": "message",
+          "type": "static"
+        }
+      ],
+      "affected": ["message", "api"],
+      "appTargets": {
+        "build": {
+          "cache": true,
+          "dependsOn": ["^build"],
+          "inputs": [
+            "default",
+            "^default",
+            {
+              "externalDependencies": ["@nestjs/cli"]
+            },
+            "{workspaceRoot}/tsconfig.json",
+            "{workspaceRoot}/tsconfig.base.json",
+            "{workspaceRoot}/apps/api/tsconfig.build.json",
+            "{workspaceRoot}/apps/api/tsconfig.json",
+            "!{projectRoot}/tsconfig.build.tsbuildinfo"
+          ],
+          "outputs": [
+            "{projectRoot}/dist",
+            "{projectRoot}/tsconfig.build.tsbuildinfo"
+          ],
+          "metadata": {
+            "technologies": ["nest"],
+            "description": "Build the Nest project."
+          },
+          "executor": "nx:run-commands",
+          "options": {
+            "cwd": "apps/api",
+            "command": "nest build"
+          },
+          "configurations": {},
+          "parallelism": true
+        }
+      },
+      "libBuild": {
+        "cache": true,
+        "inputs": ["default"],
+        "outputs": ["{projectRoot}/dist"],
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "libs/message",
+          "command": "tsc -p tsconfig.json"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "sourceDelta": ["libs/message/src/index.cts"],
+      "baseLockSHA256": "d1dcbb2b49aa6ad645e5cd5993e03da226dd18344d1fdc9381cea759e7563279",
+      "serviceSource": "import { message } from '@proof/message';\nimport { Injectable } from '@nestjs/common';\n\n@Injectable()\nexport class AppService {\n  getHello(): string {\n    return message();\n  }\n}\n",
+      "generatedAppConfig": {
+        "extends": "./tsconfig.json",
+        "compilerOptions": {
+          "rootDir": "./src"
+        },
+        "include": ["src"],
+        "exclude": ["node_modules", "test", "dist", "**/*spec.ts"]
+      }
+    }
+  }
+}
