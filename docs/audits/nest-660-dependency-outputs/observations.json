@@ -1,0 +1,1341 @@
+{
+  "date": "2026-12-09",
+  "environment": {
+    "node": "24.22.3",
+    "yarn": "4.19.0",
+    "os": "macOS 27.2.1 arm64",
+    "linker": "node-modules",
+    "cache": "local, cloud and daemon disabled"
+  },
+  "pluginsBase": "b91288ae669c5b8e2d34562cf4b67526f696c8b0",
+  "candidate": "6445ec7bc545491f3c00ac65e617acc13fde477e",
+  "integrity": {
+    "merged candidate": "sha512-2GrZp2l6TDjf7Ms5NVcWvjZIY+hX1lyW8phFtHVruwPYS7LQ/RajAahv8DUv95U8HaRlyfUkZ69lQjX9L9gJdA==",
+    "@nx/nest@24.1.1": "sha512-HtSCwrIv7b0+5OpmRX/OXo9/xB3D8AALz/q6bYfPJWee4tCxhe0ZBC8bnNbzEZripe+5Fq53oHtrKiyq6wXEPw==",
+    "@anarchitects/nest@0.1.2": "sha512-pd6YwRUpT3Qw6LbKfHWV5OjVTscRdqcw//XdfznVrJETzS7x1YGrglXcfoqxJh1QlVYxOsTwK1PvIhOg7HFrsQ=="
+  },
+  "producerHook": "const fs = require('node:fs');\nconst types = { text: 'string', equivalent: 'string', incompatible: 'number' };\nconst type = types[process.env.PROOF_MESSAGE_TYPE];\nif (!type) throw new Error('Unknown fixture declaration');\nfs.writeFileSync('dist/index.d.cts', 'export declare function message(): ' + type + ';\\n');\n",
+  "lanes": {
+    "official": {
+      "lane": "official",
+      "lockSHA256": "de543cb27efbbbf6141cd095442f359f35443e3b8c96bd8191299d8ede824480",
+      "inputFileCount": 21,
+      "inputInventorySHA256": "cac83e51f621d3adc30b7f8eed47eb6017418b179645001130903e51d2703fad",
+      "edge": [
+        {
+          "source": "api",
+          "target": "message",
+          "type": "static"
+        }
+      ],
+      "appTarget": {
+        "cache": true,
+        "dependsOn": ["^build"],
+        "inputs": [
+          "default",
+          "^default",
+          {
+            "externalDependencies": ["webpack-cli"]
+          },
+          {
+            "json": "{workspaceRoot}/tsconfig.json",
+            "fields": ["extends", "files", "include"]
+          },
+          {
+            "dependentTasksOutputFiles": "**/*",
+            "transitive": true
+          }
+        ],
+        "outputs": ["{workspaceRoot}/apps/api/dist"],
+        "metadata": {
+          "technologies": ["webpack"],
+          "description": "Runs Webpack build",
+          "help": {
+            "command": "yarn webpack-cli build --help",
+            "example": {
+              "options": {
+                "json": "stats.json"
+              },
+              "args": ["--profile"]
+            }
+          }
+        },
+        "syncGenerators": ["@nx/js:typescript-sync"],
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "apps/api",
+          "env": {
+            "NODE_ENV": "production"
+          },
+          "command": "webpack-cli build"
+        },
+        "configurations": {
+          "development": {
+            "env": {
+              "NODE_ENV": "development"
+            }
+          }
+        },
+        "parallelism": true
+      },
+      "libraryTarget": {
+        "cache": true,
+        "inputs": [
+          "default",
+          {
+            "env": "PROOF_MESSAGE_TYPE"
+          }
+        ],
+        "outputs": ["{projectRoot}/dist"],
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "libs/message",
+          "command": "tsc -p tsconfig.json && node select-type.cjs"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "runs": [
+        {
+          "step": "prime",
+          "libraryInput": "text",
+          "bypassed": false,
+          "exit": 0,
+          "tasks": [
+            {
+              "taskId": "message:build",
+              "hash": "3841005416460801901",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            },
+            {
+              "taskId": "api:build",
+              "hash": "6808149281097541967",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            }
+          ],
+          "libraryOutputSHA256": {
+            "index.d.cts": "d0c184244821467cdd00cf15701d02f1fb44d027690f25479096d836c96946c0",
+            "index.cjs": "7882ec299bf0c4a27b0b7d06dda8bbb151e04ad6ccb6da8dd8eeb534a3c1ad31"
+          },
+          "diagnostics": [],
+          "http": {
+            "status": 200,
+            "body": "{\"message\":\"library-v1\"}",
+            "path": "/api"
+          }
+        },
+        {
+          "step": "warm",
+          "libraryInput": "text",
+          "bypassed": false,
+          "exit": 0,
+          "tasks": [
+            {
+              "taskId": "message:build",
+              "hash": "3841005416460801901",
+              "cacheStatus": "local-cache-hit",
+              "status": 0
+            },
+            {
+              "taskId": "api:build",
+              "hash": "6808149281097541967",
+              "cacheStatus": "local-cache-hit",
+              "status": 0
+            }
+          ],
+          "libraryOutputSHA256": {
+            "index.d.cts": "d0c184244821467cdd00cf15701d02f1fb44d027690f25479096d836c96946c0",
+            "index.cjs": "7882ec299bf0c4a27b0b7d06dda8bbb151e04ad6ccb6da8dd8eeb534a3c1ad31"
+          },
+          "diagnostics": [],
+          "http": {
+            "status": 200,
+            "body": "{\"message\":\"library-v1\"}",
+            "path": "/api"
+          }
+        },
+        {
+          "step": "equivalent",
+          "libraryInput": "equivalent",
+          "bypassed": false,
+          "exit": 0,
+          "tasks": [
+            {
+              "taskId": "message:build",
+              "hash": "8007836803446380990",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            },
+            {
+              "taskId": "api:build",
+              "hash": "6808149281097541967",
+              "cacheStatus": "local-cache-hit",
+              "status": 0
+            }
+          ],
+          "libraryOutputSHA256": {
+            "index.d.cts": "d0c184244821467cdd00cf15701d02f1fb44d027690f25479096d836c96946c0",
+            "index.cjs": "7882ec299bf0c4a27b0b7d06dda8bbb151e04ad6ccb6da8dd8eeb534a3c1ad31"
+          },
+          "diagnostics": [],
+          "http": {
+            "status": 200,
+            "body": "{\"message\":\"library-v1\"}",
+            "path": "/api"
+          }
+        },
+        {
+          "step": "incompatible",
+          "libraryInput": "incompatible",
+          "bypassed": false,
+          "exit": 0,
+          "tasks": [
+            {
+              "taskId": "message:build",
+              "hash": "15062198426317361710",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            },
+            {
+              "taskId": "api:build",
+              "hash": "10333102648526154914",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            }
+          ],
+          "libraryOutputSHA256": {
+            "index.d.cts": "827404c61e6a4fcaa0af5ae402ab606892496e468f476468f068c20ea588af61",
+            "index.cjs": "7882ec299bf0c4a27b0b7d06dda8bbb151e04ad6ccb6da8dd8eeb534a3c1ad31"
+          },
+          "diagnostics": [],
+          "http": {
+            "status": 200,
+            "body": "{\"message\":\"library-v1\"}",
+            "path": "/api"
+          }
+        },
+        {
+          "step": "bypassed",
+          "libraryInput": "incompatible",
+          "bypassed": true,
+          "exit": 0,
+          "tasks": [
+            {
+              "taskId": "message:build",
+              "hash": "15062198426317361710",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            },
+            {
+              "taskId": "api:build",
+              "hash": "10333102648526154914",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            }
+          ],
+          "libraryOutputSHA256": {
+            "index.d.cts": "827404c61e6a4fcaa0af5ae402ab606892496e468f476468f068c20ea588af61",
+            "index.cjs": "7882ec299bf0c4a27b0b7d06dda8bbb151e04ad6ccb6da8dd8eeb534a3c1ad31"
+          },
+          "diagnostics": [],
+          "http": {
+            "status": 200,
+            "body": "{\"message\":\"library-v1\"}",
+            "path": "/api"
+          }
+        },
+        {
+          "step": "recover",
+          "libraryInput": "text",
+          "bypassed": false,
+          "exit": 0,
+          "tasks": [
+            {
+              "taskId": "message:build",
+              "hash": "3841005416460801901",
+              "cacheStatus": "local-cache-hit",
+              "status": 0
+            },
+            {
+              "taskId": "api:build",
+              "hash": "6808149281097541967",
+              "cacheStatus": "local-cache-hit",
+              "status": 0
+            }
+          ],
+          "libraryOutputSHA256": {
+            "index.d.cts": "d0c184244821467cdd00cf15701d02f1fb44d027690f25479096d836c96946c0",
+            "index.cjs": "7882ec299bf0c4a27b0b7d06dda8bbb151e04ad6ccb6da8dd8eeb534a3c1ad31"
+          },
+          "diagnostics": [],
+          "http": {
+            "status": 200,
+            "body": "{\"message\":\"library-v1\"}",
+            "path": "/api"
+          }
+        }
+      ],
+      "versions": {
+        "nx": "24.1.1",
+        "@nx/devkit": "24.1.1",
+        "@nestjs/cli": "12.0.13",
+        "@nestjs/core": "12.5.0",
+        "@nestjs/schematics": "12.0.13",
+        "typescript": "6.0.3",
+        "@nx/nest": "24.1.1"
+      }
+    },
+    "released": {
+      "lane": "released",
+      "lockSHA256": "7b947a00b006a09d93a725db3893e79035754e55a848d4e570e35c3c6e99281e",
+      "inputFileCount": 27,
+      "inputInventorySHA256": "8d4c9e1115d1bdcead3a5e1ffb2dd460739ad59297d02bdae86a8363a9dcd4bd",
+      "edge": [
+        {
+          "source": "api",
+          "target": "message",
+          "type": "static"
+        }
+      ],
+      "appTarget": {
+        "cache": true,
+        "dependsOn": ["^build"],
+        "inputs": [
+          "default",
+          "^default",
+          {
+            "externalDependencies": ["@nestjs/cli"]
+          },
+          "{workspaceRoot}/tsconfig.json",
+          "{workspaceRoot}/tsconfig.base.json",
+          "{workspaceRoot}/apps/api/tsconfig.build.json",
+          "{workspaceRoot}/apps/api/tsconfig.json"
+        ],
+        "outputs": ["{projectRoot}/dist"],
+        "metadata": {
+          "technologies": ["nest"],
+          "description": "Build the Nest project."
+        },
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "apps/api",
+          "command": "nest build"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "libraryTarget": {
+        "cache": true,
+        "inputs": [
+          "default",
+          {
+            "env": "PROOF_MESSAGE_TYPE"
+          }
+        ],
+        "outputs": ["{projectRoot}/dist"],
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "libs/message",
+          "command": "tsc -p tsconfig.json && node select-type.cjs"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "runs": [
+        {
+          "step": "prime",
+          "libraryInput": "text",
+          "bypassed": false,
+          "exit": 0,
+          "tasks": [
+            {
+              "taskId": "message:build",
+              "hash": "8386677691696644863",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            },
+            {
+              "taskId": "api:compile",
+              "hash": "1227983074955636057",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            }
+          ],
+          "libraryOutputSHA256": {
+            "index.d.cts": "d0c184244821467cdd00cf15701d02f1fb44d027690f25479096d836c96946c0",
+            "index.cjs": "7882ec299bf0c4a27b0b7d06dda8bbb151e04ad6ccb6da8dd8eeb534a3c1ad31"
+          },
+          "diagnostics": [],
+          "http": {
+            "status": 200,
+            "body": "library-v1",
+            "path": "/"
+          }
+        },
+        {
+          "step": "warm",
+          "libraryInput": "text",
+          "bypassed": false,
+          "exit": 0,
+          "tasks": [
+            {
+              "taskId": "message:build",
+              "hash": "8386677691696644863",
+              "cacheStatus": "local-cache-hit",
+              "status": 0
+            },
+            {
+              "taskId": "api:compile",
+              "hash": "18414674528684847083",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            }
+          ],
+          "libraryOutputSHA256": {
+            "index.d.cts": "d0c184244821467cdd00cf15701d02f1fb44d027690f25479096d836c96946c0",
+            "index.cjs": "7882ec299bf0c4a27b0b7d06dda8bbb151e04ad6ccb6da8dd8eeb534a3c1ad31"
+          },
+          "diagnostics": [],
+          "http": {
+            "status": 200,
+            "body": "library-v1",
+            "path": "/"
+          }
+        },
+        {
+          "step": "warm-again",
+          "libraryInput": "text",
+          "bypassed": false,
+          "exit": 0,
+          "tasks": [
+            {
+              "taskId": "message:build",
+              "hash": "8386677691696644863",
+              "cacheStatus": "local-cache-hit",
+              "status": 0
+            },
+            {
+              "taskId": "api:compile",
+              "hash": "18414674528684847083",
+              "cacheStatus": "local-cache-hit",
+              "status": 0
+            }
+          ],
+          "libraryOutputSHA256": {
+            "index.d.cts": "d0c184244821467cdd00cf15701d02f1fb44d027690f25479096d836c96946c0",
+            "index.cjs": "7882ec299bf0c4a27b0b7d06dda8bbb151e04ad6ccb6da8dd8eeb534a3c1ad31"
+          },
+          "diagnostics": [],
+          "http": {
+            "status": 200,
+            "body": "library-v1",
+            "path": "/"
+          }
+        },
+        {
+          "step": "equivalent",
+          "libraryInput": "equivalent",
+          "bypassed": false,
+          "exit": 0,
+          "tasks": [
+            {
+              "taskId": "message:build",
+              "hash": "8999264208678046082",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            },
+            {
+              "taskId": "api:compile",
+              "hash": "18414674528684847083",
+              "cacheStatus": "local-cache-hit",
+              "status": 0
+            }
+          ],
+          "libraryOutputSHA256": {
+            "index.d.cts": "d0c184244821467cdd00cf15701d02f1fb44d027690f25479096d836c96946c0",
+            "index.cjs": "7882ec299bf0c4a27b0b7d06dda8bbb151e04ad6ccb6da8dd8eeb534a3c1ad31"
+          },
+          "diagnostics": [],
+          "http": {
+            "status": 200,
+            "body": "library-v1",
+            "path": "/"
+          }
+        },
+        {
+          "step": "incompatible",
+          "libraryInput": "incompatible",
+          "bypassed": false,
+          "exit": 0,
+          "tasks": [
+            {
+              "taskId": "message:build",
+              "hash": "8865957816288227712",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            },
+            {
+              "taskId": "api:compile",
+              "hash": "18414674528684847083",
+              "cacheStatus": "local-cache-hit",
+              "status": 0
+            }
+          ],
+          "libraryOutputSHA256": {
+            "index.d.cts": "827404c61e6a4fcaa0af5ae402ab606892496e468f476468f068c20ea588af61",
+            "index.cjs": "7882ec299bf0c4a27b0b7d06dda8bbb151e04ad6ccb6da8dd8eeb534a3c1ad31"
+          },
+          "diagnostics": [],
+          "http": {
+            "status": 200,
+            "body": "library-v1",
+            "path": "/"
+          }
+        },
+        {
+          "step": "bypassed",
+          "libraryInput": "incompatible",
+          "bypassed": true,
+          "exit": 1,
+          "tasks": [
+            {
+              "taskId": "message:build",
+              "hash": "8865957816288227712",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            },
+            {
+              "taskId": "api:compile",
+              "hash": "18414674528684847083",
+              "cacheStatus": "cache-miss",
+              "status": 1
+            }
+          ],
+          "libraryOutputSHA256": {
+            "index.d.cts": "827404c61e6a4fcaa0af5ae402ab606892496e468f476468f068c20ea588af61",
+            "index.cjs": "7882ec299bf0c4a27b0b7d06dda8bbb151e04ad6ccb6da8dd8eeb534a3c1ad31"
+          },
+          "diagnostics": [
+            "src/app.service.ts:7:5 - error TS2322: Type 'number' is not assignable to type 'string'."
+          ]
+        },
+        {
+          "step": "recover",
+          "libraryInput": "text",
+          "bypassed": false,
+          "exit": 0,
+          "tasks": [
+            {
+              "taskId": "message:build",
+              "hash": "8386677691696644863",
+              "cacheStatus": "local-cache-hit",
+              "status": 0
+            },
+            {
+              "taskId": "api:compile",
+              "hash": "2612371820669162595",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            }
+          ],
+          "libraryOutputSHA256": {
+            "index.d.cts": "d0c184244821467cdd00cf15701d02f1fb44d027690f25479096d836c96946c0",
+            "index.cjs": "7882ec299bf0c4a27b0b7d06dda8bbb151e04ad6ccb6da8dd8eeb534a3c1ad31"
+          },
+          "diagnostics": [],
+          "http": {
+            "status": 200,
+            "body": "library-v1",
+            "path": "/"
+          }
+        }
+      ],
+      "versions": {
+        "nx": "24.1.1",
+        "@nx/devkit": "24.1.1",
+        "@nestjs/cli": "12.0.13",
+        "@nestjs/core": "12.5.0",
+        "@nestjs/schematics": "12.0.13",
+        "typescript": "6.0.3",
+        "@anarchitects/nest": "0.1.2"
+      }
+    },
+    "merged": {
+      "lane": "merged",
+      "lockSHA256": "54efad2586cf76d4fab2ae1202c7947a7c842d58e62cb580c5293107c63872c4",
+      "inputFileCount": 28,
+      "inputInventorySHA256": "d583877d563b313c84e513f34f891b90db9f815ee77acad8517338e885c1d029",
+      "edge": [
+        {
+          "source": "api",
+          "target": "message",
+          "type": "static"
+        }
+      ],
+      "appTarget": {
+        "cache": true,
+        "dependsOn": ["^build"],
+        "inputs": [
+          "default",
+          "^default",
+          {
+            "externalDependencies": ["@nestjs/cli"]
+          },
+          "{workspaceRoot}/tsconfig.json",
+          "{workspaceRoot}/tsconfig.base.json",
+          "{workspaceRoot}/apps/api/tsconfig.build.json",
+          "{workspaceRoot}/apps/api/tsconfig.json",
+          "!{projectRoot}/tsconfig.build.tsbuildinfo"
+        ],
+        "outputs": [
+          "{projectRoot}/dist",
+          "{projectRoot}/tsconfig.build.tsbuildinfo"
+        ],
+        "metadata": {
+          "technologies": ["nest"],
+          "description": "Build the Nest project."
+        },
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "apps/api",
+          "command": "nest build"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "libraryTarget": {
+        "cache": true,
+        "inputs": [
+          "default",
+          {
+            "env": "PROOF_MESSAGE_TYPE"
+          }
+        ],
+        "outputs": ["{projectRoot}/dist"],
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "libs/message",
+          "command": "tsc -p tsconfig.json && node select-type.cjs"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "runs": [
+        {
+          "step": "prime",
+          "libraryInput": "text",
+          "bypassed": false,
+          "exit": 0,
+          "tasks": [
+            {
+              "taskId": "message:build",
+              "hash": "18178403868778760758",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            },
+            {
+              "taskId": "api:build",
+              "hash": "1444429147030815631",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            }
+          ],
+          "libraryOutputSHA256": {
+            "index.d.cts": "d0c184244821467cdd00cf15701d02f1fb44d027690f25479096d836c96946c0",
+            "index.cjs": "7882ec299bf0c4a27b0b7d06dda8bbb151e04ad6ccb6da8dd8eeb534a3c1ad31"
+          },
+          "diagnostics": [],
+          "http": {
+            "status": 200,
+            "body": "library-v1",
+            "path": "/"
+          }
+        },
+        {
+          "step": "warm",
+          "libraryInput": "text",
+          "bypassed": false,
+          "exit": 0,
+          "tasks": [
+            {
+              "taskId": "message:build",
+              "hash": "18178403868778760758",
+              "cacheStatus": "local-cache-hit",
+              "status": 0
+            },
+            {
+              "taskId": "api:build",
+              "hash": "1444429147030815631",
+              "cacheStatus": "local-cache-hit",
+              "status": 0
+            }
+          ],
+          "libraryOutputSHA256": {
+            "index.d.cts": "d0c184244821467cdd00cf15701d02f1fb44d027690f25479096d836c96946c0",
+            "index.cjs": "7882ec299bf0c4a27b0b7d06dda8bbb151e04ad6ccb6da8dd8eeb534a3c1ad31"
+          },
+          "diagnostics": [],
+          "http": {
+            "status": 200,
+            "body": "library-v1",
+            "path": "/"
+          }
+        },
+        {
+          "step": "equivalent",
+          "libraryInput": "equivalent",
+          "bypassed": false,
+          "exit": 0,
+          "tasks": [
+            {
+              "taskId": "message:build",
+              "hash": "2552750054501081346",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            },
+            {
+              "taskId": "api:build",
+              "hash": "1444429147030815631",
+              "cacheStatus": "local-cache-hit",
+              "status": 0
+            }
+          ],
+          "libraryOutputSHA256": {
+            "index.d.cts": "d0c184244821467cdd00cf15701d02f1fb44d027690f25479096d836c96946c0",
+            "index.cjs": "7882ec299bf0c4a27b0b7d06dda8bbb151e04ad6ccb6da8dd8eeb534a3c1ad31"
+          },
+          "diagnostics": [],
+          "http": {
+            "status": 200,
+            "body": "library-v1",
+            "path": "/"
+          }
+        },
+        {
+          "step": "incompatible",
+          "libraryInput": "incompatible",
+          "bypassed": false,
+          "exit": 0,
+          "tasks": [
+            {
+              "taskId": "message:build",
+              "hash": "4362035282433069407",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            },
+            {
+              "taskId": "api:build",
+              "hash": "1444429147030815631",
+              "cacheStatus": "local-cache-hit",
+              "status": 0
+            }
+          ],
+          "libraryOutputSHA256": {
+            "index.d.cts": "827404c61e6a4fcaa0af5ae402ab606892496e468f476468f068c20ea588af61",
+            "index.cjs": "7882ec299bf0c4a27b0b7d06dda8bbb151e04ad6ccb6da8dd8eeb534a3c1ad31"
+          },
+          "diagnostics": [],
+          "http": {
+            "status": 200,
+            "body": "library-v1",
+            "path": "/"
+          }
+        },
+        {
+          "step": "bypassed",
+          "libraryInput": "incompatible",
+          "bypassed": true,
+          "exit": 1,
+          "tasks": [
+            {
+              "taskId": "message:build",
+              "hash": "4362035282433069407",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            },
+            {
+              "taskId": "api:build",
+              "hash": "1444429147030815631",
+              "cacheStatus": "cache-miss",
+              "status": 1
+            }
+          ],
+          "libraryOutputSHA256": {
+            "index.d.cts": "827404c61e6a4fcaa0af5ae402ab606892496e468f476468f068c20ea588af61",
+            "index.cjs": "7882ec299bf0c4a27b0b7d06dda8bbb151e04ad6ccb6da8dd8eeb534a3c1ad31"
+          },
+          "diagnostics": [
+            "src/app.service.ts:7:5 - error TS2322: Type 'number' is not assignable to type 'string'."
+          ]
+        },
+        {
+          "step": "recover",
+          "libraryInput": "text",
+          "bypassed": false,
+          "exit": 0,
+          "tasks": [
+            {
+              "taskId": "message:build",
+              "hash": "18178403868778760758",
+              "cacheStatus": "local-cache-hit",
+              "status": 0
+            },
+            {
+              "taskId": "api:build",
+              "hash": "1444429147030815631",
+              "cacheStatus": "local-cache-hit",
+              "status": 0
+            }
+          ],
+          "libraryOutputSHA256": {
+            "index.d.cts": "d0c184244821467cdd00cf15701d02f1fb44d027690f25479096d836c96946c0",
+            "index.cjs": "7882ec299bf0c4a27b0b7d06dda8bbb151e04ad6ccb6da8dd8eeb534a3c1ad31"
+          },
+          "diagnostics": [
+            "src/app.service.ts:7:5 - error TS2322: Type 'number' is not assignable to type 'string'."
+          ],
+          "http": {
+            "status": 200,
+            "body": "library-v1",
+            "path": "/"
+          }
+        }
+      ],
+      "versions": {
+        "nx": "24.1.1",
+        "@nx/devkit": "24.1.1",
+        "@nestjs/cli": "12.0.13",
+        "@nestjs/core": "12.5.0",
+        "@nestjs/schematics": "12.0.13",
+        "typescript": "6.0.3",
+        "@anarchitects/nest": "0.1.2"
+      }
+    },
+    "released-configured": {
+      "lane": "released-configured",
+      "lockSHA256": "7b947a00b006a09d93a725db3893e79035754e55a848d4e570e35c3c6e99281e",
+      "inputFileCount": 27,
+      "inputInventorySHA256": "f77a3e478ad72fd7952b0cd37c1c4262b416b61ec1eb6754581701f71c9c9634",
+      "edge": [
+        {
+          "source": "api",
+          "target": "message",
+          "type": "static"
+        }
+      ],
+      "appTarget": {
+        "cache": true,
+        "dependsOn": ["^build"],
+        "inputs": [
+          "default",
+          "^default",
+          {
+            "externalDependencies": ["@nestjs/cli"]
+          },
+          "{workspaceRoot}/tsconfig.json",
+          "{workspaceRoot}/tsconfig.base.json",
+          "{workspaceRoot}/apps/api/tsconfig.build.json",
+          "{workspaceRoot}/apps/api/tsconfig.json",
+          {
+            "dependentTasksOutputFiles": "**/*.d.cts"
+          }
+        ],
+        "outputs": ["{projectRoot}/dist"],
+        "metadata": {
+          "technologies": ["nest"],
+          "description": "Build the Nest project."
+        },
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "apps/api",
+          "command": "nest build"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "libraryTarget": {
+        "cache": true,
+        "inputs": [
+          "default",
+          {
+            "env": "PROOF_MESSAGE_TYPE"
+          }
+        ],
+        "outputs": ["{projectRoot}/dist"],
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "libs/message",
+          "command": "tsc -p tsconfig.json && node select-type.cjs"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "runs": [
+        {
+          "step": "prime",
+          "libraryInput": "text",
+          "bypassed": false,
+          "exit": 0,
+          "tasks": [
+            {
+              "taskId": "message:build",
+              "hash": "8386677691696644863",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            },
+            {
+              "taskId": "api:compile",
+              "hash": "13355167813514666651",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            }
+          ],
+          "libraryOutputSHA256": {
+            "index.d.cts": "d0c184244821467cdd00cf15701d02f1fb44d027690f25479096d836c96946c0",
+            "index.cjs": "7882ec299bf0c4a27b0b7d06dda8bbb151e04ad6ccb6da8dd8eeb534a3c1ad31"
+          },
+          "diagnostics": [],
+          "http": {
+            "status": 200,
+            "body": "library-v1",
+            "path": "/"
+          }
+        },
+        {
+          "step": "warm",
+          "libraryInput": "text",
+          "bypassed": false,
+          "exit": 0,
+          "tasks": [
+            {
+              "taskId": "message:build",
+              "hash": "8386677691696644863",
+              "cacheStatus": "local-cache-hit",
+              "status": 0
+            },
+            {
+              "taskId": "api:compile",
+              "hash": "10990225698044719264",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            }
+          ],
+          "libraryOutputSHA256": {
+            "index.d.cts": "d0c184244821467cdd00cf15701d02f1fb44d027690f25479096d836c96946c0",
+            "index.cjs": "7882ec299bf0c4a27b0b7d06dda8bbb151e04ad6ccb6da8dd8eeb534a3c1ad31"
+          },
+          "diagnostics": [],
+          "http": {
+            "status": 200,
+            "body": "library-v1",
+            "path": "/"
+          }
+        },
+        {
+          "step": "warm-again",
+          "libraryInput": "text",
+          "bypassed": false,
+          "exit": 0,
+          "tasks": [
+            {
+              "taskId": "message:build",
+              "hash": "8386677691696644863",
+              "cacheStatus": "local-cache-hit",
+              "status": 0
+            },
+            {
+              "taskId": "api:compile",
+              "hash": "10990225698044719264",
+              "cacheStatus": "local-cache-hit",
+              "status": 0
+            }
+          ],
+          "libraryOutputSHA256": {
+            "index.d.cts": "d0c184244821467cdd00cf15701d02f1fb44d027690f25479096d836c96946c0",
+            "index.cjs": "7882ec299bf0c4a27b0b7d06dda8bbb151e04ad6ccb6da8dd8eeb534a3c1ad31"
+          },
+          "diagnostics": [],
+          "http": {
+            "status": 200,
+            "body": "library-v1",
+            "path": "/"
+          }
+        },
+        {
+          "step": "equivalent",
+          "libraryInput": "equivalent",
+          "bypassed": false,
+          "exit": 0,
+          "tasks": [
+            {
+              "taskId": "message:build",
+              "hash": "8999264208678046082",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            },
+            {
+              "taskId": "api:compile",
+              "hash": "10990225698044719264",
+              "cacheStatus": "local-cache-hit",
+              "status": 0
+            }
+          ],
+          "libraryOutputSHA256": {
+            "index.d.cts": "d0c184244821467cdd00cf15701d02f1fb44d027690f25479096d836c96946c0",
+            "index.cjs": "7882ec299bf0c4a27b0b7d06dda8bbb151e04ad6ccb6da8dd8eeb534a3c1ad31"
+          },
+          "diagnostics": [],
+          "http": {
+            "status": 200,
+            "body": "library-v1",
+            "path": "/"
+          }
+        },
+        {
+          "step": "incompatible",
+          "libraryInput": "incompatible",
+          "bypassed": false,
+          "exit": 1,
+          "tasks": [
+            {
+              "taskId": "message:build",
+              "hash": "8865957816288227712",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            },
+            {
+              "taskId": "api:compile",
+              "hash": "14223261771698101020",
+              "cacheStatus": "cache-miss",
+              "status": 1
+            }
+          ],
+          "libraryOutputSHA256": {
+            "index.d.cts": "827404c61e6a4fcaa0af5ae402ab606892496e468f476468f068c20ea588af61",
+            "index.cjs": "7882ec299bf0c4a27b0b7d06dda8bbb151e04ad6ccb6da8dd8eeb534a3c1ad31"
+          },
+          "diagnostics": [
+            "src/app.service.ts:7:5 - error TS2322: Type 'number' is not assignable to type 'string'."
+          ]
+        },
+        {
+          "step": "bypassed",
+          "libraryInput": "incompatible",
+          "bypassed": true,
+          "exit": 1,
+          "tasks": [
+            {
+              "taskId": "message:build",
+              "hash": "8865957816288227712",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            },
+            {
+              "taskId": "api:compile",
+              "hash": "13671394508588676834",
+              "cacheStatus": "cache-miss",
+              "status": 1
+            }
+          ],
+          "libraryOutputSHA256": {
+            "index.d.cts": "827404c61e6a4fcaa0af5ae402ab606892496e468f476468f068c20ea588af61",
+            "index.cjs": "7882ec299bf0c4a27b0b7d06dda8bbb151e04ad6ccb6da8dd8eeb534a3c1ad31"
+          },
+          "diagnostics": [
+            "src/app.service.ts:7:5 - error TS2322: Type 'number' is not assignable to type 'string'."
+          ]
+        },
+        {
+          "step": "recover",
+          "libraryInput": "text",
+          "bypassed": false,
+          "exit": 0,
+          "tasks": [
+            {
+              "taskId": "message:build",
+              "hash": "8386677691696644863",
+              "cacheStatus": "local-cache-hit",
+              "status": 0
+            },
+            {
+              "taskId": "api:compile",
+              "hash": "4011195495706353588",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            }
+          ],
+          "libraryOutputSHA256": {
+            "index.d.cts": "d0c184244821467cdd00cf15701d02f1fb44d027690f25479096d836c96946c0",
+            "index.cjs": "7882ec299bf0c4a27b0b7d06dda8bbb151e04ad6ccb6da8dd8eeb534a3c1ad31"
+          },
+          "diagnostics": [],
+          "http": {
+            "status": 200,
+            "body": "library-v1",
+            "path": "/"
+          }
+        }
+      ],
+      "versions": {
+        "nx": "24.1.1",
+        "@nx/devkit": "24.1.1",
+        "@nestjs/cli": "12.0.13",
+        "@nestjs/core": "12.5.0",
+        "@nestjs/schematics": "12.0.13",
+        "typescript": "6.0.3",
+        "@anarchitects/nest": "0.1.2"
+      }
+    },
+    "merged-configured": {
+      "lane": "merged-configured",
+      "lockSHA256": "54efad2586cf76d4fab2ae1202c7947a7c842d58e62cb580c5293107c63872c4",
+      "inputFileCount": 28,
+      "inputInventorySHA256": "50d8ad5ea07482e2882e7aa38281686283ae3a882d313c04c45a1af6ee901bf9",
+      "edge": [
+        {
+          "source": "api",
+          "target": "message",
+          "type": "static"
+        }
+      ],
+      "appTarget": {
+        "cache": true,
+        "dependsOn": ["^build"],
+        "inputs": [
+          "default",
+          "^default",
+          {
+            "externalDependencies": ["@nestjs/cli"]
+          },
+          "{workspaceRoot}/tsconfig.json",
+          "{workspaceRoot}/tsconfig.base.json",
+          "{workspaceRoot}/apps/api/tsconfig.build.json",
+          "{workspaceRoot}/apps/api/tsconfig.json",
+          "!{projectRoot}/tsconfig.build.tsbuildinfo",
+          {
+            "dependentTasksOutputFiles": "**/*.d.cts"
+          }
+        ],
+        "outputs": [
+          "{projectRoot}/dist",
+          "{projectRoot}/tsconfig.build.tsbuildinfo"
+        ],
+        "metadata": {
+          "technologies": ["nest"],
+          "description": "Build the Nest project."
+        },
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "apps/api",
+          "command": "nest build"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "libraryTarget": {
+        "cache": true,
+        "inputs": [
+          "default",
+          {
+            "env": "PROOF_MESSAGE_TYPE"
+          }
+        ],
+        "outputs": ["{projectRoot}/dist"],
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "libs/message",
+          "command": "tsc -p tsconfig.json && node select-type.cjs"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "runs": [
+        {
+          "step": "prime",
+          "libraryInput": "text",
+          "bypassed": false,
+          "exit": 0,
+          "tasks": [
+            {
+              "taskId": "message:build",
+              "hash": "18178403868778760758",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            },
+            {
+              "taskId": "api:build",
+              "hash": "4797674295445973548",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            }
+          ],
+          "libraryOutputSHA256": {
+            "index.d.cts": "d0c184244821467cdd00cf15701d02f1fb44d027690f25479096d836c96946c0",
+            "index.cjs": "7882ec299bf0c4a27b0b7d06dda8bbb151e04ad6ccb6da8dd8eeb534a3c1ad31"
+          },
+          "diagnostics": [],
+          "http": {
+            "status": 200,
+            "body": "library-v1",
+            "path": "/"
+          }
+        },
+        {
+          "step": "warm",
+          "libraryInput": "text",
+          "bypassed": false,
+          "exit": 0,
+          "tasks": [
+            {
+              "taskId": "message:build",
+              "hash": "18178403868778760758",
+              "cacheStatus": "local-cache-hit",
+              "status": 0
+            },
+            {
+              "taskId": "api:build",
+              "hash": "4797674295445973548",
+              "cacheStatus": "local-cache-hit",
+              "status": 0
+            }
+          ],
+          "libraryOutputSHA256": {
+            "index.d.cts": "d0c184244821467cdd00cf15701d02f1fb44d027690f25479096d836c96946c0",
+            "index.cjs": "7882ec299bf0c4a27b0b7d06dda8bbb151e04ad6ccb6da8dd8eeb534a3c1ad31"
+          },
+          "diagnostics": [],
+          "http": {
+            "status": 200,
+            "body": "library-v1",
+            "path": "/"
+          }
+        },
+        {
+          "step": "equivalent",
+          "libraryInput": "equivalent",
+          "bypassed": false,
+          "exit": 0,
+          "tasks": [
+            {
+              "taskId": "message:build",
+              "hash": "2552750054501081346",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            },
+            {
+              "taskId": "api:build",
+              "hash": "4797674295445973548",
+              "cacheStatus": "local-cache-hit",
+              "status": 0
+            }
+          ],
+          "libraryOutputSHA256": {
+            "index.d.cts": "d0c184244821467cdd00cf15701d02f1fb44d027690f25479096d836c96946c0",
+            "index.cjs": "7882ec299bf0c4a27b0b7d06dda8bbb151e04ad6ccb6da8dd8eeb534a3c1ad31"
+          },
+          "diagnostics": [],
+          "http": {
+            "status": 200,
+            "body": "library-v1",
+            "path": "/"
+          }
+        },
+        {
+          "step": "incompatible",
+          "libraryInput": "incompatible",
+          "bypassed": false,
+          "exit": 1,
+          "tasks": [
+            {
+              "taskId": "message:build",
+              "hash": "4362035282433069407",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            },
+            {
+              "taskId": "api:build",
+              "hash": "3790223480475024041",
+              "cacheStatus": "cache-miss",
+              "status": 1
+            }
+          ],
+          "libraryOutputSHA256": {
+            "index.d.cts": "827404c61e6a4fcaa0af5ae402ab606892496e468f476468f068c20ea588af61",
+            "index.cjs": "7882ec299bf0c4a27b0b7d06dda8bbb151e04ad6ccb6da8dd8eeb534a3c1ad31"
+          },
+          "diagnostics": [
+            "src/app.service.ts:7:5 - error TS2322: Type 'number' is not assignable to type 'string'."
+          ]
+        },
+        {
+          "step": "bypassed",
+          "libraryInput": "incompatible",
+          "bypassed": true,
+          "exit": 1,
+          "tasks": [
+            {
+              "taskId": "message:build",
+              "hash": "4362035282433069407",
+              "cacheStatus": "cache-miss",
+              "status": 0
+            },
+            {
+              "taskId": "api:build",
+              "hash": "3790223480475024041",
+              "cacheStatus": "cache-miss",
+              "status": 1
+            }
+          ],
+          "libraryOutputSHA256": {
+            "index.d.cts": "827404c61e6a4fcaa0af5ae402ab606892496e468f476468f068c20ea588af61",
+            "index.cjs": "7882ec299bf0c4a27b0b7d06dda8bbb151e04ad6ccb6da8dd8eeb534a3c1ad31"
+          },
+          "diagnostics": [
+            "src/app.service.ts:7:5 - error TS2322: Type 'number' is not assignable to type 'string'."
+          ]
+        },
+        {
+          "step": "recover",
+          "libraryInput": "text",
+          "bypassed": false,
+          "exit": 0,
+          "tasks": [
+            {
+              "taskId": "message:build",
+              "hash": "18178403868778760758",
+              "cacheStatus": "local-cache-hit",
+              "status": 0
+            },
+            {
+              "taskId": "api:build",
+              "hash": "4797674295445973548",
+              "cacheStatus": "local-cache-hit",
+              "status": 0
+            }
+          ],
+          "libraryOutputSHA256": {
+            "index.d.cts": "d0c184244821467cdd00cf15701d02f1fb44d027690f25479096d836c96946c0",
+            "index.cjs": "7882ec299bf0c4a27b0b7d06dda8bbb151e04ad6ccb6da8dd8eeb534a3c1ad31"
+          },
+          "diagnostics": [],
+          "http": {
+            "status": 200,
+            "body": "library-v1",
+            "path": "/"
+          }
+        }
+      ],
+      "versions": {
+        "nx": "24.1.1",
+        "@nx/devkit": "24.1.1",
+        "@nestjs/cli": "12.0.13",
+        "@nestjs/core": "12.5.0",
+        "@nestjs/schematics": "12.0.13",
+        "typescript": "6.0.3",
+        "@anarchitects/nest": "0.1.2"
+      }
+    }
+  }
+}
