@@ -4,6 +4,8 @@ import type { HttpPlatform } from '../../utils/http-platform';
 export interface ApplicationGeneratorSchema {
   /** Explicit HTTP adapter overlay; omission retains native Nest behavior. */
   platform?: HttpPlatform;
+  unitTestRunner?: 'native' | 'vitest';
+  vitestSharedConfig?: string;
   linter?: 'native' | 'eslint';
   skipInstall?: boolean;
   name: string | number;

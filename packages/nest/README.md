@@ -138,6 +138,22 @@ and tests. Direct `yarn build` and `yarn start` in the app still use its package
 scripts. Editing those scripts changes the direct commands. Add each new script
 to the allowlist if you want to invoke it as an Nx target.
 
+### Select Nx Vitest for a new ESM app
+
+In an Nx 24.1.1 workspace, select Nx Vitest when generating a new independent full TypeScript ESM app:
+
+```sh
+yarn nx g @anarchitects/nest:application api --directory=apps/product/api --unitTestRunner=vitest --packageManager=yarn
+yarn nx test api
+yarn nx run api:test:e2e
+```
+
+Clean setup uses the matching public Nx Vitest project generator, keeps the native unit and HTTP suites and selects Node as the test environment. With no existing version selection, it aligns workspace and app tooling to Vitest and V8 coverage 4.1.12 and Vite 8.4.1. Compatible installed workspace selections take precedence. Preview and `--skipInstall` require the matching generator package to be available first. A normal run can fetch it and returns the workspace dependency install.
+
+A configured workspace reuses its applicable `@nx/vitest` registration, target name and cwd. To share unit-test settings, pass `--vitestSharedConfig=tools/vitest/shared.mjs`, or set that option in the application generator defaults. The module must default-export an object literal or `defineConfig({ ... })`. The generated local unit config composes it with the Nest config and anchors the test root to the app directory. A projects-only root config supplies suite discovery. For a workspace with other root test policy, select the module to import explicitly. The direct shared file is added to the target inputs. Declare its own imported helpers in the consumer’s effective inputs and use app-specific report paths and outputs, for example `{workspaceRoot}/reports/{projectName}.json`. Use the registered target name for custom configurations.
+
+With the ordinary target name, Nx owns `test`; `yarn workspace api test` still calls Nest’s generated package script. With a distinct registration name, both Nx targets can coexist. An omitted selector follows the explicit Nx application-generator default, then native behavior. Use `--unitTestRunner=native` to override a workspace default. The opt-in targets independent ESM apps. Select native mode for CJS/Jest or native member workflows. Nx ESLint selection has its own verified version lane below.
+
 ### Select workspace ESLint for a new app
 
 In an Nx 24.1.0 workspace, generate a fresh full TypeScript app and run its lint target:
@@ -334,6 +350,8 @@ yarn nx g @anarchitects/nest:application legacy-api --directory=packages/legacy-
 | Option                                                          | Behavior                                                                          |
 | --------------------------------------------------------------- | --------------------------------------------------------------------------------- |
 | `--type=esm` / `--type=cjs`                                     | ESM with Vitest is the default; CommonJS uses Jest. Both use the native scaffold. |
+| `--unitTestRunner=vitest` / `--unitTestRunner=native`           | Select Nx Vitest or native scaffold testing.                                      |
+| `--vitestSharedConfig=<path>`                                   | Workspace-relative shared Vitest unit config module.                              |
 | `--linter=eslint` / `--linter=native`                           | Select Nx ESLint or native scaffold tooling for this app.                         |
 | `--directory`                                                   | Exact destination for the independent package.                                    |
 | `--strict`                                                      | Strict TypeScript; enabled by default.                                            |

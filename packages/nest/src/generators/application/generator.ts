@@ -14,6 +14,7 @@ import {
   prepareEslintManifest,
   applicationLintTarget,
 } from './eslint';
+import { planApplicationVitest } from './vitest';
 import { posix } from 'node:path';
 import { runNestSchematic } from '../../generation-adapter/run-nest-schematic';
 import { treePath } from '../../generation-adapter/tree-snapshot';
@@ -56,22 +57,55 @@ export async function applicationGenerator(
   tree: Tree,
   options: ApplicationGeneratorSchema
 ): Promise<GeneratorCallback | undefined> {
-  const { linter, ...native } = options;
-  if (linter === undefined || linter === 'native')
-    return generateNative(tree, native);
-  if (linter !== 'eslint')
+  const { linter, unitTestRunner, vitestSharedConfig, ...native } = options;
+  if (linter && !['native', 'eslint'].includes(linter))
     throw new Error('Choose --linter=eslint or --linter=native.');
+  if (unitTestRunner && !['native', 'vitest'].includes(unitTestRunner))
+    throw new Error(
+      'Choose --unitTestRunner=vitest or --unitTestRunner=native.'
+    );
+  if (vitestSharedConfig && unitTestRunner === undefined)
+    throw new Error(
+      '--vitestSharedConfig requires explicit Nx Vitest selection.'
+    );
+  if (linter !== 'eslint' && unitTestRunner !== 'vitest')
+    return generateNative(tree, native);
   const { root, name } = applicationLocation(native);
-  const setup = await planApplicationEslint(tree, root, native);
-  const target = await stageTree(tree, async (staged) => {
+  const vitest =
+    unitTestRunner === 'vitest'
+      ? await planApplicationVitest(tree, root, name, options)
+      : undefined;
+  if (unitTestRunner === 'vitest' && !vitest) {
+    logger.info(
+      'Nx Vitest is already configured for ' +
+        name +
+        '. Existing app files were preserved.'
+    );
+    return;
+  }
+  const eslint =
+    linter === 'eslint'
+      ? await planApplicationEslint(tree, root, native)
+      : undefined;
+  await stageTree(tree, async (staged) => {
     await generateNative(staged, { ...native, skipInstall: true });
-    prepareEslintManifest(staged, root);
-    if (setup) await setup(staged, name);
-    return applicationLintTarget(staged, root);
+    if (linter === 'eslint') {
+      prepareEslintManifest(staged, root);
+      if (eslint) await eslint(staged, name);
+      logger.info(
+        `Use nx run ${name}:${applicationLintTarget(
+          staged,
+          root
+        )} to lint this application with the workspace ESLint policy.`
+      );
+    }
+    if (vitest) {
+      const target = await vitest(staged);
+      logger.info(
+        `Use nx run ${name}:${target} to test this application with Nx Vitest.`
+      );
+    }
   });
-  logger.info(
-    `Use nx run ${name}:${target} to lint this application with the workspace ESLint policy.`
-  );
   return installAfterGeneration(tree, native.skipInstall, true);
 }
 

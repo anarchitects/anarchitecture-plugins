@@ -130,13 +130,13 @@ async function generateMember(
   }
   const ownerRoot = selected.root === '.' ? '' : treePath(selected.root);
   const at = (path: string) => posix.join(ownerRoot, path);
-  if (
-    tree.exists(at('project.json')) &&
-    readJson(tree, at('project.json')).metadata?.['@anarchitects/nest']
-      ?.linter === 'eslint'
-  ) {
+  const tooling = tree.exists(at('project.json'))
+    ? readJson(tree, at('project.json')).metadata?.['@anarchitects/nest']
+    : undefined;
+  if (tooling?.linter === 'eslint' || tooling?.unitTestRunner === 'vitest') {
+    const selection = tooling.linter === 'eslint' ? 'ESLint' : 'Vitest';
     throw new Error(
-      'Native Nest member generation is unavailable for this ESLint-selected app. Generate an independent project with --directory instead.'
+      `Native Nest member generation is unavailable for this ${selection}-selected app. Generate an independent project with --directory instead.`
     );
   }
   if (!tree.exists(at('package.json')) || !tree.exists(at('tsconfig.json'))) {
