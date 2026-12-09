@@ -93,7 +93,17 @@ describe('native Nest application generator', () => {
         'utf8'
       )
     );
-    const { skipInstall, platform, linter, ...properties } = wrapper.properties;
+    const {
+      skipInstall,
+      platform,
+      linter,
+      unitTestRunner,
+      vitestSharedConfig,
+      ...properties
+    } = wrapper.properties;
+    expect(unitTestRunner.enum).toEqual(['native', 'vitest']);
+    expect(unitTestRunner.default).toBeUndefined();
+    expect(vitestSharedConfig.type).toBe('string');
     expect(linter.enum).toEqual(['native', 'eslint']);
     expect(linter.default).toBeUndefined();
     expect(skipInstall.type).toBe('boolean');
@@ -587,5 +597,67 @@ describe('explicit ESLint application ownership', () => {
     `,
       true
     );
+  });
+});
+
+describe('explicit Nx Vitest selection', () => {
+  it('resolves scoped targets, retains direct scripts and composes an explicit shared policy', () => {
+    runApplication(String.raw`
+      local('./dist/utils/installed-nest-package').installedNestPackageResolver=()=> (_,name)=>({
+        version: {'nx':'24.1.1','@nx/vitest':'24.1.1','vitest':'4.1.12','vite':'8.4.1'}[name]
+      });
+      const plugins=[{plugin:'@nx/vitest',include:['apps/**'],options:{testTargetName:'unit',cwd:'workspaceRoot'}}];
+      tree.write('nx.json',JSON.stringify({plugins}));
+      tree.write('package.json',JSON.stringify({private:true,workspaces:['apps/*'],devDependencies:{vitest:'4.1.12',vite:'8.4.1'}}));
+      tree.write('tools/shared.mjs','export default {test:{env:{EXAMPLE:"ok"}}};');
+      const options={name:'api',directory:'apps/api',unitTestRunner:'vitest',vitestSharedConfig:'tools/shared.mjs',skipInstall:true};
+      await applicationGenerator(tree,options);
+      const project=JSON.parse(tree.read('apps/api/project.json'));
+      assert.deepEqual(project.targets.unit.inputs,['...','{workspaceRoot}/tools/shared.mjs']);
+      assert.match(tree.read('apps/api/vitest.config.ts','utf8'),/mergeConfig\(shared, nativeConfig\)/);
+      assert.match(tree.read('apps/api/vitest.config.ts','utf8'),/root: import.meta.dirname/);
+      const manifest=JSON.parse(tree.read('apps/api/package.json'));
+      assert.equal(manifest.scripts.test,'vitest run');
+      assert.ok(manifest.nx.includedScripts.includes('test'));
+      const before=snapshotNxTree(tree);
+      await applicationGenerator(tree,options);
+      assert.deepEqual(snapshotNxTree(tree),before);
+      await assert.rejects(()=>local('./dist/generators/sub-app/generator').default(tree,{name:'other',project:'api'}),/Vitest-selected/);
+      for(const value of [{directory:'other',name:'other'},{type:'cjs'}, {minimal:true}, {vitestSharedConfig:'absent.ts'}]) {
+        await assert.rejects(()=>applicationGenerator(tree,{...options,...value}));
+        assert.deepEqual(snapshotNxTree(tree),before);
+      }
+    `);
+  });
+});
+
+describe('Nx Vitest workspace compatibility', () => {
+  it('rejects ambiguous ownership and incompatible versions without changing the Tree', () => {
+    runApplication(String.raw`
+      const versions={'nx':'24.1.1','@nx/vitest':'24.1.1','vitest':'4.1.12','vite':'8.4.1','@vitest/coverage-v8':'4.1.12'};
+      local('./dist/utils/installed-nest-package').installedNestPackageResolver=()=> (_,n)=>({version:versions[n]});
+      tree.write('package.json',JSON.stringify({name:'root',private:true,workspaces:['apps/*'],devDependencies:{vitest:'^4.1.2',vite:'^8.0.0','@vitest/coverage-v8':'^4.1.2'}}));
+      const options={name:'api',directory:'apps/api',unitTestRunner:'vitest',skipInstall:true};
+      const rejects=async(pattern)=>{
+        const before=snapshotNxTree(tree);
+        await assert.rejects(()=>applicationGenerator(tree,options),pattern);
+        assert.deepEqual(snapshotNxTree(tree),before);
+      };
+      tree.write('nx.json',JSON.stringify({plugins:['@nx/vitest','@nx/vitest']}));
+      await rejects(/exactly one/);
+      tree.write('nx.json',JSON.stringify({plugins:[{plugin:'@nx/vitest',options:{testTargetName:'start:prod'}}]}));
+      await rejects(/Competing package script/);
+      tree.write('nx.json',JSON.stringify({plugins:['@nx/vitest']}));
+      tree.write('vitest.config.ts','export default {test:{env:{POLICY:"strict"}}};');
+      await rejects(/vitestSharedConfig/);
+      await assert.rejects(()=>applicationGenerator(tree,{...options,vitestSharedConfig:'vitest.config.ts',type:'cjs'}),/TypeScript ESM/);
+      tree.write('vitest.config.ts','export default () => ({test:{}});');
+      const before=snapshotNxTree(tree);
+      await assert.rejects(()=>applicationGenerator(tree,{...options,vitestSharedConfig:'vitest.config.ts'}),/config object/);
+      assert.deepEqual(snapshotNxTree(tree),before);
+      tree.delete('vitest.config.ts');
+      versions['@vitest/coverage-v8']='4.1.10';
+      await rejects(/Align workspace Vitest/);
+    `);
   });
 });

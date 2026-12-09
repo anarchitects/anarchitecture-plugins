@@ -4,6 +4,15 @@
   "title": "Nest Application Options Schema",
   "type": "object",
   "properties": {
+    "unitTestRunner": {
+      "type": "string",
+      "enum": ["native", "vitest"],
+      "description": "Use native scaffold tooling or select Nx Vitest for a new independent full TypeScript ESM app."
+    },
+    "vitestSharedConfig": {
+      "type": "string",
+      "description": "Workspace-relative module exporting a shared Vitest config object for the selected unit target."
+    },
     "linter": {
       "type": "string",
       "enum": ["native", "eslint"],
