@@ -17,6 +17,7 @@ import {
   matchesScope,
   nestLifecycleTargets,
 } from '../../utils/plugin-registration';
+import { applicationLintTarget } from './eslint';
 import type { ApplicationGeneratorSchema } from './schema';
 
 const nxVersion = '24.1.1';
@@ -27,7 +28,7 @@ const verified = {
   vite: '8.4.1',
 };
 
-function selectedRegistration(tree: Tree, root: string) {
+function selectedRegistration(tree: Tree, root: string, lintTarget?: string) {
   const nx = readNxJson(tree);
   const registrations = (nx?.plugins ?? [])
     .map((entry) => (typeof entry === 'string' ? { plugin: entry } : entry))
@@ -47,6 +48,21 @@ function selectedRegistration(tree: Tree, root: string) {
     | { testTargetName?: string; cwd?: string; ciTargetName?: string }
     | undefined;
   const target = options?.testTargetName ?? 'test';
+  const ciTarget = options?.ciTargetName;
+  if (
+    lintTarget &&
+    (lintTarget === target ||
+      lintTarget === ciTarget ||
+      (ciTarget && lintTarget.startsWith(ciTarget + '--')))
+  ) {
+    throw new Error(
+      'ESLint and Vitest both claim "' +
+        lintTarget +
+        '" at ' +
+        root +
+        '. Give the registrations distinct target names.'
+    );
+  }
   const defaults = nx?.targetDefaults?.[target];
   if (
     typeof target !== 'string' ||
@@ -297,6 +313,8 @@ export async function planApplicationVitest(
     );
 
   if (tree.children(root).length || tree.isFile(root)) {
+    if (options.linter === 'eslint')
+      selectedRegistration(tree, root, applicationLintTarget(tree, root));
     const projectFile = root + '/project.json';
     const project = tree.isFile(projectFile) && readJson(tree, projectFile);
     const previous = project?.metadata?.['@anarchitects/nest'];
@@ -356,7 +374,13 @@ export async function planApplicationVitest(
         skipFormat: true,
       });
     }
-    const selected = selectedRegistration(staged, root);
+    const selected = selectedRegistration(
+      staged,
+      root,
+      options.linter === 'eslint'
+        ? applicationLintTarget(staged, root)
+        : undefined
+    );
     if (selected?.target !== target)
       throw new Error(
         'Nx setup did not give the selected Vitest target ownership at ' + root

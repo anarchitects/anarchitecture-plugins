@@ -152,11 +152,18 @@ Clean setup uses the matching public Nx Vitest project generator, keeps the nati
 
 A configured workspace reuses its applicable `@nx/vitest` registration, target name and cwd. To share unit-test settings, pass `--vitestSharedConfig=tools/vitest/shared.mjs`, or set that option in the application generator defaults. The module must default-export an object literal or `defineConfig({ ... })`. The generated local unit config composes it with the Nest config and anchors the test root to the app directory. A projects-only root config supplies suite discovery. For a workspace with other root test policy, select the module to import explicitly. The direct shared file is added to the target inputs. Declare its own imported helpers in the consumer’s effective inputs and use app-specific report paths and outputs, for example `{workspaceRoot}/reports/{projectName}.json`. Use the registered target name for custom configurations.
 
-With the ordinary target name, Nx owns `test`; `yarn workspace api test` still calls Nest’s generated package script. With a distinct registration name, both Nx targets can coexist. An omitted selector follows the explicit Nx application-generator default, then native behavior. Use `--unitTestRunner=native` to override a workspace default. The opt-in targets independent ESM apps. Select native mode for CJS/Jest or native member workflows. Nx ESLint selection has its own verified version lane below.
+With the ordinary target name, Nx owns `test`; `yarn workspace api test` still calls Nest’s generated package script. With a distinct registration name, both Nx targets can coexist. An omitted selector follows the explicit Nx application-generator default, then native behavior. Use `--unitTestRunner=native` to override a workspace default. The opt-in targets independent ESM apps. Select native mode for CJS/Jest or native member workflows. On Nx 24.1.1 you can select both integrations for the same ESM app:
+
+```sh
+yarn nx g @anarchitects/nest:application api --directory=apps/api --type=esm --linter=eslint --unitTestRunner=vitest --packageManager=yarn
+yarn nx run-many -p api -t lint test
+```
+
+With custom registrations, use the workspace’s target names. Give ESLint a name distinct from the Vitest unit target, CI target and the CI target’s `--` namespace for individual suites. If your ESLint policy enforces module boundaries, check that it permits your selected shared config import from the app’s `vitest.config.ts`. For joint preview or `--skipInstall`, preinstall both matching Nx generator packages.
 
 ### Select workspace ESLint for a new app
 
-In an Nx 24.1.0 workspace, generate a fresh full TypeScript app and run its lint target:
+In an Nx 24.1.0 or 24.1.1 workspace, generate a fresh full TypeScript app and run its lint target:
 
 ```sh
 yarn nx g @anarchitects/nest:application api --directory=apps/product/api --linter=eslint --packageManager=yarn
@@ -166,7 +173,7 @@ yarn nx lint api
 In a clean workspace the generator composes the matching public Nx ESLint project generator.
 Nx adds the dependencies, plugin registration, root flat config and app config. Normal generation
 can fetch the matching generator and installs the workspace dependencies after writing files.
-For preview or `--skipInstall`, make `@nx/eslint@24.1.0` available first. A successful
+For preview or `--skipInstall`, make the matching version of `@nx/eslint` available first. A successful
 `--skipInstall` leaves installation to you. If the deferred install fails, resolve the
 package-manager diagnostic and run the workspace install again.
 

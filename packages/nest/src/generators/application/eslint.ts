@@ -18,7 +18,6 @@ import {
 } from '../../utils/plugin-registration';
 import type { ApplicationGeneratorSchema } from './schema';
 
-const nxLane = '24.1.0';
 const flatConfig = /^eslint\.config\.(js|mjs|cjs)$/;
 const lintPolicy = /^(?:eslint\.config\.|\.eslintrc(?:\.|$)|\.eslintignore$)/;
 
@@ -134,12 +133,13 @@ export async function planApplicationEslint(
   }
   const load = createRequire(join(tree.root, 'package.json'));
   const installed = installedNestPackageResolver(tree.root);
+  const nxLane = installed('package.json', 'nx')?.version;
   if (
-    installed('package.json', 'nx')?.version !== nxLane ||
+    (nxLane !== '24.1.0' && nxLane !== '24.1.1') ||
     process.env.ESLINT_USE_FLAT_CONFIG === 'false'
   ) {
     throw new Error(
-      'This ESLint generator path requires Nx ' + nxLane + ' and flat config.'
+      'This ESLint generator path requires Nx 24.1.0 or 24.1.1 and flat config.'
     );
   }
   const plugin = installed('package.json', '@nx/eslint')?.version;
