@@ -11,7 +11,7 @@ import { treePath } from '../generation-adapter/tree-snapshot';
 import { createNestBuildTarget } from './build-target';
 import { createNestStartTarget } from './start-target';
 import { readBuildOutputs } from './read-build-outputs';
-import { readNamedInputs } from './named-inputs';
+import { readProjectSettings } from './project-settings';
 
 const shellArgument = (value: string) => `'${value.replace(/'/g, `'\\''`)}'`;
 
@@ -38,10 +38,12 @@ export function nativeMemberProjects(
     // A standalone nested Nest config owns its own targets.
     if (existsSync(join(context.workspaceRoot, root, 'nest-cli.json')))
       continue;
-    const outputs = readBuildOutputs(context.workspaceRoot, ownerRoot, name);
+    const outputs = readBuildOutputs(context.workspaceRoot, ownerRoot, {
+      nativeProjectName: name,
+    });
     const build = createNestBuildTarget(
       root,
-      readNamedInputs(root, context),
+      readProjectSettings(root, context).namedInputs,
       buildTargetName,
       {
         ...outputs,

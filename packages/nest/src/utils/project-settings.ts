@@ -7,25 +7,31 @@ import {
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
-/** Read project named inputs relative to the workspace, independent of process.cwd(). */
-export function readNamedInputs(
+type ProjectSettings = Pick<
+  ProjectConfiguration,
+  'namedInputs' | 'projectType'
+>;
+
+/** Read the project settings used by Nest target inference. */
+export function readProjectSettings(
   projectRoot: string,
   context: CreateNodesContext
-): NonNullable<ProjectConfiguration['namedInputs']> {
+): ProjectSettings {
   const packagePath = join(context.workspaceRoot, projectRoot, 'package.json');
   const projectPath = join(context.workspaceRoot, projectRoot, 'project.json');
   const packageConfig = existsSync(packagePath)
-    ? readJsonFile<{ nx?: Pick<ProjectConfiguration, 'namedInputs'> }>(
-        packagePath
-      )
+    ? readJsonFile<{ nx?: ProjectSettings }>(packagePath)
     : undefined;
   const projectConfig = existsSync(projectPath)
-    ? readJsonFile<Pick<ProjectConfiguration, 'namedInputs'>>(projectPath)
+    ? readJsonFile<ProjectSettings>(projectPath)
     : undefined;
 
   return {
-    ...context.nxJsonConfiguration.namedInputs,
-    ...packageConfig?.nx?.namedInputs,
-    ...projectConfig?.namedInputs,
+    projectType: projectConfig?.projectType ?? packageConfig?.nx?.projectType,
+    namedInputs: {
+      ...context.nxJsonConfiguration.namedInputs,
+      ...packageConfig?.nx?.namedInputs,
+      ...projectConfig?.namedInputs,
+    },
   };
 }

@@ -61,6 +61,7 @@ describe('effective Nest build outputs', () => {
         compilerOptions: { outDir: 'ignored' },
       });
       expect(output()).toEqual({
+        hashDependencyDeclarations: true,
         outputs: ['{projectRoot}/custom-dist'],
         configInputs: ['{workspaceRoot}/apps/api/configs/custom.json'],
       });
@@ -82,6 +83,7 @@ describe('effective Nest build outputs', () => {
       extends: '../../config/intermediate.json',
     });
     expect(output()).toEqual({
+      hashDependencyDeclarations: true,
       outputs: ['{workspaceRoot}/dist/api'],
       configInputs: [
         '{workspaceRoot}/apps/api/tsconfig.build.json',

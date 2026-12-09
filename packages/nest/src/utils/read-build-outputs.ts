@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-import { readJsonFile } from '@nx/devkit';
+import { readJsonFile, type ProjectConfiguration } from '@nx/devkit';
 import { existsSync, lstatSync, realpathSync } from 'node:fs';
 import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import * as ts from 'typescript';
@@ -13,6 +13,7 @@ import {
 export interface NestBuildOutputs {
   outputs: string[];
   configInputs: string[];
+  hashDependencyDeclarations?: boolean;
   /** Compiler-generated input to exclude from the build that produces it. */
   buildInfoFile?: string;
   /** Let Nx hash all external dependencies when installed config packages are read. */
@@ -23,7 +24,13 @@ export interface NestBuildOutputs {
 export function readBuildOutputs(
   workspaceRoot: string,
   projectRoot: string,
-  nativeProjectName?: string
+  {
+    nativeProjectName,
+    projectType,
+  }: {
+    nativeProjectName?: string;
+    projectType?: ProjectConfiguration['projectType'];
+  } = {}
 ): NestBuildOutputs {
   // TypeScript resolves package-based extends through real paths. Use the same
   // workspace identity even when the checkout itself is reached via a symlink.
@@ -60,6 +67,14 @@ export function readBuildOutputs(
     return path;
   }
 
+  const builder = nestConfig.compilerOptions?.builder ?? 'tsc';
+  const standaloneTsc =
+    !nativeProjectName &&
+    !nestConfig.monorepo &&
+    !Object.keys(nestConfig.projects ?? {}).length &&
+    !nestConfig.compilerOptions?.webpack &&
+    (typeof builder === 'string' ? builder : builder.type) === 'tsc';
+
   if (existsSync(configPath)) {
     const parsed = ts.getParsedCommandLineOfConfigFile(
       configPath,
@@ -84,15 +99,7 @@ export function readBuildOutputs(
       [];
     if (errors.length) throw configError(configPath, errors);
     outDir = canonicalWorkspacePath(parsed?.options.outDir);
-    const builder = nestConfig.compilerOptions?.builder ?? 'tsc';
-    if (
-      parsed &&
-      !nativeProjectName &&
-      !nestConfig.monorepo &&
-      !Object.keys(nestConfig.projects ?? {}).length &&
-      !nestConfig.compilerOptions?.webpack &&
-      (typeof builder === 'string' ? builder : builder.type) === 'tsc'
-    ) {
+    if (parsed && standaloneTsc) {
       buildInfoFile = canonicalWorkspacePath(
         ts.getTsBuildInfoEmitOutputFilePath(parsed.options)
       );
@@ -119,6 +126,11 @@ export function readBuildOutputs(
   }
   return {
     outputs,
+    ...(standaloneTsc &&
+      projectType !== 'library' &&
+      nestConfig.type !== 'library' && {
+        hashDependencyDeclarations: true,
+      }),
     ...(buildInfoOutput && { buildInfoFile: buildInfoOutput }),
     ...([...configFiles].some((path) =>
       path.split(sep).includes('node_modules')

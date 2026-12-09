@@ -31,6 +31,14 @@ export function createNestBuildTarget(
     inputs: [
       inputName,
       `^${inputName}`,
+      ...(buildOutputs.hashDependencyDeclarations
+        ? [
+            {
+              dependentTasksOutputFiles: '**/*.{d.ts,d.mts,d.cts}',
+              transitive: true,
+            },
+          ]
+        : []),
       // Without an explicit filter Nx hashes all external dependencies, including
       // installed tsconfig packages and their transitive base configurations.
       ...(buildOutputs.usesPackageConfigs
