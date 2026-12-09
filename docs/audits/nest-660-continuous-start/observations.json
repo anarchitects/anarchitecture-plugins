@@ -1,0 +1,475 @@
+{
+  "date": "2026-12-09",
+  "workspaceRevision": "8ac33f0ca758d8e784e59805e358c1bd9dd3b1c6",
+  "platform": "macOS arm64",
+  "node": "24.22.3",
+  "yarn": "4.19.0",
+  "nx": "24.1.1",
+  "dependentProbe": [
+    "const { appendFileSync } = require('node:fs');",
+    "const mark = (name) => appendFileSync(process.env.PROOF_LOG, JSON.stringify({name,pid:process.pid,ms:Date.now()})+'\\n');",
+    "(async () => {",
+    "  mark('dependent');",
+    "  if (process.env.PROOF_CASE === 'fail') return;",
+    "  try {",
+    "    const response = await fetch(process.env.PROOF_URL, {signal: AbortSignal.timeout(2500)});",
+    "    const body = await response.text();",
+    "    if (response.status !== 200 || body !== process.env.PROOF_BODY) throw Error('unexpected-response');",
+    "    mark('verified200');",
+    "    if (['interrupt','crash'].includes(process.env.PROOF_CASE)) await new Promise(r=>setTimeout(r,14000));",
+    "  } catch(e) { mark(e.cause?.code || e.message); process.exitCode = 1; }",
+    "})();"
+  ],
+  "lanes": {
+    "official": {
+      "lockSHA256": "56dbee341313aee0402a44ff7fa8494280b09d70479299e03820e73bc406e7a6",
+      "ordinary": {
+        "continuous": true,
+        "executor": "@nx/js:node",
+        "defaultConfiguration": "development",
+        "dependsOn": ["build"],
+        "readyWhen": {
+          "signal": true
+        },
+        "options": {
+          "buildTarget": "api:build",
+          "runBuildTargetDependencies": false
+        },
+        "configurations": {
+          "development": {
+            "buildTarget": "api:build:development"
+          },
+          "production": {
+            "buildTarget": "api:build:production"
+          }
+        },
+        "parallelism": true
+      },
+      "selected": {
+        "continuous": true,
+        "executor": "@nx/js:node",
+        "defaultConfiguration": "development",
+        "dependsOn": ["build"],
+        "readyWhen": {
+          "signal": true
+        },
+        "options": {
+          "buildTarget": "api:build",
+          "runBuildTargetDependencies": false
+        },
+        "configurations": {
+          "development": {
+            "buildTarget": "api:build:development"
+          },
+          "production": {
+            "buildTarget": "api:build:production"
+          }
+        },
+        "parallelism": true
+      },
+      "selectedName": "serve",
+      "runs": [
+        {
+          "mode": "default",
+          "case": "success",
+          "events": ["bootstrap", "listening", "dependent", "verified200"],
+          "nxExit": 0,
+          "elapsedSeconds": 4.8,
+          "sigintSentToNxPid": false,
+          "appProcessesAliveBeforeTeardown": 0,
+          "portBindableBeforeTeardown": true,
+          "diagnostics": [
+            "NX  Process exited with code null, waiting for changes to restart..."
+          ],
+          "millisecondsFromFirstMarker": [0, 1508, 1657, 1684]
+        },
+        {
+          "mode": "signal-bound",
+          "case": "fail",
+          "events": ["bootstrap", "exit37"],
+          "nxExit": 1,
+          "elapsedSeconds": 13.1,
+          "sigintSentToNxPid": false,
+          "appProcessesAliveBeforeTeardown": 0,
+          "portBindableBeforeTeardown": true,
+          "diagnostics": [
+            "Task \"api:serve:development\" did not become ready within 12.0s (readyWhen: signal).",
+            "NX  Process exited with code 37, waiting for changes to restart..."
+          ],
+          "millisecondsFromFirstMarker": [0, 1500]
+        },
+        {
+          "mode": "default",
+          "case": "interrupt",
+          "events": ["bootstrap", "listening", "dependent", "verified200"],
+          "nxExit": 130,
+          "elapsedSeconds": 3.3,
+          "sigintSentToNxPid": true,
+          "appProcessesAliveBeforeTeardown": 0,
+          "portBindableBeforeTeardown": true,
+          "diagnostics": [],
+          "millisecondsFromFirstMarker": [0, 1507, 1660, 1692]
+        },
+        {
+          "mode": "default",
+          "case": "crash",
+          "events": [
+            "bootstrap",
+            "listening",
+            "dependent",
+            "verified200",
+            "exit37"
+          ],
+          "nxExit": 0,
+          "elapsedSeconds": 17.2,
+          "sigintSentToNxPid": false,
+          "appProcessesAliveBeforeTeardown": 0,
+          "portBindableBeforeTeardown": true,
+          "diagnostics": [
+            "NX  Process exited with code 37, waiting for changes to restart..."
+          ],
+          "millisecondsFromFirstMarker": [0, 1507, 1660, 1688, 3509]
+        },
+        {
+          "mode": "no-watch",
+          "case": "success",
+          "events": ["bootstrap", "listening", "dependent", "verified200"],
+          "nxExit": 0,
+          "elapsedSeconds": 4.0,
+          "sigintSentToNxPid": false,
+          "appProcessesAliveBeforeTeardown": 0,
+          "portBindableBeforeTeardown": true,
+          "diagnostics": ["NX   Process exited with code null"],
+          "millisecondsFromFirstMarker": [0, 1512, 1656, 1683]
+        },
+        {
+          "mode": "no-watch",
+          "case": "fail",
+          "events": ["bootstrap", "exit37"],
+          "nxExit": 1,
+          "elapsedSeconds": 2.8,
+          "sigintSentToNxPid": false,
+          "appProcessesAliveBeforeTeardown": 0,
+          "portBindableBeforeTeardown": true,
+          "diagnostics": [
+            "NX   Process exited with code 37",
+            "Task \"api:serve:development\" is continuous but exited with code 1"
+          ],
+          "millisecondsFromFirstMarker": [0, 1501]
+        },
+        {
+          "mode": "no-watch",
+          "case": "crash",
+          "events": [
+            "bootstrap",
+            "listening",
+            "dependent",
+            "verified200",
+            "exit37"
+          ],
+          "nxExit": 1,
+          "elapsedSeconds": 17.0,
+          "sigintSentToNxPid": false,
+          "appProcessesAliveBeforeTeardown": 0,
+          "portBindableBeforeTeardown": true,
+          "diagnostics": [
+            "NX   Process exited with code 37",
+            "Task \"api:serve:development\" is continuous but exited with code 1"
+          ],
+          "millisecondsFromFirstMarker": [0, 1511, 1662, 1690, 3513]
+        }
+      ]
+    },
+    "released": {
+      "lockSHA256": "201b90d29017d0c76e8e137d8e268f0911da641372a9eeece73272bbf8ab3a1a",
+      "ordinary": {
+        "executor": "nx:run-script",
+        "metadata": {
+          "technologies": ["nest"],
+          "description": "Start the Nest project.",
+          "scriptContent": "nest start",
+          "runCommand": "yarn start"
+        },
+        "options": {
+          "script": "start"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "selected": {
+        "continuous": true,
+        "cache": false,
+        "metadata": {
+          "technologies": ["nest"],
+          "description": "Start the Nest project."
+        },
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "apps/api",
+          "command": "nest start"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "selectedName": "launch",
+      "runs": [
+        {
+          "mode": "default",
+          "case": "success",
+          "events": ["dependent", "ECONNREFUSED"],
+          "nxExit": 1,
+          "elapsedSeconds": 0.5,
+          "sigintSentToNxPid": false,
+          "appProcessesAliveBeforeTeardown": 0,
+          "portBindableBeforeTeardown": true,
+          "diagnostics": [],
+          "millisecondsFromFirstMarker": [0, 20]
+        },
+        {
+          "mode": "default",
+          "case": "fail",
+          "events": ["dependent"],
+          "nxExit": 0,
+          "elapsedSeconds": 0.5,
+          "sigintSentToNxPid": false,
+          "appProcessesAliveBeforeTeardown": 0,
+          "portBindableBeforeTeardown": true,
+          "diagnostics": [],
+          "millisecondsFromFirstMarker": [0]
+        },
+        {
+          "mode": "default",
+          "case": "direct-fail",
+          "events": ["bootstrap", "exit37"],
+          "nxExit": 1,
+          "elapsedSeconds": 2.9,
+          "sigintSentToNxPid": false,
+          "appProcessesAliveBeforeTeardown": 0,
+          "portBindableBeforeTeardown": true,
+          "diagnostics": [
+            "Warning: command \"nest start\" exited with non-zero status code / Task \"api:launch\" is continuous but exited with code 37"
+          ],
+          "millisecondsFromFirstMarker": [0, 1501]
+        },
+        {
+          "mode": "http",
+          "case": "success",
+          "events": ["bootstrap", "listening", "dependent", "verified200"],
+          "nxExit": 0,
+          "elapsedSeconds": 3.1,
+          "sigintSentToNxPid": false,
+          "appProcessesAliveBeforeTeardown": 0,
+          "portBindableBeforeTeardown": true,
+          "diagnostics": [],
+          "millisecondsFromFirstMarker": [0, 1512, 1614, 1637]
+        },
+        {
+          "mode": "http",
+          "case": "fail",
+          "events": ["bootstrap", "exit37"],
+          "nxExit": 1,
+          "elapsedSeconds": 2.9,
+          "sigintSentToNxPid": false,
+          "appProcessesAliveBeforeTeardown": 0,
+          "portBindableBeforeTeardown": true,
+          "diagnostics": [
+            "Warning: command \"nest start\" exited with non-zero status code / Task \"api:launch\" is continuous but exited with code 37"
+          ],
+          "millisecondsFromFirstMarker": [0, 1501]
+        },
+        {
+          "mode": "http",
+          "case": "interrupt",
+          "events": ["bootstrap", "listening", "dependent", "verified200"],
+          "nxExit": 130,
+          "elapsedSeconds": 3.2,
+          "sigintSentToNxPid": true,
+          "appProcessesAliveBeforeTeardown": 0,
+          "portBindableBeforeTeardown": true,
+          "diagnostics": [],
+          "millisecondsFromFirstMarker": [0, 1506, 1604, 1628]
+        },
+        {
+          "mode": "http",
+          "case": "crash",
+          "events": [
+            "bootstrap",
+            "listening",
+            "dependent",
+            "verified200",
+            "exit37"
+          ],
+          "nxExit": 1,
+          "elapsedSeconds": 17.2,
+          "sigintSentToNxPid": false,
+          "appProcessesAliveBeforeTeardown": 0,
+          "portBindableBeforeTeardown": true,
+          "diagnostics": [
+            "Warning: command \"nest start\" exited with non-zero status code / Task \"api:launch\" is continuous but exited with code 37"
+          ],
+          "millisecondsFromFirstMarker": [0, 1504, 1637, 1662, 3506]
+        },
+        {
+          "mode": "missing-route",
+          "case": "success",
+          "events": ["bootstrap", "listening"],
+          "nxExit": 1,
+          "elapsedSeconds": 6.4,
+          "sigintSentToNxPid": false,
+          "appProcessesAliveBeforeTeardown": 0,
+          "portBindableBeforeTeardown": true,
+          "diagnostics": [
+            "Task \"api:launch\" did not become ready within 6.0s (readyWhen: url http://127.0.0.1:{PORT}/missing)."
+          ],
+          "millisecondsFromFirstMarker": [0, 1507]
+        }
+      ]
+    },
+    "merged": {
+      "lockSHA256": "05b7859cd38723944cccb02067d39834e86fa24ea4023ad83af5f43f85a23e98",
+      "ordinary": {
+        "continuous": true,
+        "cache": false,
+        "metadata": {
+          "technologies": ["nest"],
+          "description": "Start the Nest project."
+        },
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "apps/api",
+          "command": "nest start"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "selected": {
+        "continuous": true,
+        "cache": false,
+        "metadata": {
+          "technologies": ["nest"],
+          "description": "Start the Nest project."
+        },
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "apps/api",
+          "command": "nest start"
+        },
+        "configurations": {},
+        "parallelism": true
+      },
+      "selectedName": "start",
+      "runs": [
+        {
+          "mode": "default",
+          "case": "success",
+          "events": ["dependent", "ECONNREFUSED"],
+          "nxExit": 1,
+          "elapsedSeconds": 0.5,
+          "sigintSentToNxPid": false,
+          "appProcessesAliveBeforeTeardown": 0,
+          "portBindableBeforeTeardown": true,
+          "diagnostics": [],
+          "millisecondsFromFirstMarker": [0, 22]
+        },
+        {
+          "mode": "default",
+          "case": "fail",
+          "events": ["dependent"],
+          "nxExit": 0,
+          "elapsedSeconds": 0.5,
+          "sigintSentToNxPid": false,
+          "appProcessesAliveBeforeTeardown": 0,
+          "portBindableBeforeTeardown": true,
+          "diagnostics": [],
+          "millisecondsFromFirstMarker": [0]
+        },
+        {
+          "mode": "default",
+          "case": "direct-fail",
+          "events": ["bootstrap", "exit37"],
+          "nxExit": 1,
+          "elapsedSeconds": 2.9,
+          "sigintSentToNxPid": false,
+          "appProcessesAliveBeforeTeardown": 0,
+          "portBindableBeforeTeardown": true,
+          "diagnostics": [
+            "Warning: command \"nest start\" exited with non-zero status code / Task \"api:start\" is continuous but exited with code 37"
+          ],
+          "millisecondsFromFirstMarker": [0, 1502]
+        },
+        {
+          "mode": "http",
+          "case": "success",
+          "events": ["bootstrap", "listening", "dependent", "verified200"],
+          "nxExit": 0,
+          "elapsedSeconds": 3.2,
+          "sigintSentToNxPid": false,
+          "appProcessesAliveBeforeTeardown": 0,
+          "portBindableBeforeTeardown": true,
+          "diagnostics": [],
+          "millisecondsFromFirstMarker": [0, 1513, 1606, 1631]
+        },
+        {
+          "mode": "http",
+          "case": "fail",
+          "events": ["bootstrap", "exit37"],
+          "nxExit": 1,
+          "elapsedSeconds": 2.9,
+          "sigintSentToNxPid": false,
+          "appProcessesAliveBeforeTeardown": 0,
+          "portBindableBeforeTeardown": true,
+          "diagnostics": [
+            "Warning: command \"nest start\" exited with non-zero status code / Task \"api:start\" is continuous but exited with code 37"
+          ],
+          "millisecondsFromFirstMarker": [0, 1502]
+        },
+        {
+          "mode": "http",
+          "case": "interrupt",
+          "events": ["bootstrap", "listening", "dependent", "verified200"],
+          "nxExit": 130,
+          "elapsedSeconds": 3.2,
+          "sigintSentToNxPid": true,
+          "appProcessesAliveBeforeTeardown": 0,
+          "portBindableBeforeTeardown": true,
+          "diagnostics": [],
+          "millisecondsFromFirstMarker": [0, 1514, 1593, 1618]
+        },
+        {
+          "mode": "http",
+          "case": "crash",
+          "events": [
+            "bootstrap",
+            "listening",
+            "dependent",
+            "verified200",
+            "exit37"
+          ],
+          "nxExit": 1,
+          "elapsedSeconds": 17.1,
+          "sigintSentToNxPid": false,
+          "appProcessesAliveBeforeTeardown": 0,
+          "portBindableBeforeTeardown": true,
+          "diagnostics": [
+            "Warning: command \"nest start\" exited with non-zero status code / Task \"api:start\" is continuous but exited with code 37"
+          ],
+          "millisecondsFromFirstMarker": [0, 1507, 1600, 1626, 3508]
+        },
+        {
+          "mode": "missing-route",
+          "case": "success",
+          "events": ["bootstrap", "listening"],
+          "nxExit": 1,
+          "elapsedSeconds": 6.5,
+          "sigintSentToNxPid": false,
+          "appProcessesAliveBeforeTeardown": 0,
+          "portBindableBeforeTeardown": true,
+          "diagnostics": [
+            "Task \"api:start\" did not become ready within 6.0s (readyWhen: url http://127.0.0.1:{PORT}/missing)."
+          ],
+          "millisecondsFromFirstMarker": [0, 1513]
+        }
+      ]
+    }
+  }
+}
