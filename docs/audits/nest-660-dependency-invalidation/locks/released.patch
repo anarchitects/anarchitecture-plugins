@@ -1,0 +1,11 @@
+--- yarn.lock
++++ yarn.lock
+@@ -1045,0 +1046,6 @@
++"@proof/message@workspace:*, @proof/message@workspace:libs/message":
++  version: 0.0.0-use.local
++  resolution: "@proof/message@workspace:libs/message"
++  languageName: unknown
++  linkType: soft
++
+@@ -1584,0 +1591 @@
++    "@proof/message": "workspace:*"
