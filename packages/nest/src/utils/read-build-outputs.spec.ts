@@ -118,6 +118,103 @@ describe('effective Nest build outputs', () => {
     });
     expect(output().outputs).toEqual(['{workspaceRoot}/last-output']);
   });
+  describe('tsc incremental metadata', () => {
+    const dist = '{projectRoot}/dist';
+    function config(options: Record<string, unknown> = {}) {
+      write('apps/api/tsconfig.build.json', {
+        compilerOptions: {
+          incremental: true,
+          rootDir: 'src',
+          outDir: 'dist',
+          ...options,
+        },
+      });
+    }
+    it('resolves the generated sibling path from the build config through a workspace alias', () => {
+      config();
+      const alias = workspace + '-alias';
+      symlinkSync(workspace, alias, 'junction');
+      try {
+        expect(readBuildOutputs(alias, 'apps/api')).toMatchObject({
+          buildInfoFile: '{projectRoot}/tsconfig.build.tsbuildinfo',
+          outputs: [dist, '{projectRoot}/tsconfig.build.tsbuildinfo'],
+        });
+      } finally {
+        rmSync(alias);
+      }
+    });
+    it('uses the selected config and resolves inherited explicit paths from their declaring file', () => {
+      write('apps/api/nest-cli.json', {
+        compilerOptions: {
+          builder: {
+            type: 'tsc',
+            options: { configPath: 'configs/build.json' },
+          },
+        },
+      });
+      write('apps/api/configs/build.json', {
+        extends: '../../../config/shared.json',
+      });
+      write('config/shared.json', {
+        compilerOptions: {
+          composite: true,
+          outDir: '../apps/api/dist',
+          tsBuildInfoFile: '../apps/api/cache/custom.info',
+        },
+      });
+      expect(output()).toMatchObject({
+        buildInfoFile: '{projectRoot}/cache/custom.info',
+        outputs: [dist, '{projectRoot}/cache/custom.info'],
+      });
+    });
+    it('covers an in-directory metadata file with the existing directory output', () => {
+      config({ tsBuildInfoFile: 'dist/cache/compiler.info' });
+      expect(output()).toMatchObject({
+        buildInfoFile: '{projectRoot}/dist/cache/compiler.info',
+        outputs: [dist],
+      });
+    });
+    it.each([
+      { incremental: false },
+      { tsBuildInfoFile: '../sibling/shared.info' },
+      { tsBuildInfoFile: '../../../external.info' },
+      { tsBuildInfoFile: 'cache/*.info' },
+      { tsBuildInfoFile: 'node_modules/.cache/api.info' },
+      { tsBuildInfoFile: 'nested/compiler.info' },
+      { tsBuildInfoFile: 'tsconfig.build.json' },
+      { tsBuildInfoFile: 'package.json' },
+    ])('preserves consumer ownership for %j', (options) => {
+      write('apps/api/nested/project.json', {});
+      config(options);
+      expect(output().buildInfoFile).toBeUndefined();
+      expect(output().outputs).toEqual([dist]);
+    });
+    it('leaves symlinked metadata paths with the consumer', () => {
+      mkdirSync(join(workspace, 'shared'));
+      symlinkSync(
+        join(workspace, 'shared'),
+        join(workspace, 'apps/api/cache'),
+        'junction'
+      );
+      config({ tsBuildInfoFile: 'cache/compiler.info' });
+      expect(output().buildInfoFile).toBeUndefined();
+    });
+    it.each([
+      { compilerOptions: { builder: 'swc' } },
+      { compilerOptions: { builder: { type: 'rspack' } } },
+      { compilerOptions: { webpack: true } },
+      { monorepo: true },
+      { projects: { api: {} } },
+    ])(
+      'keeps existing outputs for other builders and native monorepos %j',
+      (nest) => {
+        config();
+        write('apps/api/nest-cli.json', nest);
+        expect(output().outputs).toEqual([dist]);
+        expect(output().buildInfoFile).toBeUndefined();
+      }
+    );
+  });
   it('handles JSON comments, trailing commas, and solution-style configs', () => {
     write('tsconfig.json', { files: [], references: [{ path: './apps/api' }] });
     write('tsconfig.base.json', {

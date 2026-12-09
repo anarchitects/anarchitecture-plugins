@@ -42,6 +42,7 @@ export function createNestBuildTarget(
         '{workspaceRoot}/tsconfig.base.json',
         ...buildOutputs.configInputs,
       ]),
+      ...(buildOutputs.buildInfoFile ? [`!${buildOutputs.buildInfoFile}`] : []),
     ],
     outputs: buildOutputs.outputs,
     metadata: {

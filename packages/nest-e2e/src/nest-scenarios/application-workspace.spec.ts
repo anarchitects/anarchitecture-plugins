@@ -89,7 +89,10 @@ it('registers a fresh Yarn app and verifies native lifecycle ownership, script p
   expect(project.targets.build).toMatchObject({
     executor: 'nx:run-commands',
     cache: true,
-    outputs: ['{projectRoot}/dist'],
+    outputs: ['{projectRoot}/dist', '{projectRoot}/tsconfig.build.tsbuildinfo'],
+    inputs: expect.arrayContaining([
+      '!{projectRoot}/tsconfig.build.tsbuildinfo',
+    ]),
     options: { command: 'nest build', cwd: 'apps/shop/api' },
   });
   expect(project.targets.start).toMatchObject({
@@ -118,18 +121,24 @@ it('registers a fresh Yarn app and verifies native lifecycle ownership, script p
   saveManifest();
   expect(yarn(['nx', 'run', 'api:extra'])).toContain('extra-script');
 
-  // Keep compiler outputs out of the fixture's source inputs for the warm restore.
-  appendFileSync(join(root, '.gitignore'), '\n**/dist/\n*.tsbuildinfo\n');
+  appendFileSync(join(root, '.gitignore'), '\n**/dist/\n');
   const output = join(appRoot, 'dist');
+  const buildInfo = join(appRoot, 'tsconfig.build.tsbuildinfo');
   rmSync(output, { recursive: true, force: true });
+  rmSync(buildInfo, { force: true });
   yarn(['nx', 'run', 'api:build']);
   const built = snapshotFiles(output);
+  const metadata = readFileSync(buildInfo);
   expect(built['main.js']).toBeTruthy();
-  rmSync(output, { recursive: true });
-  expect(yarn(['nx', 'run', 'api:build'])).toMatch(
-    /local cache|read the output from the cache/
-  );
-  expect(snapshotFiles(output)).toEqual(built);
+  for (const deleteMetadata of [false, true]) {
+    rmSync(output, { recursive: true });
+    if (deleteMetadata) rmSync(buildInfo);
+    expect(yarn(['nx', 'run', 'api:build'])).toMatch(
+      /local cache|read the output from the cache|existing outputs match the cache|1\/1 hit/
+    );
+    expect(snapshotFiles(output)).toEqual(built);
+    expect(readFileSync(buildInfo)).toEqual(metadata);
+  }
 
   yarn([
     'nx',
