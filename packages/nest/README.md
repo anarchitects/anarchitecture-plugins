@@ -138,6 +138,23 @@ and tests. Direct `yarn build` and `yarn start` in the app still use its package
 scripts. Editing those scripts changes the direct commands. Add each new script
 to the allowlist if you want to invoke it as an Nx target.
 
+### Enroll a new ESM app in a TypeScript solution
+
+For a new independent full TypeScript ESM app, select `--typescriptProject=solution` when the consumer wants its root TypeScript build to check the app. The destination must already be included in the package-manager workspaces. Nx and `@nx/js` must be installed at matching versions. The existing `@nx/js/typescript` registration must cover the app's `tsconfig.json` with a `tsc` typecheck and enabled `@nx/js:typescript-sync`. The workspace solution extends `./tsconfig.base.json`, has empty files/include, and has a composite base with declarations enabled.
+
+```sh
+yarn nx g @anarchitects/nest:application api --directory=apps/product/api --type=esm --typescriptProject=solution
+yarn nx sync
+yarn nx sync:check
+yarn nx show project api --json
+```
+
+The generator configures the app. Review the root membership and dependency references written by Nx JS during sync. Use the consumer's inferred typecheck target, ordinarily `yarn nx run api:typecheck`. Native compilation writes to the app's `dist`. The solution check writes declarations and incremental state to its own `.tsbuild` directory. Account for that directory in the consumer's ignore and artifact-publication policy. The production config selects Node types while the broader app config retains the native test globals.
+
+To select enrollment for future apps, set `nx.json` → `generators` → `@anarchitects/nest:application` → `typescriptProject` to `"solution"`. An explicit `--typescriptProject=standalone` overrides that default for a fresh app. Omitting both selections preserves native standalone generation. Repeating the same solution selection preserves app files.
+
+For rollback, revert the enrollment changes to the app's two TS configs and its `typescriptProject` metadata in `project.json`. Restore the prior membership in root `tsconfig.json`, preserving unrelated references. Review and remove obsolete app checker outputs, then run `nx sync:check` and rebuild. Running the application generator against an existing standalone app is outside the enrollment workflow. This feature was verified on Nx 24.1.1 with Yarn workspaces. [Enrollment and rollback proof](https://github.com/anarchitects/anarchitecture-plugins/blob/main/docs/audits/nest-646-typescript-enrollment/README.md)
+
 ### Select Nx Vitest for a new ESM app
 
 In an Nx 24.1.1 workspace, select Nx Vitest when generating a new independent full TypeScript ESM app:
@@ -354,20 +371,21 @@ yarn nx g @anarchitects/nest:application api --directory=packages/api --type=esm
 yarn nx g @anarchitects/nest:application legacy-api --directory=packages/legacy-api --type=cjs
 ```
 
-| Option                                                          | Behavior                                                                          |
-| --------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `--type=esm` / `--type=cjs`                                     | ESM with Vitest is the default; CommonJS uses Jest. Both use the native scaffold. |
-| `--unitTestRunner=vitest` / `--unitTestRunner=native`           | Select Nx Vitest or native scaffold testing.                                      |
-| `--vitestSharedConfig=<path>`                                   | Workspace-relative shared Vitest unit config module.                              |
-| `--linter=eslint` / `--linter=native`                           | Select Nx ESLint or native scaffold tooling for this app.                         |
-| `--directory`                                                   | Exact destination for the independent package.                                    |
-| `--strict`                                                      | Strict TypeScript; enabled by default.                                            |
-| `--packageManager`                                              | Forwarded to Nest; the containing workspace determines actual installation.       |
-| `--spec`, `--specFileSuffix`                                    | Native generated test options.                                                    |
-| `--observe`                                                     | Opt into native Nest observe instrumentation.                                     |
-| `--platform=node` / `--platform=express` / `--platform=fastify` | Explicit adapter for a TypeScript HTTP application; no platform default.          |
-| `--format`                                                      | Opt into native source formatting.                                                |
-| `--skipInstall`                                                 | Write the package and workspace changes without installing.                       |
+| Option                                                            | Behavior                                                                          |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `--type=esm` / `--type=cjs`                                       | ESM with Vitest is the default; CommonJS uses Jest. Both use the native scaffold. |
+| `--unitTestRunner=vitest` / `--unitTestRunner=native`             | Select Nx Vitest or native scaffold testing.                                      |
+| `--typescriptProject=standalone` / `--typescriptProject=solution` | Select standalone TypeScript or enroll a fresh ESM app in the existing solution.  |
+| `--vitestSharedConfig=<path>`                                     | Workspace-relative shared Vitest unit config module.                              |
+| `--linter=eslint` / `--linter=native`                             | Select Nx ESLint or native scaffold tooling for this app.                         |
+| `--directory`                                                     | Exact destination for the independent package.                                    |
+| `--strict`                                                        | Strict TypeScript; enabled by default.                                            |
+| `--packageManager`                                                | Forwarded to Nest; the containing workspace determines actual installation.       |
+| `--spec`, `--specFileSuffix`                                      | Native generated test options.                                                    |
+| `--observe`                                                       | Opt into native Nest observe instrumentation.                                     |
+| `--platform=node` / `--platform=express` / `--platform=fastify`   | Explicit adapter for a TypeScript HTTP application; no platform default.          |
+| `--format`                                                        | Opt into native source formatting.                                                |
+| `--skipInstall`                                                   | Write the package and workspace changes without installing.                       |
 
 For native Observe instrumentation on a new independent application:
 

@@ -4,6 +4,11 @@
   "title": "Nest Application Options Schema",
   "type": "object",
   "properties": {
+    "typescriptProject": {
+      "type": "string",
+      "enum": ["standalone", "solution"],
+      "description": "Keep native standalone TypeScript settings (default), or enroll a new full ESM app in an existing Nx JS TypeScript solution."
+    },
     "unitTestRunner": {
       "type": "string",
       "enum": ["native", "vitest"],

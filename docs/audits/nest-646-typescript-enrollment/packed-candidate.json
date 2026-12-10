@@ -1,0 +1,269 @@
+{
+  "sourceBase": "568ccac9f7540c03f4df83e97140669b61071e68",
+  "package": "@anarchitects/nest",
+  "artifact": "local Yarn pack",
+  "sha256": "deeb42bd34b15ae53b60fa3c1b77b4b6f4ca681effb106e5bd58b47701f9c661",
+  "environment": {
+    "node": "24.22.3",
+    "yarn": "4.19.0",
+    "nx": "24.1.1",
+    "@nx/js": "24.1.1",
+    "typescript": "6.0.3",
+    "platform": "macOS arm64",
+    "linker": "node-modules"
+  },
+  "graphEdges": {
+    "api": ["@proof/mid"],
+    "@proof/mid": ["@proof/leaf"]
+  },
+  "inferredTargets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/blueprint/api",
+        "command": "tsc --build --emitDeclarationOnly"
+      },
+      "outputs": [
+        "{projectRoot}/.tsbuild/**/*.{d.ts,d.cts,d.mts}",
+        "{projectRoot}/.tsbuild/solution.tsbuildinfo"
+      ],
+      "syncGenerators": ["@nx/js:typescript-sync"]
+    },
+    "compile": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/blueprint/api",
+        "command": "nest build"
+      },
+      "outputs": ["{projectRoot}/dist"]
+    }
+  },
+  "restore": {
+    "typecheck": {
+      "beforeCount": 9,
+      "afterCount": 9,
+      "differences": [],
+      "changedOther": []
+    },
+    "compile": {
+      "beforeCount": 13,
+      "afterCount": 13,
+      "differences": [],
+      "changedOther": []
+    }
+  },
+  "http": {
+    "linked": {
+      "status": 200,
+      "body": "Hello World!"
+    },
+    "leaf-change": {
+      "status": 200,
+      "body": "Linked leaf!"
+    },
+    "after-cache": {
+      "status": 200,
+      "body": "Hello World!"
+    },
+    "rollback": {
+      "status": 200,
+      "body": "Hello World!"
+    }
+  },
+  "commands": {
+    "install": {
+      "command": "yarn install",
+      "exit": 0
+    },
+    "immutable-seed": {
+      "command": "yarn install --immutable",
+      "exit": 0
+    },
+    "help": {
+      "command": "yarn nx g @anarchitects/nest:application --help",
+      "exit": 0
+    },
+    "clean-seed": {
+      "command": "yarn nx sync:check --verbose",
+      "exit": 0
+    },
+    "dry-run": {
+      "command": "yarn nx g @anarchitects/nest:application api --directory=apps/blueprint/api --type=esm --packageManager=yarn --unitTestRunner=vitest --no-interactive --dry-run",
+      "exit": 0
+    },
+    "rejected": {
+      "command": "yarn nx g @anarchitects/nest:application api --directory=uncovered/api --type=esm --packageManager=yarn --unitTestRunner=vitest --no-interactive",
+      "exit": 1
+    },
+    "generate": {
+      "command": "yarn nx g @anarchitects/nest:application api --directory=apps/blueprint/api --type=esm --packageManager=yarn --unitTestRunner=vitest --no-interactive",
+      "exit": 0
+    },
+    "immutable-generated": {
+      "command": "yarn install --immutable",
+      "exit": 0
+    },
+    "repeat": {
+      "command": "yarn nx g @anarchitects/nest:application api --directory=apps/blueprint/api --type=esm --packageManager=yarn --unitTestRunner=vitest --no-interactive",
+      "exit": 0
+    },
+    "reject-implicit-migration": {
+      "command": "yarn nx g @anarchitects/nest:application api --directory=apps/blueprint/api --type=esm --packageManager=yarn --unitTestRunner=vitest --no-interactive --typescriptProject=standalone",
+      "exit": 1
+    },
+    "standalone": {
+      "command": "yarn nx g @anarchitects/nest:application standalone --directory=apps/blueprint/standalone --typescriptProject=standalone --no-interactive",
+      "exit": 0
+    },
+    "drift": {
+      "command": "yarn nx sync:check --verbose",
+      "exit": 1
+    },
+    "sync": {
+      "command": "yarn nx sync --verbose",
+      "exit": 0,
+      "changes": ["tsconfig.json"]
+    },
+    "enrolled": {
+      "command": "yarn nx sync:check --verbose",
+      "exit": 0
+    },
+    "link-leaf": {
+      "command": "yarn workspace @proof/mid add @proof/leaf@workspace:*",
+      "exit": 0
+    },
+    "link-mid": {
+      "command": "yarn workspace api add @proof/mid@workspace:*",
+      "exit": 0
+    },
+    "chain-drift": {
+      "command": "yarn nx sync:check --verbose",
+      "exit": 1
+    },
+    "chain-sync": {
+      "command": "yarn nx sync --verbose",
+      "exit": 0,
+      "changes": [
+        "apps/blueprint/api/tsconfig.build.json",
+        "apps/blueprint/api/tsconfig.json",
+        "libs/mid/tsconfig.lib.json"
+      ]
+    },
+    "chain-clean": {
+      "command": "yarn nx sync:check --verbose",
+      "exit": 0
+    },
+    "graph": {
+      "command": "yarn nx graph --file=$SCRATCH/graph.json",
+      "exit": 0
+    },
+    "library-build": {
+      "command": "yarn tsc -b libs/mid --force",
+      "exit": 0
+    },
+    "native-build": {
+      "command": "yarn nx run api:compile --skipNxCache --output-style=static",
+      "exit": 0
+    },
+    "root-build": {
+      "command": "yarn tsc -b --force",
+      "exit": 0
+    },
+    "check": {
+      "command": "yarn nx run api:typecheck --skipNxCache --output-style=static",
+      "exit": 0
+    },
+    "unit": {
+      "command": "yarn nx run api:unit --skipNxCache --output-style=static",
+      "exit": 0
+    },
+    "leaf-change": {
+      "command": "yarn tsc -b libs/mid --force",
+      "exit": 0
+    },
+    "leaf-restored": {
+      "command": "yarn tsc -b libs/mid --force",
+      "exit": 0
+    },
+    "root-rejects": {
+      "command": "yarn tsc -b --force",
+      "exit": 2
+    },
+    "scope-rejects": {
+      "command": "yarn nx run api:typecheck --skipNxCache --output-style=static",
+      "exit": 1
+    },
+    "prod-rejects": {
+      "command": "yarn tsc -p apps/blueprint/api/tsconfig.build.json --noEmit",
+      "exit": 2
+    },
+    "root-recovered": {
+      "command": "yarn tsc -b --force",
+      "exit": 0
+    },
+    "native-recovered": {
+      "command": "yarn nx run api:compile --skipNxCache --output-style=static",
+      "exit": 0
+    },
+    "isolated-project": {
+      "command": "yarn nx show project api --json",
+      "exit": 0
+    },
+    "typecheck-prime": {
+      "command": "yarn nx run api:typecheck --output-style=static",
+      "exit": 0,
+      "cacheStatus": "cache-miss",
+      "hash": "11788246743272228929"
+    },
+    "typecheck-repeat": {
+      "command": "yarn nx run api:typecheck --output-style=static",
+      "exit": 0,
+      "cacheStatus": "local-cache-hit",
+      "hash": "11788246743272228929"
+    },
+    "typecheck-restore": {
+      "command": "yarn nx run api:typecheck --output-style=static",
+      "exit": 0,
+      "cacheStatus": "local-cache-hit",
+      "hash": "11788246743272228929"
+    },
+    "compile-prime": {
+      "command": "yarn nx run api:compile --output-style=static",
+      "exit": 0,
+      "cacheStatus": "cache-miss",
+      "hash": "3899516207166947719"
+    },
+    "compile-repeat": {
+      "command": "yarn nx run api:compile --output-style=static",
+      "exit": 0,
+      "cacheStatus": "local-cache-hit",
+      "hash": "3899516207166947719"
+    },
+    "compile-restore": {
+      "command": "yarn nx run api:compile --output-style=static",
+      "exit": 0,
+      "cacheStatus": "local-cache-hit",
+      "hash": "3899516207166947719"
+    },
+    "rollback-sync": {
+      "command": "yarn nx sync --verbose",
+      "exit": 0,
+      "changes": [
+        "apps/blueprint/api/tsconfig.build.json",
+        "apps/blueprint/api/tsconfig.json"
+      ]
+    },
+    "rollback-clean": {
+      "command": "yarn nx sync:check --verbose",
+      "exit": 0
+    },
+    "rollback-build": {
+      "command": "yarn nx run api:compile --skipNxCache --output-style=static",
+      "exit": 0
+    },
+    "final-install": {
+      "command": "yarn install --immutable",
+      "exit": 0
+    }
+  }
+}

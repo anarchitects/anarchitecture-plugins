@@ -14,6 +14,10 @@ import {
   prepareEslintManifest,
   applicationLintTarget,
 } from './eslint';
+import {
+  planSolutionEnrollment,
+  enrollApplication,
+} from './typescript-project';
 import { planApplicationVitest } from './vitest';
 import { posix } from 'node:path';
 import { runNestSchematic } from '../../generation-adapter/run-nest-schematic';
@@ -57,7 +61,20 @@ export async function applicationGenerator(
   tree: Tree,
   options: ApplicationGeneratorSchema
 ): Promise<GeneratorCallback | undefined> {
-  const { linter, unitTestRunner, vitestSharedConfig, ...native } = options;
+  const {
+    typescriptProject,
+    linter,
+    unitTestRunner,
+    vitestSharedConfig,
+    ...native
+  } = options;
+  if (
+    typescriptProject !== undefined &&
+    !['standalone', 'solution'].includes(typescriptProject)
+  )
+    throw new Error(
+      'Choose --typescriptProject=standalone or --typescriptProject=solution.'
+    );
   if (linter && !['native', 'eslint'].includes(linter))
     throw new Error('Choose --linter=eslint or --linter=native.');
   if (unitTestRunner && !['native', 'vitest'].includes(unitTestRunner))
@@ -68,13 +85,39 @@ export async function applicationGenerator(
     throw new Error(
       '--vitestSharedConfig requires explicit Nx Vitest selection.'
     );
-  if (linter !== 'eslint' && unitTestRunner !== 'vitest')
+  if (typescriptProject === 'standalone') {
+    const { root } = applicationLocation(native);
+    const file = root + '/project.json';
+    if (
+      tree.isFile(file) &&
+      readJson(tree, file).metadata?.['@anarchitects/nest']
+        ?.typescriptProject === 'solution'
+    )
+      throw new Error(
+        `Changing ${root} to standalone requires an explicit rollback of the app configuration and root solution membership.`
+      );
+  }
+  if (
+    typescriptProject !== 'solution' &&
+    linter !== 'eslint' &&
+    unitTestRunner !== 'vitest'
+  )
     return generateNative(tree, native);
   const { root, name } = applicationLocation(native);
+  const enrollment =
+    typescriptProject === 'solution'
+      ? planSolutionEnrollment(tree, root, name, options)
+      : undefined;
   const vitest =
     unitTestRunner === 'vitest'
       ? await planApplicationVitest(tree, root, name, options)
       : undefined;
+  if (enrollment?.existing) {
+    logger.info(
+      `Preserved existing TypeScript solution app at ${root}. Run nx sync:check to verify workspace references.`
+    );
+    return;
+  }
   if (unitTestRunner === 'vitest' && !vitest) {
     logger.info(
       'Nx Vitest is already configured for ' +
@@ -105,6 +148,7 @@ export async function applicationGenerator(
         `Use nx run ${name}:${target} to test this application with Nx Vitest.`
       );
     }
+    if (enrollment) enrollApplication(staged, root, enrollment.target, name);
   });
   return installAfterGeneration(tree, native.skipInstall, true);
 }
