@@ -1,0 +1,651 @@
+{
+  "baseline": "8a51418bd2c811a9b155e9bed2f4faa6c7446cba",
+  "node": "24.22.3",
+  "yarn": "4.19.0",
+  "nx": "24.1.1",
+  "@nx/js": "24.1.1",
+  "typescript": "6.0.3",
+  "lanes": {
+    "native": {
+      "lane": "native",
+      "app": "apps/blueprint/api",
+      "controls": [
+        {
+          "step": "initial-check",
+          "command": "yarn nx sync:check --verbose",
+          "exit": 1,
+          "changedFiles": [],
+          "details": [
+            "tsconfig.json:",
+            "- Missing references: apps/blueprint/api/tsconfig.json, libs/neighbor/tsconfig.json, libs/leaf/tsconfig.json, libs/mid/tsconfig.json"
+          ]
+        },
+        {
+          "step": "initial-sync",
+          "command": "yarn nx sync --verbose",
+          "exit": 0,
+          "changedFiles": ["tsconfig.json"]
+        },
+        {
+          "step": "initial-clean",
+          "command": "yarn nx sync:check --verbose",
+          "exit": 0,
+          "changedFiles": []
+        },
+        {
+          "step": "add-leaf",
+          "command": "yarn workspace @proof/mid add @proof/leaf@workspace:*",
+          "exit": 0
+        },
+        {
+          "step": "add-mid",
+          "command": "yarn workspace api add @proof/mid@workspace:*",
+          "exit": 0
+        },
+        {
+          "step": "added-check",
+          "command": "yarn nx sync:check --verbose",
+          "exit": 1,
+          "changedFiles": [],
+          "details": [
+            "tsconfig.json:",
+            "- Missing references: apps/blueprint/api/tsconfig.json",
+            "apps/blueprint/api/tsconfig.build.json:",
+            "- Missing references: libs/mid/tsconfig.lib.json",
+            "apps/blueprint/api/tsconfig.json:",
+            "- Missing references: libs/mid/tsconfig.json",
+            "libs/mid/tsconfig.lib.json:",
+            "- Missing references: libs/leaf/tsconfig.lib.json"
+          ]
+        },
+        {
+          "step": "added-sync",
+          "command": "yarn nx sync --verbose",
+          "exit": 0,
+          "changedFiles": [
+            "apps/blueprint/api/tsconfig.build.json",
+            "apps/blueprint/api/tsconfig.json",
+            "libs/mid/tsconfig.lib.json"
+          ]
+        },
+        {
+          "step": "added-clean",
+          "command": "yarn nx sync:check --verbose",
+          "exit": 0,
+          "changedFiles": []
+        },
+        {
+          "step": "repeat-sync",
+          "command": "yarn nx sync --verbose",
+          "exit": 0,
+          "changedFiles": []
+        },
+        {
+          "step": "app-typecheck",
+          "command": "yarn nx run api:typecheck --skipNxCache",
+          "exit": 0
+        },
+        {
+          "step": "solution-build",
+          "command": "yarn tsc -b --force",
+          "exit": 0
+        },
+        {
+          "step": "bad-app-typecheck",
+          "command": "yarn nx run api:typecheck --skipNxCache",
+          "exit": 1,
+          "diagnostics": [
+            "src/sync-check.ts(1,15): error TS2305: Module '\"@proof/mid\"' has no exported member 'MissingToken'."
+          ]
+        },
+        {
+          "step": "bad-root-build",
+          "command": "yarn tsc -b --force",
+          "exit": 0
+        },
+        {
+          "step": "recovered-app-typecheck",
+          "command": "yarn nx run api:typecheck --skipNxCache",
+          "exit": 0
+        },
+        {
+          "step": "production-global",
+          "command": "yarn tsc -p apps/blueprint/api/tsconfig.build.json --noEmit",
+          "exit": 0
+        },
+        {
+          "step": "remove-mid",
+          "command": "yarn workspace api remove @proof/mid",
+          "exit": 0
+        },
+        {
+          "step": "remove-leaf",
+          "command": "yarn workspace @proof/mid remove @proof/leaf",
+          "exit": 0
+        },
+        {
+          "step": "removed-check",
+          "command": "yarn nx sync:check --verbose",
+          "exit": 1,
+          "changedFiles": [],
+          "details": [
+            "tsconfig.json:",
+            "- Missing references: apps/blueprint/api/tsconfig.json",
+            "apps/blueprint/api/tsconfig.build.json:",
+            "- Stale references: libs/mid/tsconfig.lib.json",
+            "apps/blueprint/api/tsconfig.json:",
+            "- Stale references: libs/mid/tsconfig.json",
+            "libs/mid/tsconfig.lib.json:",
+            "- Stale references: libs/leaf/tsconfig.lib.json"
+          ]
+        },
+        {
+          "step": "removed-sync",
+          "command": "yarn nx sync --verbose",
+          "exit": 0,
+          "changedFiles": [
+            "apps/blueprint/api/tsconfig.build.json",
+            "apps/blueprint/api/tsconfig.json",
+            "libs/mid/tsconfig.lib.json"
+          ]
+        },
+        {
+          "step": "removed-clean",
+          "command": "yarn nx sync:check --verbose",
+          "exit": 0,
+          "changedFiles": []
+        },
+        {
+          "step": "final-typecheck",
+          "command": "yarn nx run api:typecheck --skipNxCache",
+          "exit": 0
+        },
+        {
+          "step": "final-install",
+          "command": "yarn install --immutable",
+          "exit": 0
+        }
+      ],
+      "effectiveRuntimeOptions": {
+        "composite": null,
+        "types": ["vitest/globals", "node"],
+        "experimentalDecorators": true,
+        "emitDecoratorMetadata": true,
+        "emitDeclarationOnly": null
+      },
+      "targets": {
+        "typecheck": {
+          "executor": "nx:run-commands",
+          "syncGenerators": ["@nx/js:typescript-sync"],
+          "options": {
+            "cwd": "apps/blueprint/api",
+            "command": "tsc --build --emitDeclarationOnly"
+          }
+        },
+        "build": {
+          "executor": "nx:run-script",
+          "options": {
+            "script": "build"
+          }
+        }
+      },
+      "references": {
+        "initial": {
+          "tsconfig.json": ["./libs/neighbor", "./libs/leaf", "./libs/mid"],
+          "apps/blueprint/api/tsconfig.json": [],
+          "apps/blueprint/api/tsconfig.build.json": [],
+          "libs/mid/tsconfig.json": ["./tsconfig.lib.json"],
+          "libs/mid/tsconfig.lib.json": []
+        },
+        "added": {
+          "tsconfig.json": ["./libs/neighbor", "./libs/leaf", "./libs/mid"],
+          "apps/blueprint/api/tsconfig.json": ["../../../libs/mid"],
+          "apps/blueprint/api/tsconfig.build.json": [
+            "../../../libs/mid/tsconfig.lib.json"
+          ],
+          "libs/mid/tsconfig.json": ["./tsconfig.lib.json"],
+          "libs/mid/tsconfig.lib.json": ["../leaf/tsconfig.lib.json"]
+        },
+        "removed": {
+          "tsconfig.json": ["./libs/neighbor", "./libs/leaf", "./libs/mid"],
+          "apps/blueprint/api/tsconfig.json": [],
+          "apps/blueprint/api/tsconfig.build.json": [],
+          "libs/mid/tsconfig.json": ["./tsconfig.lib.json"],
+          "libs/mid/tsconfig.lib.json": []
+        }
+      },
+      "graph": {
+        "initial": {
+          "api": [],
+          "@proof/mid": []
+        },
+        "added": {
+          "api": ["@proof/mid"],
+          "@proof/mid": ["@proof/leaf"]
+        },
+        "removed": {
+          "api": [],
+          "@proof/mid": []
+        }
+      },
+      "neighborChanges": [],
+      "rootBaseChanged": false,
+      "generatorPackage": "@anarchitects/nest@0.2.0",
+      "appResolvedNest": {
+        "cli": "12.0.15",
+        "schematics": "12.0.17"
+      },
+      "rootResolvedNest": {
+        "cli": "12.0.13",
+        "schematics": "12.0.13"
+      }
+    },
+    "official": {
+      "lane": "official",
+      "app": "apps/orders",
+      "controls": [
+        {
+          "step": "initial-check",
+          "command": "yarn nx sync:check --verbose",
+          "exit": 1,
+          "changedFiles": [],
+          "details": [
+            "tsconfig.json:",
+            "- Missing references: libs/neighbor/tsconfig.json, apps/orders/tsconfig.json, libs/leaf/tsconfig.json, libs/mid/tsconfig.json"
+          ]
+        },
+        {
+          "step": "initial-sync",
+          "command": "yarn nx sync --verbose",
+          "exit": 0,
+          "changedFiles": ["tsconfig.json"]
+        },
+        {
+          "step": "initial-clean",
+          "command": "yarn nx sync:check --verbose",
+          "exit": 0,
+          "changedFiles": []
+        },
+        {
+          "step": "add-leaf",
+          "command": "yarn workspace @proof/mid add @proof/leaf@workspace:*",
+          "exit": 0
+        },
+        {
+          "step": "add-mid",
+          "command": "yarn workspace orders add @proof/mid@workspace:*",
+          "exit": 0
+        },
+        {
+          "step": "added-check",
+          "command": "yarn nx sync:check --verbose",
+          "exit": 1,
+          "changedFiles": [],
+          "details": [
+            "apps/orders/tsconfig.app.json:",
+            "- Missing references: libs/mid/tsconfig.lib.json",
+            "libs/mid/tsconfig.lib.json:",
+            "- Missing references: libs/leaf/tsconfig.lib.json"
+          ]
+        },
+        {
+          "step": "added-sync",
+          "command": "yarn nx sync --verbose",
+          "exit": 0,
+          "changedFiles": [
+            "apps/orders/tsconfig.app.json",
+            "libs/mid/tsconfig.lib.json"
+          ]
+        },
+        {
+          "step": "added-clean",
+          "command": "yarn nx sync:check --verbose",
+          "exit": 0,
+          "changedFiles": []
+        },
+        {
+          "step": "repeat-sync",
+          "command": "yarn nx sync --verbose",
+          "exit": 0,
+          "changedFiles": []
+        },
+        {
+          "step": "app-typecheck",
+          "command": "yarn nx run orders:typecheck --skipNxCache",
+          "exit": 0
+        },
+        {
+          "step": "solution-build",
+          "command": "yarn tsc -b --force",
+          "exit": 0
+        },
+        {
+          "step": "bad-app-typecheck",
+          "command": "yarn nx run orders:typecheck --skipNxCache",
+          "exit": 1,
+          "diagnostics": [
+            "src/sync-check.ts(1,15): error TS2305: Module '\"@proof/mid\"' has no exported member 'MissingToken'."
+          ]
+        },
+        {
+          "step": "bad-root-build",
+          "command": "yarn tsc -b --force",
+          "exit": 2,
+          "diagnostics": [
+            "apps/orders/src/sync-check.ts(1,15): error TS2305: Module '\"@proof/mid\"' has no exported member 'MissingToken'."
+          ]
+        },
+        {
+          "step": "recovered-app-typecheck",
+          "command": "yarn nx run orders:typecheck --skipNxCache",
+          "exit": 0
+        },
+        {
+          "step": "production-global",
+          "command": "yarn tsc -p apps/orders/tsconfig.app.json --noEmit",
+          "exit": 2,
+          "diagnostics": [
+            "apps/orders/src/sync-check.ts(1,33): error TS2593: Cannot find name 'describe'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha` and then add 'jest' or 'mocha' to the types field in your tsconfig."
+          ]
+        },
+        {
+          "step": "remove-mid",
+          "command": "yarn workspace orders remove @proof/mid",
+          "exit": 0
+        },
+        {
+          "step": "remove-leaf",
+          "command": "yarn workspace @proof/mid remove @proof/leaf",
+          "exit": 0
+        },
+        {
+          "step": "removed-check",
+          "command": "yarn nx sync:check --verbose",
+          "exit": 1,
+          "changedFiles": [],
+          "details": [
+            "apps/orders/tsconfig.app.json:",
+            "- Stale references: libs/mid/tsconfig.lib.json",
+            "libs/mid/tsconfig.lib.json:",
+            "- Stale references: libs/leaf/tsconfig.lib.json"
+          ]
+        },
+        {
+          "step": "removed-sync",
+          "command": "yarn nx sync --verbose",
+          "exit": 0,
+          "changedFiles": [
+            "apps/orders/tsconfig.app.json",
+            "libs/mid/tsconfig.lib.json"
+          ]
+        },
+        {
+          "step": "removed-clean",
+          "command": "yarn nx sync:check --verbose",
+          "exit": 0,
+          "changedFiles": []
+        },
+        {
+          "step": "final-typecheck",
+          "command": "yarn nx run orders:typecheck --skipNxCache",
+          "exit": 0
+        },
+        {
+          "step": "final-install",
+          "command": "yarn install --immutable",
+          "exit": 0
+        }
+      ],
+      "effectiveRuntimeOptions": {
+        "composite": true,
+        "types": ["node"],
+        "experimentalDecorators": true,
+        "emitDecoratorMetadata": true,
+        "emitDeclarationOnly": true
+      },
+      "targets": {
+        "typecheck": {
+          "executor": "nx:run-commands",
+          "syncGenerators": ["@nx/js:typescript-sync"],
+          "options": {
+            "cwd": "apps/orders",
+            "command": "tsc --build --emitDeclarationOnly"
+          }
+        },
+        "build": {
+          "executor": "nx:run-commands",
+          "syncGenerators": ["@nx/js:typescript-sync"],
+          "options": {
+            "cwd": "apps/orders",
+            "env": {
+              "NODE_ENV": "production"
+            },
+            "command": "webpack-cli build"
+          }
+        }
+      },
+      "references": {
+        "initial": {
+          "tsconfig.json": [
+            "./libs/neighbor",
+            "./apps/orders",
+            "./libs/leaf",
+            "./libs/mid"
+          ],
+          "apps/orders/tsconfig.json": ["./tsconfig.app.json"],
+          "apps/orders/tsconfig.app.json": [],
+          "libs/mid/tsconfig.json": ["./tsconfig.lib.json"],
+          "libs/mid/tsconfig.lib.json": []
+        },
+        "added": {
+          "tsconfig.json": [
+            "./libs/neighbor",
+            "./apps/orders",
+            "./libs/leaf",
+            "./libs/mid"
+          ],
+          "apps/orders/tsconfig.json": ["./tsconfig.app.json"],
+          "apps/orders/tsconfig.app.json": ["../../libs/mid/tsconfig.lib.json"],
+          "libs/mid/tsconfig.json": ["./tsconfig.lib.json"],
+          "libs/mid/tsconfig.lib.json": ["../leaf/tsconfig.lib.json"]
+        },
+        "removed": {
+          "tsconfig.json": [
+            "./libs/neighbor",
+            "./apps/orders",
+            "./libs/leaf",
+            "./libs/mid"
+          ],
+          "apps/orders/tsconfig.json": ["./tsconfig.app.json"],
+          "apps/orders/tsconfig.app.json": [],
+          "libs/mid/tsconfig.json": ["./tsconfig.lib.json"],
+          "libs/mid/tsconfig.lib.json": []
+        }
+      },
+      "graph": {
+        "initial": {
+          "orders": [],
+          "@proof/mid": []
+        },
+        "added": {
+          "orders": ["@proof/mid"],
+          "@proof/mid": ["@proof/leaf"]
+        },
+        "removed": {
+          "orders": [],
+          "@proof/mid": []
+        }
+      },
+      "neighborChanges": [],
+      "rootBaseChanged": false,
+      "generatorPackage": "@nx/nest@24.1.1",
+      "appResolvedNest": {
+        "cli": "12.0.13",
+        "schematics": "12.0.13"
+      },
+      "rootResolvedNest": {
+        "cli": "12.0.13",
+        "schematics": "12.0.13"
+      }
+    },
+    "legacy": {
+      "lane": "legacy",
+      "app": "apps/blueprint/api",
+      "controls": [
+        {
+          "step": "alias-check",
+          "command": "yarn nx sync:check --verbose",
+          "exit": 0,
+          "changedFiles": []
+        },
+        {
+          "step": "alias-sync",
+          "command": "yarn nx sync --verbose",
+          "exit": 0,
+          "changedFiles": []
+        },
+        {
+          "step": "alias-angular",
+          "command": "yarn tsc -p apps/blueprint/frontend/tsconfig.app.json --noEmit",
+          "exit": 0
+        },
+        {
+          "step": "alias-native",
+          "command": "yarn nx run api:compile --skipNxCache",
+          "exit": 1,
+          "diagnostics": [
+            "src/app.service.ts:10:31 - error TS2307: Cannot find module '@consumer/contract' or its corresponding type declarations."
+          ]
+        },
+        {
+          "step": "alias-native-recovered",
+          "command": "yarn nx run api:compile --skipNxCache",
+          "exit": 0
+        },
+        {
+          "step": "native-prod-test-global",
+          "command": "yarn nx run api:compile --skipNxCache",
+          "exit": 0
+        }
+      ],
+      "effectiveRuntimeOptions": {
+        "composite": null,
+        "types": ["vitest/globals", "node"],
+        "experimentalDecorators": true,
+        "emitDecoratorMetadata": true,
+        "emitDeclarationOnly": null
+      },
+      "targets": {
+        "build": {
+          "executor": "nx:run-script",
+          "options": {
+            "script": "build"
+          }
+        }
+      },
+      "solutionRootCreated": false,
+      "generatorPackage": "@anarchitects/nest@0.2.0",
+      "appResolvedNest": {
+        "cli": "12.0.15",
+        "schematics": "12.0.17"
+      },
+      "rootResolvedNest": {
+        "cli": "12.0.13",
+        "schematics": "12.0.13"
+      },
+      "angularNegativeControl": {
+        "bad-angular": {
+          "exit": 2,
+          "diagnostics": [
+            "apps/blueprint/frontend/src/contract-check.ts(1,31): error TS2307: Cannot find module '@consumer/missing' or its corresponding type declarations."
+          ]
+        },
+        "restored-angular": {
+          "exit": 0,
+          "diagnostics": []
+        }
+      }
+    }
+  },
+  "nativeConsumerConfigurationControl": {
+    "enroll-check": {
+      "command": "yarn nx sync:check --verbose",
+      "exit": 1,
+      "diagnostics": [],
+      "changedFiles": []
+    },
+    "enroll-sync": {
+      "command": "yarn nx sync --verbose",
+      "exit": 0,
+      "diagnostics": [],
+      "changedFiles": ["tsconfig.json"]
+    },
+    "enroll-clean": {
+      "command": "yarn nx sync:check --verbose",
+      "exit": 0,
+      "diagnostics": [],
+      "changedFiles": []
+    },
+    "rootReferences": [
+      "./libs/neighbor",
+      "./libs/leaf",
+      "./libs/mid",
+      "./apps/blueprint/api"
+    ],
+    "root-rejects": {
+      "command": "yarn tsc -b --force",
+      "exit": 2,
+      "diagnostics": [
+        "apps/blueprint/api/src/sync-check.ts(1,14): error TS2322: Type 'string' is not assignable to type 'number'."
+      ]
+    },
+    "root-recovers": {
+      "command": "yarn tsc -b --force",
+      "exit": 0,
+      "diagnostics": []
+    },
+    "prod-rejects": {
+      "command": "yarn tsc -p apps/blueprint/api/tsconfig.build.json --noEmit",
+      "exit": 2,
+      "diagnostics": [
+        "apps/blueprint/api/src/sync-check.ts(1,33): error TS2593: Cannot find name 'describe'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha` and then add 'jest' or 'mocha' to the types field in your tsconfig."
+      ]
+    },
+    "prod-recovers": {
+      "command": "yarn tsc -p apps/blueprint/api/tsconfig.build.json --noEmit",
+      "exit": 0,
+      "diagnostics": []
+    },
+    "native-build": {
+      "command": "yarn nx run api:build --skipNxCache --output-style=static",
+      "exit": 0,
+      "diagnostics": []
+    },
+    "mainEmitted": true,
+    "root-after-native-build": {
+      "command": "yarn tsc -b --force",
+      "exit": 0,
+      "diagnostics": []
+    },
+    "final-clean": {
+      "command": "yarn nx sync:check --verbose",
+      "exit": 0,
+      "diagnostics": [],
+      "changedFiles": []
+    },
+    "testScope": {
+      "production": {
+        "types": ["node"],
+        "includesTestProbe": false
+      },
+      "test": {
+        "types": ["vitest/globals", "node"],
+        "includesTestProbe": true
+      },
+      "test-check": {
+        "exit": 0,
+        "diagnostics": []
+      }
+    }
+  }
+}
