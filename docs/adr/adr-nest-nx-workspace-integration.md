@@ -309,6 +309,22 @@ resolution. The generator must not infer which application consumes a new librar
 Once that dependency is explicitly declared, the selected supported compilation
 model must work without undocumented consumer repairs.
 
+### 3a. Proposed TypeScript solution enrollment for fresh native apps
+
+**For capability-owner review following #689.** Offer a choice of TypeScript project model for new independent full ESM apps. The proposed application option is `typescriptProject`, with values `standalone` and `solution`. These names describe a proposed public interface. The released 0.2.0 generator supplied the app used in the proof.
+
+| Consumer selection                                   | Proposed behavior                                                                                                                                                                                                                                                                          |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Invocation selects a model                           | Use the invocation, including an explicit standalone opt-out from a workspace generator default.                                                                                                                                                                                           |
+| Invocation omits the option                          | Use the applicable Nx default for `@anarchitects/nest:application` if configured. Otherwise preserve the native standalone TS configuration. A composite root and registered Nx JS plugin establish capability. Enrolling apps requires consumer selection.                                |
+| Solution selected in a compatible workspace          | Keep native Nest generation, compilation and startup. Compose only the new app's TypeScript settings. Allow the consumer's existing Nx JS sync to maintain its root reference and declared dependency edges. Expose which files need synchronization in preview or follow-up instructions. |
+| Solution selected with incompatible or missing setup | Diagnose the specific missing workspace solution, package membership or effective Nx JS sync coverage before committing writes. The consumer owns changes to that setup. A legacy root alias on its own does not establish solution membership.                                            |
+| Existing app, native member or upgrade               | Use the existing adoption or migration authority for any explicit enrollment. Preserve user-owned references, local overrides and existing published behavior.                                                                                                                             |
+
+**Output and scope contract.** Keep production compilation and startup under Nest, with production-only ambient types. Preserve selected test globals in the test scope. Solution/compiler outputs and incremental state must have a separate, project-specific location so that either task can run or restore its cache without changing the other's files. Resolve both targets and verify actual emitted paths. Keep the existing deployment layout. The workspace owner controls ignore and artifact-publication policy.
+
+**Entry to implementation.** Johan reviews selection, precedence and compatibility for this slice. An implementation needs tests for fresh generation, standalone override, workspace default, rejected preflight with zero writes, repeat invocation and rollback. Recheck a declared dependency chain, native HTTP, selected unit tests, root and scoped type errors, and independent clean output restoration against a packed candidate. Preserve the consumer's previous root membership on rollback. Reverting only the app config left a root reference in the released Nx proof. Legacy runtime aliases and actual consumer adoption require their own evidence and owners. [Fresh generation, output isolation and rollback](../audits/nest-646-typescript-enrollment/README.md) · [C05 dependency and alias proof](../audits/nest-660-typescript-sync/README.md)
+
 ### 4. Make graphs and task behavior trustworthy
 
 Prefer deterministic, read-only, scoped inference through public Nx APIs. Graph
