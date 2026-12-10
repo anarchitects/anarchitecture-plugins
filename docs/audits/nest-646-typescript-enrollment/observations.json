@@ -1,0 +1,405 @@
+{
+  "base": "9988021de63af257d8c45d3f741878d6ef047983",
+  "commands": {
+    "install": {
+      "command": "yarn install",
+      "exit": 0
+    },
+    "immutable-seed": {
+      "command": "yarn install --immutable",
+      "exit": 0
+    },
+    "generator-help": {
+      "command": "yarn nx g @anarchitects/nest:application --help",
+      "exit": 0
+    },
+    "clean-seed": {
+      "command": "yarn nx sync:check --verbose",
+      "exit": 0
+    },
+    "dry-run": {
+      "command": "yarn nx g @anarchitects/nest:application api --directory=apps/blueprint/api --type=esm --packageManager=yarn --unitTestRunner=vitest --no-interactive --dry-run",
+      "exit": 0
+    },
+    "generate": {
+      "command": "yarn nx g @anarchitects/nest:application api --directory=apps/blueprint/api --type=esm --packageManager=yarn --unitTestRunner=vitest --no-interactive",
+      "exit": 0
+    },
+    "immutable-generated": {
+      "command": "yarn install --immutable",
+      "exit": 0
+    },
+    "project": {
+      "command": "yarn nx show project api --json",
+      "exit": 0
+    },
+    "fresh-check": {
+      "command": "yarn nx sync:check --verbose",
+      "exit": 0
+    },
+    "fresh-build": {
+      "command": "yarn nx run api:compile --skipNxCache --output-style=static",
+      "exit": 0
+    },
+    "enroll-check": {
+      "command": "yarn nx sync:check --verbose",
+      "exit": 1
+    },
+    "enroll-sync": {
+      "command": "yarn nx sync --verbose",
+      "exit": 0,
+      "changes": ["tsconfig.json"]
+    },
+    "enroll-clean": {
+      "command": "yarn nx sync:check --verbose",
+      "exit": 0
+    },
+    "shared-build": {
+      "command": "yarn nx run api:compile --skipNxCache --output-style=static",
+      "exit": 0
+    },
+    "shared-root": {
+      "command": "yarn tsc -b --force",
+      "exit": 0
+    },
+    "shared-rebuild": {
+      "command": "yarn nx run api:compile --skipNxCache --output-style=static",
+      "exit": 0
+    },
+    "isolated-build": {
+      "command": "yarn nx run api:compile --skipNxCache --output-style=static",
+      "exit": 0
+    },
+    "isolated-root": {
+      "command": "yarn tsc -b --force",
+      "exit": 0
+    },
+    "isolated-check": {
+      "command": "yarn nx run api:typecheck --skipNxCache --output-style=static",
+      "exit": 0
+    },
+    "isolated-rebuild": {
+      "command": "yarn nx run api:compile --skipNxCache --output-style=static",
+      "exit": 0
+    },
+    "isolated-unit": {
+      "command": "yarn nx run api:unit --skipNxCache --output-style=static",
+      "exit": 0
+    },
+    "isolated-sync": {
+      "command": "yarn nx sync:check --verbose",
+      "exit": 0
+    },
+    "isolated-project": {
+      "command": "yarn nx show project api --json",
+      "exit": 0
+    },
+    "typecheck-prime": {
+      "command": "yarn nx run api:typecheck --output-style=static",
+      "exit": 0,
+      "cacheStatus": "cache-miss",
+      "hash": "13575894219727171087"
+    },
+    "typecheck-repeat": {
+      "command": "yarn nx run api:typecheck --output-style=static",
+      "exit": 0,
+      "cacheStatus": "local-cache-hit",
+      "hash": "13575894219727171087"
+    },
+    "typecheck-restore": {
+      "command": "yarn nx run api:typecheck --output-style=static",
+      "exit": 0,
+      "cacheStatus": "local-cache-hit",
+      "hash": "13575894219727171087"
+    },
+    "compile-prime": {
+      "command": "yarn nx run api:compile --output-style=static",
+      "exit": 0,
+      "cacheStatus": "cache-miss",
+      "hash": "9442668783983568109"
+    },
+    "compile-repeat": {
+      "command": "yarn nx run api:compile --output-style=static",
+      "exit": 0,
+      "cacheStatus": "local-cache-hit",
+      "hash": "9442668783983568109"
+    },
+    "compile-restore": {
+      "command": "yarn nx run api:compile --output-style=static",
+      "exit": 0,
+      "cacheStatus": "local-cache-hit",
+      "hash": "9442668783983568109"
+    },
+    "root-rejects": {
+      "command": "yarn tsc -b --force",
+      "exit": 2
+    },
+    "prod-rejects": {
+      "command": "yarn tsc -p apps/blueprint/api/tsconfig.build.json --noEmit",
+      "exit": 2
+    },
+    "root-recovery": {
+      "command": "yarn tsc -b --force",
+      "exit": 0
+    },
+    "production-recovery": {
+      "command": "yarn nx run api:compile --skipNxCache --output-style=static",
+      "exit": 0
+    },
+    "rollback-check": {
+      "command": "yarn nx sync:check --verbose",
+      "exit": 0
+    },
+    "rollback-sync": {
+      "command": "yarn nx sync --verbose",
+      "exit": 0,
+      "changes": []
+    },
+    "rollback-clean": {
+      "command": "yarn nx sync:check --verbose",
+      "exit": 0
+    },
+    "rollback-build": {
+      "command": "yarn nx run api:compile --skipNxCache --output-style=static",
+      "exit": 0
+    }
+  },
+  "generationChangedExisting": ["yarn.lock"],
+  "targets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/blueprint/api",
+        "command": "tsc --build --emitDeclarationOnly"
+      },
+      "outputs": [
+        "{projectRoot}/dist/**/*.{d.ts,d.cts,d.mts}",
+        "{projectRoot}/dist/tsconfig.tsbuildinfo"
+      ],
+      "syncGenerators": ["@nx/js:typescript-sync"]
+    },
+    "compile": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/blueprint/api",
+        "command": "nest build"
+      },
+      "outputs": [
+        "{projectRoot}/dist",
+        "{projectRoot}/tsconfig.build.tsbuildinfo"
+      ]
+    },
+    "unit": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/blueprint/api",
+        "command": "vitest run"
+      },
+      "outputs": ["{workspaceRoot}/coverage/{projectRoot}"]
+    }
+  },
+  "http": {
+    "fresh": {
+      "status": 200,
+      "body": "Hello World!"
+    },
+    "shared-after-root": {
+      "status": 200,
+      "body": "Hello World!"
+    },
+    "isolated": {
+      "status": 200,
+      "body": "Hello World!"
+    },
+    "after-cache": {
+      "status": 200,
+      "body": "Hello World!"
+    },
+    "recovery": {
+      "status": 200,
+      "body": "Hello World!"
+    },
+    "rollback": {
+      "status": 200,
+      "body": "Hello World!"
+    }
+  },
+  "shared": {
+    "before": [
+      "app.controller.d.ts",
+      "app.controller.js",
+      "app.controller.js.map",
+      "app.module.d.ts",
+      "app.module.js",
+      "app.module.js.map",
+      "app.service.d.ts",
+      "app.service.js",
+      "app.service.js.map",
+      "main.d.ts",
+      "main.js",
+      "main.js.map"
+    ],
+    "addedByRoot": [
+      "src/app.controller.d.ts",
+      "src/app.controller.js",
+      "src/app.controller.js.map",
+      "src/app.controller.spec.d.ts",
+      "src/app.controller.spec.js",
+      "src/app.controller.spec.js.map",
+      "src/app.module.d.ts",
+      "src/app.module.js",
+      "src/app.module.js.map",
+      "src/app.service.d.ts",
+      "src/app.service.js",
+      "src/app.service.js.map",
+      "src/main.d.ts",
+      "src/main.js",
+      "src/main.js.map",
+      "test/app.e2e-spec.d.ts",
+      "test/app.e2e-spec.js",
+      "test/app.e2e-spec.js.map",
+      "tsconfig.tsbuildinfo",
+      "vitest.config.d.ts",
+      "vitest.config.e2e.d.ts",
+      "vitest.config.e2e.js",
+      "vitest.config.e2e.js.map",
+      "vitest.config.js",
+      "vitest.config.js.map"
+    ],
+    "changedByRoot": [],
+    "removedByRebuild": [
+      "src/app.controller.d.ts",
+      "src/app.controller.js",
+      "src/app.controller.js.map",
+      "src/app.controller.spec.d.ts",
+      "src/app.controller.spec.js",
+      "src/app.controller.spec.js.map",
+      "src/app.module.d.ts",
+      "src/app.module.js",
+      "src/app.module.js.map",
+      "src/app.service.d.ts",
+      "src/app.service.js",
+      "src/app.service.js.map",
+      "src/main.d.ts",
+      "src/main.js",
+      "src/main.js.map",
+      "test/app.e2e-spec.d.ts",
+      "test/app.e2e-spec.js",
+      "test/app.e2e-spec.js.map",
+      "tsconfig.tsbuildinfo",
+      "vitest.config.d.ts",
+      "vitest.config.e2e.d.ts",
+      "vitest.config.e2e.js",
+      "vitest.config.e2e.js.map",
+      "vitest.config.js",
+      "vitest.config.js.map"
+    ],
+    "buildRoundTrip": true
+  },
+  "isolated": {
+    "productionAfterBuild": {
+      "app.controller.js.map": "749f5ea9d3c62ad8dbd48f6d05890d5643eefd204dadd2fb935c373875022254",
+      "app.module.d.ts": "b82491e2990291580288c5602d4c017238977749d52b17391f0e45d9a29be644",
+      "main.js.map": "bcd83fd9a7275eef5bbbc4d594d16afa11a12e811c20809ac2e88aa6fa072fba",
+      "main.d.ts": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881",
+      "app.controller.js": "ddddb06b523abdb7f46a2e107cc95ddce15336f8dc60f75528da6ed89b3b6897",
+      "app.module.js.map": "8b80a50c5750ea50e82d96ff02af954a20cc3d4f1cc56ea37df6bf6cadaf8bc6",
+      "main.js": "8778e9a3d406d6b15f3f054b1a62c5b7dccad71096550d77a5ab640aec7751e2",
+      "app.service.js.map": "6c671a9fe505f6b7b42d806dd55d7f72f86573052b832ad50b98c1ca54e8e732",
+      "native.tsbuildinfo": "0f763560ecc6e5d87cc642fd441e2f38f32fe758dfe944d7b031526d553140e9",
+      "app.controller.d.ts": "4c5977a60c9c6c07964e8abbb91b2408fe8129d2808f00852a9972b5fb8563df",
+      "app.module.js": "e212b5b066cef66abc372b3e70a12d2e3841bfa5269fdb8205f5796af34e0909",
+      "app.service.js": "95e26ee6771971df6dce4cee7aae958acc6166abebf83a3903bb221b73c9e3ef",
+      "app.service.d.ts": "653711fba8904aa27fd8911b63cf526e7b334e13a292da4cefdbbe179ac3f3f2"
+    },
+    "rootChangedProduction": [],
+    "declarationOutputs": [
+      "solution.tsbuildinfo",
+      "src/app.controller.d.ts",
+      "src/app.controller.spec.d.ts",
+      "src/app.module.d.ts",
+      "src/app.service.d.ts",
+      "src/main.d.ts",
+      "test/app.e2e-spec.d.ts",
+      "vitest.config.d.ts",
+      "vitest.config.e2e.d.ts"
+    ],
+    "productionAfterSecondBuild": []
+  },
+  "isolatedTargets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/blueprint/api",
+        "command": "tsc --build --emitDeclarationOnly"
+      },
+      "outputs": [
+        "{projectRoot}/.proof-types/**/*.{d.ts,d.cts,d.mts}",
+        "{projectRoot}/.proof-types/solution.tsbuildinfo"
+      ],
+      "syncGenerators": ["@nx/js:typescript-sync"]
+    },
+    "compile": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/blueprint/api",
+        "command": "nest build"
+      },
+      "outputs": ["{projectRoot}/dist"]
+    }
+  },
+  "restoration": {
+    "typecheck": {
+      "beforeCount": 9,
+      "afterCount": 9,
+      "differences": [],
+      "changedOther": []
+    },
+    "compile": {
+      "beforeCount": 13,
+      "afterCount": 13,
+      "differences": [],
+      "changedOther": []
+    }
+  },
+  "rollbackAfterSyncReferences": [
+    {
+      "path": "./libs/neighbor"
+    },
+    {
+      "path": "./libs/leaf"
+    },
+    {
+      "path": "./libs/mid"
+    },
+    {
+      "path": "./apps/blueprint/api"
+    }
+  ],
+  "rollbackMatches": {
+    "apps/blueprint/api/tsconfig.json": true,
+    "apps/blueprint/api/tsconfig.build.json": true,
+    "tsconfig.json": true
+  },
+  "environment": {
+    "platform": "macOS arm64",
+    "node": "24.22.3",
+    "yarn": "4.19.0",
+    "linker": "node-modules",
+    "@anarchitects/nest": "0.2.0",
+    "nx": "24.1.1",
+    "@nx/js": "24.1.1",
+    "typescript": "6.0.3",
+    "vitest": "4.1.12",
+    "rootNest": {
+      "cli": "12.0.13",
+      "schematics": "12.0.13",
+      "core": "12.5.0"
+    },
+    "appNest": {
+      "cli": "12.0.15",
+      "schematics": "12.0.17",
+      "core": "12.6.3"
+    }
+  }
+}
