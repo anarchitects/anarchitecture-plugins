@@ -593,6 +593,11 @@ the package manager for customized direct scripts and add any later script
 that should be an Nx target to the app's `nx.includedScripts` allowlist.
 Include these choices in the implementation's quick start and release notes.
 
+For existing consumers, compare the CI command with the resolved target names.
+One mixed workspace scheduled three ineligible backend package scripts while its
+inferred `compile` restored the complete native output on a local replay.
+[Consumer CI cache assessment](../audits/nest-660-consumer-ci-cache/README.md)
+
 **Release intent.** Use a breaking implementation commit such as
 `feat(nx-nest)!: infer build and start for newly generated apps` and describe
 the script-ownership change in its `BREAKING CHANGE:` footer. Preserve the
