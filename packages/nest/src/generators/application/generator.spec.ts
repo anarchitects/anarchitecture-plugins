@@ -31,7 +31,7 @@ function runApplication(assertions: string, eslintWorkspace = false) {
         fs.mkdirSync('.nx');
         // Model the supported consumer install independently of the test runner.
         Object.defineProperty(tree, 'root', { value: process.cwd() });
-        for (const [name, version] of [['nx','24.1.0'],['@nx/eslint','24.1.0'],['eslint','10.9.1']]) {
+        for (const [name, version] of [['nx','24.1.0'],['@nx/js','24.1.0'],['@nx/eslint','24.1.0'],['eslint','10.9.1']]) {
           const dir = 'node_modules/' + name;
           fs.mkdirSync(dir,{recursive:true});
           fs.writeFileSync(dir+'/package.json',JSON.stringify({name,version}));
@@ -99,8 +99,11 @@ describe('native Nest application generator', () => {
       linter,
       unitTestRunner,
       vitestSharedConfig,
+      typescriptProject,
       ...properties
     } = wrapper.properties;
+    expect(typescriptProject.enum).toEqual(['standalone', 'solution']);
+    expect(typescriptProject.default).toBeUndefined();
     expect(unitTestRunner.enum).toEqual(['native', 'vitest']);
     expect(unitTestRunner.default).toBeUndefined();
     expect(vitestSharedConfig.type).toBe('string');
@@ -111,6 +114,65 @@ describe('native Nest application generator', () => {
     expect(platform.default).toBeUndefined();
     expect(properties).toEqual(native.properties);
     expect(wrapper.required).toEqual(native.required);
+  });
+
+  it('enrolls a fresh app without writing root references and preserves edits on repeat', () => {
+    runApplication(
+      `
+      const solution={extends:'./tsconfig.base.json',files:[],references:[]};
+      tree.write('tsconfig.json',JSON.stringify(solution));
+      tree.write('tsconfig.base.json',JSON.stringify({compilerOptions:{composite:true}}));
+      tree.write('nx.json',JSON.stringify({plugins:[{plugin:'@nx/js/typescript',options:{typecheck:false}},'@nx/js/typescript']}));
+      const opts={name:'api',directory:'apps/api',type:'esm',typescriptProject:'solution',skipInstall:true};
+      const read=f=>JSON.parse(tree.read(f,'utf8'));
+      await applicationGenerator(tree,opts);
+      assert.deepEqual(read('tsconfig.json'),solution);
+      const project=read('apps/api/tsconfig.json');
+      const build=read('apps/api/tsconfig.build.json');
+      assert.equal(project.compilerOptions.composite,true);
+      assert.equal(project.compilerOptions.emitDeclarationOnly,true);
+      assert.ok(project.compilerOptions.types.includes('vitest/globals'));
+      assert.notEqual(project.compilerOptions.outDir,build.compilerOptions.outDir);
+      assert.deepEqual(build.compilerOptions.types,['node']);
+      assert.equal(build.compilerOptions.emitDeclarationOnly,false);
+      tree.write('apps/api/src/main.ts','// owned by consumer');
+      const before=snapshotNxTree(tree);
+      await applicationGenerator(tree,opts);
+      await assert.rejects(()=>applicationGenerator(tree,{...opts,typescriptProject:'standalone'}),/explicit rollback/);
+      assert.deepEqual(snapshotNxTree(tree),before);
+    `,
+      true
+    );
+  });
+
+  it('rejects incompatible solution requests without writing to the caller Tree', () => {
+    runApplication(
+      `
+      const opts={name:'api',directory:'apps/api',typescriptProject:'solution',skipInstall:true};
+      const rejects=async (patch,pattern)=>{
+        const before=snapshotNxTree(tree);
+        await assert.rejects(()=>applicationGenerator(tree,{...opts,...patch}),pattern);
+        assert.deepEqual(snapshotNxTree(tree),before);
+      };
+      await rejects({},/root tsconfig/);
+      tree.write('tsconfig.json',JSON.stringify({extends:'./tsconfig.base.json',files:[]}));
+      tree.write('tsconfig.base.json',JSON.stringify({compilerOptions:{composite:true}}));
+      for(const patch of [{type:'cjs'},{minimal:true},{language:'js'}])
+        await rejects(patch,/TypeScript ESM/);
+      await rejects({directory:'other/api'},/already include/);
+      for(const nx of [{plugins:[]},{plugins:[{plugin:'@nx/js/typescript',exclude:['apps/**']}]},
+          {plugins:[{plugin:'@nx/js/typescript',options:{typecheck:false}}]},
+          {plugins:['@nx/js/typescript'],sync:{disabledTaskSyncGenerators:['@nx/js:typescript-sync']}}]){
+        tree.write('nx.json',JSON.stringify(nx));
+        await rejects({},/active @nx|Enable @nx/);
+      }
+      tree.write('nx.json',JSON.stringify({plugins:[{plugin:'@nx/js/typescript',options:{typecheck:{targetName:'build'}}}]}));
+      await rejects({},/collides/);
+      tree.write('apps/api/keep','consumer file');
+      await rejects({},/fresh destination/);
+    `,
+      true
+    );
   });
 
   it.each([

@@ -311,7 +311,7 @@ model must work without undocumented consumer repairs.
 
 ### 3a. Proposed TypeScript solution enrollment for fresh native apps
 
-**For capability-owner review following #689.** Offer a choice of TypeScript project model for new independent full ESM apps. The proposed application option is `typescriptProject`, with values `standalone` and `solution`. These names describe a proposed public interface. The released 0.2.0 generator supplied the app used in the proof.
+**Accepted by Johan in [PR #690](https://github.com/anarchitects/anarchitecture-plugins/pull/690#issuecomment-7577357720).** Offer a choice of TypeScript project model for new independent full ESM apps. The application option is `typescriptProject`, with values `standalone` and `solution`. The released 0.2.0 generator supplied the app used in the original configuration proof. The [packed candidate](../audits/nest-646-typescript-enrollment/README.md#packed-generator-candidate) verifies selection through the generator.
 
 | Consumer selection                                   | Proposed behavior                                                                                                                                                                                                                                                                          |
 | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

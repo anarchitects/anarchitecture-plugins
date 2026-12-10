@@ -12,7 +12,8 @@ import { isMap, isSeq, parseDocument } from 'yaml';
 export function planPackageWorkspaceRegistration(
   tree: Tree,
   root: string,
-  packageManagerHint?: string
+  packageManagerHint?: string,
+  requireExisting = false
 ): () => void {
   const manifest = readJson(tree, 'package.json');
   // Workspace evidence takes precedence over a generating tool's manager hint.
@@ -36,6 +37,15 @@ export function planPackageWorkspaceRegistration(
       `Cannot register a generated package for package manager "${manager}".`
     );
 
+  function covered(patterns: unknown, source: string) {
+    const matches = isCovered(patterns, root, source);
+    if (!matches && requireExisting)
+      throw new Error(
+        `TypeScript solution enrollment requires ${source} to already include ${root}.`
+      );
+    return matches;
+  }
+
   if (manager === 'pnpm') {
     const file = 'pnpm-workspace.yaml';
     const document = parseDocument(tree.read(file, 'utf8') ?? '');
@@ -45,7 +55,7 @@ export function planPackageWorkspaceRegistration(
     )
       throw new Error(`Cannot register a generated package: invalid ${file}.`);
     const packages = document.toJS()?.packages;
-    if (isCovered(packages, root, file)) return () => undefined;
+    if (covered(packages, file)) return () => undefined;
     const sequence = document.get('packages');
     if (isSeq(sequence)) sequence.add(root);
     else document.set('packages', [...(packages ?? []), root]);
@@ -60,8 +70,7 @@ export function planPackageWorkspaceRegistration(
       'Cannot register a generated package: invalid package.json workspaces.'
     );
   const patterns = objectForm ? workspaces.packages : workspaces;
-  if (isCovered(patterns, root, 'package.json workspaces'))
-    return () => undefined;
+  if (covered(patterns, 'package.json workspaces')) return () => undefined;
   return () =>
     updateJson(tree, 'package.json', (json) => {
       if (objectForm) json.workspaces.packages = [...(patterns ?? []), root];
