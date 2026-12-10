@@ -1,0 +1,413 @@
+{
+  "date": "2026-12-10",
+  "baseline": "e8cd92df79155a068ea86b0b196f0b0b87594aaa",
+  "policyFiles": {
+    ".prettierignore": "apps/**/ignored-format.ts\n",
+    ".editorconfig": "root = true\n\n[*.ts]\nindent_style = space\nindent_size = 4\nend_of_line = lf\n"
+  },
+  "initialPrettierrc": {
+    "singleQuote": false,
+    "semi": false
+  },
+  "lanes": {
+    "anarchitects": {
+      "generator": [
+        "nx",
+        "g",
+        "@anarchitects/nest:application",
+        "api",
+        "--directory=apps/blueprint/api",
+        "--type=esm",
+        "--packageManager=yarn",
+        "--linter=eslint",
+        "--unitTestRunner=vitest",
+        "--no-interactive"
+      ],
+      "previewExit": 0,
+      "rootPolicyChanges": [],
+      "neighborChanges": [],
+      "localConfig": {
+        "singleQuote": true,
+        "trailingComma": "all"
+      },
+      "formatScript": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
+      "appPrettierDeclaration": "^3.4.2",
+      "rootPrettierDeclaration": "3.10.2",
+      "versions": {
+        "nx": "24.1.1",
+        "prettier": "3.10.2",
+        "@nestjs/schematics": "12.0.13",
+        "@nestjs/cli": "12.0.13",
+        "typescript": "6.0.3",
+        "@anarchitects/nest": "0.2.0"
+      },
+      "resolution": {
+        "generated": [
+          {
+            "file": "apps/blueprint/api/src/format-probe.ts",
+            "config": "apps/blueprint/api/.prettierrc",
+            "options": {
+              "useTabs": false,
+              "tabWidth": 4,
+              "endOfLine": "lf",
+              "singleQuote": true,
+              "trailingComma": "all"
+            }
+          },
+          {
+            "file": "apps/blueprint/frontend/src/format-probe.ts",
+            "config": ".prettierrc",
+            "options": {
+              "useTabs": false,
+              "tabWidth": 4,
+              "endOfLine": "lf",
+              "singleQuote": false,
+              "semi": false
+            }
+          }
+        ],
+        "shared": [
+          {
+            "file": "apps/blueprint/api/src/format-probe.ts",
+            "config": ".prettierrc",
+            "options": {
+              "useTabs": false,
+              "tabWidth": 4,
+              "endOfLine": "lf",
+              "singleQuote": false,
+              "semi": false
+            }
+          },
+          {
+            "file": "apps/blueprint/frontend/src/format-probe.ts",
+            "config": ".prettierrc",
+            "options": {
+              "useTabs": false,
+              "tabWidth": 4,
+              "endOfLine": "lf",
+              "singleQuote": false,
+              "semi": false
+            }
+          }
+        ],
+        "explicitOverride": [
+          {
+            "file": "apps/blueprint/api/src/format-probe.ts",
+            "config": "apps/blueprint/api/.prettierrc",
+            "options": {
+              "useTabs": false,
+              "tabWidth": 2,
+              "endOfLine": "lf",
+              "singleQuote": true,
+              "semi": false
+            }
+          },
+          {
+            "file": "apps/blueprint/frontend/src/format-probe.ts",
+            "config": ".prettierrc",
+            "options": {
+              "useTabs": false,
+              "tabWidth": 4,
+              "endOfLine": "lf",
+              "singleQuote": false,
+              "semi": true
+            }
+          }
+        ]
+      },
+      "emitted": {
+        "generatedApp": "export function example() {\n    return 'probe';\n}\n",
+        "generatedSibling": "export function example() {\n    return \"probe\"\n}\n",
+        "sharedApp": "export function example() {\n    return \"probe\"\n}\n",
+        "changedSharedRule": "export function example() {\n    return \"probe\";\n}\n",
+        "explicitAppOverride": "export function example() {\n  return 'probe'\n}\n",
+        "ignoredAndUnselected": "export function example(){return 'probe';}\n"
+      },
+      "directScript": {
+        "exit": 0,
+        "changes": [
+          "apps/blueprint/api/src/app.controller.spec.ts",
+          "apps/blueprint/api/src/app.controller.ts",
+          "apps/blueprint/api/src/app.module.ts",
+          "apps/blueprint/api/src/app.service.ts",
+          "apps/blueprint/api/src/format-probe.ts",
+          "apps/blueprint/api/src/main.ts",
+          "apps/blueprint/api/src/unselected-format.ts",
+          "apps/blueprint/api/test/app.e2e-spec.ts",
+          "apps/blueprint/api/test/ignored-format.ts"
+        ],
+        "ignoredAfter": "export function example() {\n    return 'probe';\n}\n",
+        "siblingChanged": false
+      },
+      "environment": {
+        "node": "v24.22.3",
+        "yarn": "4.19.0"
+      },
+      "probes": {
+        "app": "apps/blueprint/api/src/format-probe.ts",
+        "neighbor": "apps/blueprint/frontend/src/format-probe.ts",
+        "ignored": "apps/blueprint/api/test/ignored-format.ts",
+        "unselected": "apps/blueprint/api/src/unselected-format.ts"
+      },
+      "firstPostGenerationImmutableExit": 0,
+      "finalImmutableExit": 0
+    },
+    "official": {
+      "firstPostGenerationImmutableExit": 1,
+      "generator": [
+        "nx",
+        "g",
+        "@nx/nest:application",
+        "apps/orders",
+        "--formatter=prettier",
+        "--unitTestRunner=none",
+        "--e2eTestRunner=none",
+        "--linter=none",
+        "--no-interactive"
+      ],
+      "previewExit": 0,
+      "rootPolicyChanges": [],
+      "neighborChanges": [],
+      "localConfig": null,
+      "formatScript": null,
+      "appPrettierDeclaration": null,
+      "rootPrettierDeclaration": "3.10.2",
+      "versions": {
+        "nx": "24.1.1",
+        "prettier": "3.10.2",
+        "@nestjs/schematics": "12.0.13",
+        "@nestjs/cli": "12.0.13",
+        "typescript": "6.0.3",
+        "@nx/nest": "24.1.1"
+      },
+      "resolution": {
+        "generated": [
+          {
+            "file": "apps/orders/src/format-probe.ts",
+            "config": ".prettierrc",
+            "options": {
+              "useTabs": false,
+              "tabWidth": 4,
+              "endOfLine": "lf",
+              "singleQuote": false,
+              "semi": false
+            }
+          },
+          {
+            "file": "apps/api/src/format-probe.ts",
+            "config": ".prettierrc",
+            "options": {
+              "useTabs": false,
+              "tabWidth": 4,
+              "endOfLine": "lf",
+              "singleQuote": false,
+              "semi": false
+            }
+          }
+        ],
+        "shared": [
+          {
+            "file": "apps/orders/src/format-probe.ts",
+            "config": ".prettierrc",
+            "options": {
+              "useTabs": false,
+              "tabWidth": 4,
+              "endOfLine": "lf",
+              "singleQuote": false,
+              "semi": false
+            }
+          },
+          {
+            "file": "apps/api/src/format-probe.ts",
+            "config": ".prettierrc",
+            "options": {
+              "useTabs": false,
+              "tabWidth": 4,
+              "endOfLine": "lf",
+              "singleQuote": false,
+              "semi": false
+            }
+          }
+        ],
+        "explicitOverride": [
+          {
+            "file": "apps/orders/src/format-probe.ts",
+            "config": "apps/orders/.prettierrc",
+            "options": {
+              "useTabs": false,
+              "tabWidth": 2,
+              "endOfLine": "lf",
+              "singleQuote": true,
+              "semi": false
+            }
+          },
+          {
+            "file": "apps/api/src/format-probe.ts",
+            "config": ".prettierrc",
+            "options": {
+              "useTabs": false,
+              "tabWidth": 4,
+              "endOfLine": "lf",
+              "singleQuote": false,
+              "semi": true
+            }
+          }
+        ]
+      },
+      "emitted": {
+        "generatedApp": "export function example() {\n    return \"probe\"\n}\n",
+        "generatedSibling": "export function example() {\n    return \"probe\"\n}\n",
+        "sharedApp": "export function example() {\n    return \"probe\"\n}\n",
+        "changedSharedRule": "export function example() {\n    return \"probe\";\n}\n",
+        "explicitAppOverride": "export function example() {\n  return 'probe'\n}\n",
+        "ignoredAndUnselected": "export function example(){return 'probe';}\n"
+      },
+      "environment": {
+        "node": "v24.22.3",
+        "yarn": "4.19.0"
+      },
+      "probes": {
+        "app": "apps/orders/src/format-probe.ts",
+        "neighbor": "apps/api/src/format-probe.ts",
+        "ignored": "apps/orders/test/ignored-format.ts",
+        "unselected": "apps/orders/src/unselected-format.ts"
+      },
+      "finalImmutableExit": 0
+    }
+  },
+  "controls": [
+    {
+      "step": "generated-check",
+      "command": "nx format:check",
+      "files": ["app", "neighbor", "ignored"],
+      "exit": 1,
+      "changed": [],
+      "reportedProbes": ["app", "neighbor"]
+    },
+    {
+      "step": "generated-write",
+      "command": "nx format:write",
+      "files": ["app", "neighbor", "ignored"],
+      "exit": 0,
+      "changed": ["app", "neighbor", "nx.json", "tsconfig.base.json"],
+      "reportedProbes": ["app", "neighbor"]
+    },
+    {
+      "step": "repeat-check",
+      "command": "nx format:check",
+      "files": ["app", "neighbor", "ignored"],
+      "exit": 0,
+      "changed": [],
+      "reportedProbes": []
+    },
+    {
+      "step": "repeat-write",
+      "command": "nx format:write",
+      "files": ["app", "neighbor", "ignored"],
+      "exit": 0,
+      "changed": [],
+      "reportedProbes": []
+    },
+    {
+      "step": "shared-check",
+      "command": "nx format:check",
+      "files": ["app"],
+      "exit": 1,
+      "changed": [],
+      "reportedProbes": ["app"]
+    },
+    {
+      "step": "shared-write",
+      "command": "nx format:write",
+      "files": ["app"],
+      "exit": 0,
+      "changed": ["app"],
+      "reportedProbes": ["app"]
+    },
+    {
+      "step": "shared-pass",
+      "command": "nx format:check",
+      "files": ["app", "neighbor"],
+      "exit": 0,
+      "changed": [],
+      "reportedProbes": []
+    },
+    {
+      "step": "shared-rule-change",
+      "command": "nx format:check",
+      "files": ["app", "neighbor", "ignored"],
+      "exit": 1,
+      "changed": [],
+      "reportedProbes": ["app", "neighbor"]
+    },
+    {
+      "step": "shared-rule-write",
+      "command": "nx format:write",
+      "files": ["app", "neighbor", "ignored"],
+      "exit": 0,
+      "changed": ["app", "neighbor"],
+      "reportedProbes": ["app", "neighbor"]
+    },
+    {
+      "step": "shared-rule-pass",
+      "command": "nx format:check",
+      "files": ["app", "neighbor", "ignored"],
+      "exit": 0,
+      "changed": [],
+      "reportedProbes": []
+    },
+    {
+      "step": "override-check",
+      "command": "nx format:check",
+      "files": ["app", "neighbor", "ignored"],
+      "exit": 1,
+      "changed": [],
+      "reportedProbes": ["app"]
+    },
+    {
+      "step": "override-write",
+      "command": "nx format:write",
+      "files": ["app", "neighbor", "ignored"],
+      "exit": 0,
+      "changed": ["app"],
+      "reportedProbes": ["app"]
+    },
+    {
+      "step": "override-pass",
+      "command": "nx format:check",
+      "files": ["app", "neighbor", "ignored"],
+      "exit": 0,
+      "changed": [],
+      "reportedProbes": []
+    },
+    {
+      "step": "dirty-roots-clean-selection",
+      "command": "nx format:check",
+      "files": ["app", "ignored"],
+      "exit": 0,
+      "changed": [],
+      "reportedProbes": []
+    },
+    {
+      "step": "root-prettier",
+      "command": "prettier --check",
+      "files": ["app", "ignored"],
+      "exit": 1,
+      "changed": []
+    },
+    {
+      "step": "root-prettier",
+      "command": "prettier --write",
+      "files": ["app", "ignored"],
+      "exit": 0,
+      "changed": ["app"]
+    },
+    {
+      "step": "root-prettier",
+      "command": "prettier --check",
+      "files": ["app", "ignored"],
+      "exit": 0,
+      "changed": []
+    }
+  ]
+}
