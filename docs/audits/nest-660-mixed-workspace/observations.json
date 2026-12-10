@@ -1,0 +1,211 @@
+{
+  "date": "2026-12-10",
+  "consumerTemplateRevision": "c04b4b78ade36d7454144944523ee257101590a2",
+  "host": "macOS arm64",
+  "node": "24.22.3",
+  "yarn": "4.19.0",
+  "rootPackageVersions": {
+    "@anarchitects/nest": "0.2.0",
+    "@anarchitects/nx-typeorm": "0.6.6",
+    "@angular/core": "22.2.6",
+    "@angular/build": "22.2.6",
+    "@nx/angular": "24.1.1",
+    "@nx/eslint": "24.1.1",
+    "@nx/vitest": "24.1.1",
+    "nx": "24.1.1",
+    "typescript": "6.0.3",
+    "eslint": "10.16.0",
+    "angular-eslint": "22.8.0",
+    "vitest": "4.1.12",
+    "typeorm": "1.1.3",
+    "pg": "8.23.1",
+    "sql.js": "1.13.0"
+  },
+  "sharedVitestConfig": {
+    "fileCount": 20,
+    "fileMapSha256": {
+      "before": "8533093584403f061512c4a3d674898498b11c40d4fe52fca1a3ee18218f5b9c",
+      "after": "8533093584403f061512c4a3d674898498b11c40d4fe52fca1a3ee18218f5b9c"
+    },
+    "targetMapSha256": {
+      "before": "254232542322eb6e21765bce45e81e5c763afbcdec6512ea6c0761723155e5aa",
+      "after": "254232542322eb6e21765bce45e81e5c763afbcdec6512ea6c0761723155e5aa"
+    },
+    "targets": {
+      "build": "@angular/build:application",
+      "lint": "nx:run-commands",
+      "serve": "@angular/build:dev-server",
+      "serve-static": "@nx/web:file-server",
+      "test": "@angular/build:unit-test"
+    },
+    "excludedGeneratorExit": 1,
+    "afterGeneration": {
+      "angularBuild": 0,
+      "angularUnit": 0,
+      "angularLint": 0,
+      "nativeCompile": 0,
+      "nxVitestUnit": 0,
+      "nativeHTTP": 0
+    },
+    "lintControl": {
+      "blueprint-frontend:lint": {
+        "cacheStatus": "local-cache-hit",
+        "status": 0,
+        "hash": "8192550922323808553"
+      },
+      "api:lint": {
+        "cacheStatus": "cache-miss",
+        "status": 1,
+        "hash": "3849404090674322891"
+      }
+    },
+    "diagnostic": "@nx/enforce-module-boundaries on the generated relative import of tools/shared.mjs"
+  },
+  "appLocalVitestConfig": {
+    "fileCount": 20,
+    "fileMapSha256": {
+      "before": "8533093584403f061512c4a3d674898498b11c40d4fe52fca1a3ee18218f5b9c",
+      "after": "8533093584403f061512c4a3d674898498b11c40d4fe52fca1a3ee18218f5b9c"
+    },
+    "targetMapSha256": {
+      "before": "254232542322eb6e21765bce45e81e5c763afbcdec6512ea6c0761723155e5aa",
+      "after": "254232542322eb6e21765bce45e81e5c763afbcdec6512ea6c0761723155e5aa"
+    },
+    "targets": {
+      "build": "@angular/build:application",
+      "lint": "nx:run-commands",
+      "serve": "@angular/build:dev-server",
+      "serve-static": "@nx/web:file-server",
+      "test": "@angular/build:unit-test"
+    },
+    "excludedGeneratorExit": 1,
+    "afterGeneration": {
+      "angularBuild": 0,
+      "angularUnit": 0,
+      "angularLint": 0,
+      "nativeCompile": 0,
+      "nxVitestUnit": 0,
+      "nativeHTTP": 0
+    },
+    "policyRuns": {
+      "prime": {
+        "blueprint-frontend:lint": {
+          "cacheStatus": "local-cache-hit",
+          "status": 0,
+          "hash": "8192550922323808553"
+        },
+        "api:lint": {
+          "cacheStatus": "cache-miss",
+          "status": 0,
+          "hash": "16676021971099786144"
+        },
+        "blueprint-frontend:test": {
+          "cacheStatus": "cache-miss",
+          "status": 0,
+          "hash": "367773023735302262"
+        },
+        "api:unit": {
+          "cacheStatus": "local-cache-hit",
+          "status": 0,
+          "hash": "5230549317496482755"
+        }
+      },
+      "warm": {
+        "blueprint-frontend:lint": {
+          "cacheStatus": "local-cache-hit",
+          "status": 0,
+          "hash": "8192550922323808553"
+        },
+        "api:lint": {
+          "cacheStatus": "local-cache-hit",
+          "status": 0,
+          "hash": "16676021971099786144"
+        },
+        "blueprint-frontend:test": {
+          "cacheStatus": "local-cache-hit",
+          "status": 0,
+          "hash": "367773023735302262"
+        },
+        "api:unit": {
+          "cacheStatus": "local-cache-hit",
+          "status": 0,
+          "hash": "5230549317496482755"
+        }
+      },
+      "changed": {
+        "api:lint": {
+          "cacheStatus": "cache-miss",
+          "status": 1,
+          "hash": "840218112758208046"
+        },
+        "blueprint-frontend:lint": {
+          "cacheStatus": "cache-miss",
+          "status": 1,
+          "hash": "14151263846710534336"
+        },
+        "blueprint-frontend:test": {
+          "cacheStatus": "local-cache-hit",
+          "status": 0,
+          "hash": "367773023735302262"
+        },
+        "api:unit": {
+          "cacheStatus": "local-cache-hit",
+          "status": 0,
+          "hash": "5230549317496482755"
+        }
+      },
+      "restored": {
+        "blueprint-frontend:lint": {
+          "cacheStatus": "local-cache-hit",
+          "status": 0,
+          "hash": "8192550922323808553"
+        },
+        "api:lint": {
+          "cacheStatus": "local-cache-hit",
+          "status": 0,
+          "hash": "16676021971099786144"
+        },
+        "blueprint-frontend:test": {
+          "cacheStatus": "local-cache-hit",
+          "status": 0,
+          "hash": "367773023735302262"
+        },
+        "api:unit": {
+          "cacheStatus": "local-cache-hit",
+          "status": 0,
+          "hash": "5230549317496482755"
+        }
+      }
+    }
+  },
+  "typeorm": {
+    "inferredTarget": {
+      "executor": "@anarchitects/nx-typeorm:migration-show",
+      "options": {
+        "projectRoot": "apps/blueprint/api",
+        "dataSource": "tools/typeorm/datasource.migrations.js"
+      },
+      "configurations": {},
+      "parallelism": true
+    },
+    "explicitTarget": false,
+    "frontendHasTarget": false,
+    "backendHadTargetBeforeDatasource": false,
+    "rediscovery": {
+      "absentAfterRemoval": true,
+      "presentAfterRestoration": true
+    },
+    "sqljsExits": [0, 1, 0],
+    "postgres": {
+      "serverVersion": "16.10 (Debian 16.10-1.pgdg13+1)",
+      "pg": "8.23.1",
+      "imageDigest": "postgres@sha256:b477759d38be47671d54a054d832791f8ddb9f0eaf6faf51ed17516087793a66",
+      "executor": "@anarchitects/nx-typeorm:migration-show",
+      "positive": 0,
+      "invalidMigration": 1,
+      "recovery": 0
+    },
+    "successOutput": "[ ] MixedProbe1700000000000",
+    "failureDiagnostic": "BrokenName migration name is wrong. Migration class name should have a JavaScript timestamp appended."
+  }
+}
