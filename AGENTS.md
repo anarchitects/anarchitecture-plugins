@@ -1,5 +1,24 @@
 ## Mandatory architecture decision preflight for every AI agent
 
+Before any work covered by the ADR review requirements below, invoke the shared
+user-level `anarchitects-architecture-preflight` Skill. Use the immutable
+revision approved by maintainers through the central installation procedure.
+For a client verified to load Skills from `~/.agents/skills/`, the entry point
+is `~/.agents/skills/anarchitects-architecture-preflight/SKILL.md`.
+
+Use the Skill in **complete-review mode** with the Meta and Plugins ADRs,
+engineering guides and local rules below. Selective review requires a separately
+accepted transition for this repository. If the Skill is missing, incompatible
+or cannot be verified, carry out the same complete review manually through the
+authorized maintainer process. Stop dependent work and report what is missing
+if a mandatory source or check is unavailable. The same ownership, approval
+and execution rules apply on both paths.
+
+External contributors can follow [CONTRIBUTING.md](CONTRIBUTING.md) and submit
+changes for review. An authorized maintainer completes the private governance
+review and keeps private sources, Skill implementation and review evidence out
+of public issues, pull requests and commits.
+
 **Before generating or editing any code**, including scaffolding, templates, tests, migration scripts and examples, enumerate and read **all ADRs** in both `anarchitects/anarchitecture-meta/adr/**` and **all ADRs in this repository** (`adr/**`, `docs/adr/**` and any other ADR locations). Read accepted, proposed, historical and superseded records; apply accepted decisions, respect each status, document relevant constraints and conflicts, and repeat whenever scope changes. Proposals do not override accepted ADRs. When either ADR source is inaccessible, report the blocker rather than claiming a review or proceeding to generate code. Meta: https://github.com/anarchitects/anarchitecture-meta/tree/main/adr.
 
 ## Mandatory cross-repository ADR preflight (all code generation)
