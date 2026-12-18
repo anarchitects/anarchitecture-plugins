@@ -7,7 +7,8 @@ export interface ApplicationGeneratorSchema {
   typescriptProject?: 'standalone' | 'solution';
   unitTestRunner?: 'native' | 'vitest';
   vitestSharedConfig?: string;
-  linter?: 'native' | 'eslint';
+  linter?: 'native' | 'eslint' | 'oxlint';
+  oxlintSharedConfig?: string;
   skipInstall?: boolean;
   name: string | number;
   directory?: string;

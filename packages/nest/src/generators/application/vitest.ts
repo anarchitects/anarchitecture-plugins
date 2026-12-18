@@ -334,7 +334,7 @@ export async function planApplicationVitest(
       previous.vitestTarget === target &&
       previous.vitestSharedConfig === shared &&
       previous.linter ===
-        (options.linter === 'eslint' ? 'eslint' : undefined) &&
+        (options.linter === 'native' ? undefined : options.linter) &&
       manifest &&
       tree.isFile(root + '/nest-cli.json') &&
       tree.isFile(root + '/vitest.config.ts') &&

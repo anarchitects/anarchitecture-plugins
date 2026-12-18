@@ -178,6 +178,58 @@ yarn nx run-many -p api -t lint test
 
 With custom registrations, use the workspace’s target names. Give ESLint a name distinct from the Vitest unit target, CI target and the CI target’s `--` namespace for individual suites. If your ESLint policy enforces module boundaries, check that it permits your selected shared config import from the app’s `vitest.config.ts`. For joint preview or `--skipInstall`, preinstall both matching Nx generator packages.
 
+### Share Oxlint rules across new apps
+
+After installing the plugin with `yarn nx add @anarchitects/nest`, choose an existing
+workspace policy for a **new full TypeScript app**. The first command uses the root
+`.oxlintrc.json`. The second selects a workspace-relative file for a CommonJS app.
+
+```sh
+yarn nx g @anarchitects/nest:application api --directory=apps/product/api --linter=oxlint --packageManager=yarn
+yarn nx g @anarchitects/nest:application worker --directory=apps/product/worker --type=cjs --linter=oxlint --oxlintSharedConfig=tools/rules.json --packageManager=yarn
+yarn nx show project api --json
+yarn nx run-many -t lint -p api worker
+```
+
+To share one policy by default, add this entry under `generators` in `nx.json`.
+
+```json
+{
+  "@anarchitects/nest:application": {
+    "linter": "oxlint",
+    "oxlintSharedConfig": "tools/rules.json"
+  }
+}
+```
+
+CLI choices override generator defaults. Pass `--linter=native` to skip the shared
+policy for one app. With no selection, generation keeps Nest's defaults even when
+a root policy exists. An inherited Oxlint path applies only to the Oxlint selection.
+
+The generator adds a relative `extends` to the app's `.oxlintrc.json`. Nest's local
+rules and Node environment remain in place, including the error for floating promises
+and the exception for explicit `any`. The native dependencies and typed package command
+stay local. Nx runs `oxlint --type-aware src/ test/` through `nx:run-script` in the
+app directory. Nest 12.0.13 retains the same command with `--no-spec`. Keep other lint plugins on
+distinct target names or exclude this app from their scope. No `@nx/oxlint`
+registration or additional dependency is required.
+
+Use tracked JSON or JSONC files with relative `extends` arrays. Missing files,
+cycles, paths outside the workspace and JS plugins stop generation before writes.
+Use `--dry-run` for a preview. The generator leaves the shared files untouched.
+It records the selection and extends the lint inputs in `project.json` with the
+app, dependencies, workspace lockfile, ancestor ignore and TypeScript files, and each policy file
+resolved at generation time. Caching respects an explicit `cache: false` on
+`lint` or `nx:run-script` defaults. After adding another inherited file, add its
+`{workspaceRoot}/...` path to every affected lint target before relying on cache
+hits. Check the effective inputs with `nx show project` and rerun with
+`--skipNxCache` when debugging rules.
+
+Existing apps need no migration. Repeating the same selection preserves edits.
+To roll back, remove the generated `extends` entry, lint cache settings and
+Oxlint selection metadata from that app, preserving any later changes. Remove
+the generator default if future apps should use native settings.
+
 ### Select workspace ESLint for a new app
 
 In an Nx 24.1.0 or 24.1.1 workspace, generate a fresh full TypeScript app and run its lint target:
@@ -377,7 +429,8 @@ yarn nx g @anarchitects/nest:application legacy-api --directory=packages/legacy-
 | `--unitTestRunner=vitest` / `--unitTestRunner=native`             | Select Nx Vitest or native scaffold testing.                                      |
 | `--typescriptProject=standalone` / `--typescriptProject=solution` | Select standalone TypeScript or enroll a fresh ESM app in the existing solution.  |
 | `--vitestSharedConfig=<path>`                                     | Workspace-relative shared Vitest unit config module.                              |
-| `--linter=eslint` / `--linter=native`                             | Select Nx ESLint or native scaffold tooling for this app.                         |
+| `--linter=oxlint` / `--linter=eslint` / `--linter=native`         | Select shared Oxlint, Nx ESLint or native scaffold tooling.                       |
+| `--oxlintSharedConfig=<path>`                                     | Workspace-relative shared Oxlint policy. Defaults to `.oxlintrc.json`.            |
 | `--directory`                                                     | Exact destination for the independent package.                                    |
 | `--strict`                                                        | Strict TypeScript; enabled by default.                                            |
 | `--packageManager`                                                | Forwarded to Nest; the containing workspace determines actual installation.       |

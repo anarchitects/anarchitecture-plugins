@@ -120,7 +120,7 @@ export function planSolutionEnrollment(
       project?.name !== name ||
       previous?.typescriptProject !== 'solution' ||
       previous.linter !==
-        (options.linter === 'eslint' ? 'eslint' : undefined) ||
+        (options.linter === 'native' ? undefined : options.linter) ||
       previous.unitTestRunner !==
         (options.unitTestRunner === 'vitest' ? 'vitest' : undefined)
     )
