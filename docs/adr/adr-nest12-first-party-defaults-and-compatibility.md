@@ -29,6 +29,10 @@ the general additive guard. Unexpected scaffold contents require a diagnostic
 before writing. Automatic selection requires a separate decision.
 [Initial omission decision](https://github.com/anarchitects/anarchitecture-plugins/issues/652#issuecomment-7526829140) · [Setup and preview decision](https://github.com/anarchitects/anarchitecture-plugins/issues/652)
 
+### Proposed exception for explicit workspace Prettier
+
+The [C03 proposal](adr-nest-nx-workspace-integration.md#2b-proposed-workspace-prettier-selection-for-new-apps) requests a separate exception for a consumer explicitly selecting existing workspace Prettier for a fresh independent full TypeScript ESM app. It would allow omission of the pinned scaffold's known formatter config, package write script, template-only dev dependency and corresponding generated script allowlist entry during staging. Existing files, explicit dependency choices and consumer-owned targets remain protected by the additive guard. Capability-owner review of this proposal is pending.
+
 ## References
 
 - [Meta Nest-first policy](https://github.com/anarchitects/anarchitecture-meta/blob/main/adr/0010-nest-first-runtime-and-dependency-policy.md)

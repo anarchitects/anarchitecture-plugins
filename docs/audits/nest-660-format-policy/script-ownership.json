@@ -1,0 +1,192 @@
+{
+  "baseline": "07648c815cb3a428c8aedc70c1825cf23d055332",
+  "steps": {
+    "install": {
+      "command": "yarn install",
+      "exit": 0,
+      "changes": ["package.json", "yarn.lock"]
+    },
+    "help": {
+      "command": "yarn nx g @anarchitects/nest:application --help",
+      "exit": 0,
+      "changes": []
+    },
+    "preview": {
+      "command": "yarn nx g @anarchitects/nest:application api --directory=apps/blueprint/api --type=esm --packageManager=yarn --linter=eslint --unitTestRunner=vitest --no-interactive --dry-run",
+      "exit": 0,
+      "changes": []
+    },
+    "generate": {
+      "command": "yarn nx g @anarchitects/nest:application api --directory=apps/blueprint/api --type=esm --packageManager=yarn --linter=eslint --unitTestRunner=vitest --no-interactive",
+      "exit": 0,
+      "changes": [
+        "apps/blueprint/api/.gitattributes",
+        "apps/blueprint/api/.prettierrc",
+        "apps/blueprint/api/AGENTS.md",
+        "apps/blueprint/api/README.md",
+        "apps/blueprint/api/nest-cli.json",
+        "apps/blueprint/api/package.json",
+        "apps/blueprint/api/project.json",
+        "apps/blueprint/api/src/app.controller.spec.ts",
+        "apps/blueprint/api/src/app.controller.ts",
+        "apps/blueprint/api/src/app.module.ts",
+        "apps/blueprint/api/src/app.service.ts",
+        "apps/blueprint/api/src/main.ts",
+        "apps/blueprint/api/test/app.e2e-spec.ts",
+        "apps/blueprint/api/tsconfig.build.json",
+        "apps/blueprint/api/tsconfig.json",
+        "apps/blueprint/api/vitest.config.e2e.ts",
+        "apps/blueprint/api/vitest.config.ts",
+        "yarn.lock"
+      ]
+    },
+    "immutable": {
+      "command": "yarn install --immutable",
+      "exit": 0,
+      "changes": []
+    },
+    "native-project": {
+      "command": "yarn nx show project api --json",
+      "exit": 0,
+      "changes": []
+    },
+    "keep-script": {
+      "command": "yarn nx run api:format --skipNxCache --output-style=static",
+      "exit": 0,
+      "changes": [
+        "apps/blueprint/api/src/app.controller.spec.ts",
+        "apps/blueprint/api/src/app.controller.ts",
+        "apps/blueprint/api/src/app.module.ts",
+        "apps/blueprint/api/src/app.service.ts",
+        "apps/blueprint/api/src/format-probe.ts",
+        "apps/blueprint/api/src/main.ts",
+        "apps/blueprint/api/src/unselected-format.ts",
+        "apps/blueprint/api/test/app.e2e-spec.ts",
+        "apps/blueprint/api/test/ignored-format.ts"
+      ]
+    },
+    "refresh-lock": {
+      "command": "yarn install",
+      "exit": 0,
+      "changes": ["yarn.lock"]
+    },
+    "immutable-reuse": {
+      "command": "yarn install --immutable",
+      "exit": 0,
+      "changes": []
+    },
+    "reuse-project": {
+      "command": "yarn nx show project api --json",
+      "exit": 0,
+      "changes": []
+    },
+    "no-package-format": {
+      "command": "yarn workspace api run format",
+      "exit": 1,
+      "changes": []
+    },
+    "no-inferred-format": {
+      "command": "yarn nx run api:format",
+      "exit": 1,
+      "changes": []
+    },
+    "root-check": {
+      "command": "yarn nx format:check --files=apps/blueprint/api/src/format-probe.ts,apps/blueprint/api/test/ignored-format.ts",
+      "exit": 1,
+      "changes": []
+    },
+    "exact-write": {
+      "command": "yarn prettier --write apps/blueprint/api/src/format-probe.ts apps/blueprint/api/test/ignored-format.ts",
+      "exit": 0,
+      "changes": ["apps/blueprint/api/src/format-probe.ts"]
+    },
+    "root-recheck": {
+      "command": "yarn nx format:check --files=apps/blueprint/api/src/format-probe.ts,apps/blueprint/api/test/ignored-format.ts",
+      "exit": 0,
+      "changes": []
+    },
+    "build": {
+      "command": "yarn nx run api:build --skipNxCache --output-style=static",
+      "exit": 0,
+      "changes": ["apps/blueprint/api/tsconfig.build.tsbuildinfo"]
+    },
+    "unit": {
+      "command": "yarn nx run api:unit --skipNxCache --output-style=static",
+      "exit": 0,
+      "changes": []
+    },
+    "owned-project": {
+      "command": "yarn nx show project api --json",
+      "exit": 0,
+      "changes": []
+    },
+    "owned-pass": {
+      "command": "yarn nx run api:format --skipNxCache --output-style=static",
+      "exit": 0,
+      "changes": []
+    },
+    "owned-fail": {
+      "command": "yarn nx run api:format --skipNxCache --output-style=static",
+      "exit": 1,
+      "changes": []
+    },
+    "rollback-install": {
+      "command": "yarn install",
+      "exit": 0,
+      "changes": ["yarn.lock"]
+    },
+    "rollback-immutable": {
+      "command": "yarn install --immutable",
+      "exit": 0,
+      "changes": []
+    },
+    "rollback-project": {
+      "command": "yarn nx show project api --json",
+      "exit": 0,
+      "changes": []
+    }
+  },
+  "scriptExposure": {
+    "allowlist": [
+      "deploy",
+      "format",
+      "start:dev",
+      "start:debug",
+      "start:prod",
+      "test",
+      "test:watch",
+      "test:cov",
+      "test:debug",
+      "test:e2e"
+    ],
+    "nativeFormatTarget": {
+      "executor": "nx:run-script",
+      "metadata": {
+        "scriptContent": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
+        "runCommand": "yarn format"
+      },
+      "options": {
+        "script": "format"
+      },
+      "configurations": {},
+      "parallelism": true
+    }
+  },
+  "otherTargetDifferences": [],
+  "preservedTargetCount": 13,
+  "formatResult": "export function check() {\n    return \"policy\"\n}\n",
+  "neighborAndPolicyChanges": [],
+  "restoredLock": true,
+  "versions": {
+    "nx": "24.1.1",
+    "@anarchitects/nest": "0.2.0",
+    "@nestjs/schematics": "12.0.13",
+    "prettier": "3.10.2"
+  },
+  "environment": {
+    "node": "24.22.3",
+    "yarn": "4.19.0",
+    "linker": "node-modules",
+    "platform": "macOS arm64"
+  }
+}
