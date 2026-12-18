@@ -1,5 +1,9 @@
 ## Mandatory architecture reading
 
+Start with the [shared Skill and complete-review instructions in AGENTS.md](../AGENTS.md#mandatory-architecture-decision-preflight-for-every-ai-agent).
+Use the authorized manual path there if this client lacks a verified way to
+invoke the installed Skill. Apply the plugin-specific guidance below as well.
+
 Before generating or changing any code, follow [anarchitecture-plugins agent instructions](../AGENTS.md): enumerate and read **ALL repository ADRs**, then **all relevant engineering guides**, including the [Modern Angular guide](../docs/guides/modern-angular/README.md) and its repository application for Angular work. This includes generated output, examples, tests and migrations. Respect decision status, flag conflicts and re-check when scope changes.
 
 # Copilot Instructions - anarchitects-plugins (General Nx Plugin Approach)
