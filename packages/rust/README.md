@@ -1,30 +1,51 @@
 # @anarchitects/nx-rust
 
-Discover Cargo workspace members, local dependencies and six tasks per
-crate without generating project files. Nx selects affected projects and
-schedules tasks. Cargo resolves the workspace offline and runs native work.
-Keep binding and packaging tasks in the consumer workspace.
+Use Nx to select, order and run Cargo tasks in an existing workspace.
+The plugin discovers workspace members and local dependencies and infers
+six targets per crate. Cargo owns dependency resolution, compilation and
+testing. You keep control of binding, packaging and release tasks.
 
-## Try a local archive
+**Unreleased preview (0.0.0).** Use a local archive for evaluation.
+An unqualified `nx add @anarchitects/nx-rust` requests a registry version
+that is unavailable. This preview provides no generators or migrations.
 
-This package is unreleased. Build and pack it from the Plugins repository
-with dependencies installed.
+## Prerequisites
+
+Use macOS ARM64 (`aarch64-apple-darwin`), Node.js 24.24.0 and one of these
+combinations. Install matching `nx` and `@nx/devkit` peers in the consumer
+and align any other first-party Nx packages. Use Yarn's `node-modules` linker.
+
+| Nx and devkit | Yarn   |
+| ------------- | ------ |
+| 24.1.0        | 4.19.0 |
+| 24.1.1        | 4.18.1 |
+
+Have Rust and Cargo 1.100.1 on `PATH`, edition 2024, resolver 3, a native
+linker and the macOS SDK. Install Clippy for lint and rustfmt for format.
+Each Cargo workspace needs a current `Cargo.lock` and locally available
+dependencies for **all** features and target conditions before registration.
+Other hosts, cross-compilation, package managers and version combinations
+are unverified.
+
+## Install and check a crate
+
+Start in a disposable copy of an existing Nx workspace with `package.json`,
+`yarn.lock` and `nx.json`. This example uses a virtual `Cargo.toml` at the
+Nx root and a library named `modeling-core` at `crates/modeling-core`
+with `Cargo.toml` and `src/lib.rs`. Substitute your own member name and path.
+
+Use the archive supplied for review or [prepare it from source](https://github.com/anarchitects/anarchitecture-plugins/tree/main/docs/audits/nx-rust-release-readiness#reproduce).
+Place it one directory above the workspace. From the Nx root run
 
 ```sh
-yarn nx run nx-rust:build
-npm pack ./packages/rust --ignore-scripts
+yarn nx add @anarchitects/nx-rust@file:../anarchitects-nx-rust-0.0.0.tgz
 ```
 
-In a disposable consumer with matching `nx` and `@nx/devkit` peers, install
-the archive as a development dependency. Replace the sample path with the
-absolute path to the archive.
-
-```sh
-yarn add -D @anarchitects/nx-rust@file:/path/to/anarchitects-nx-rust-0.0.0.tgz
-```
-
-Place the following entry first in the existing `plugins` array in `nx.json`.
-No generator or `nx add` setup step is needed.
+Nx uses Yarn to add a development dependency, updating `package.json`,
+`yarn.lock` and the installation. Yarn may need registry access. Keep the
+archive available at that path for reinstalls. There is no `init` generator,
+so register the plugin manually. Add it **once**, first in the existing
+`plugins` array in `nx.json`. Preserve the other entries and settings.
 
 ```json
 {
@@ -32,19 +53,24 @@ No generator or `nx add` setup step is needed.
 }
 ```
 
-Run `yarn nx show projects`. A package named `example` in
-`crates/example/Cargo.toml` defaults to `rust-example`.
-Run `yarn nx show project rust-example --json` to see its root and
-`metadata.cargo`. This includes the package name and version, workspace
-manifest, default membership, local dependency manifests relative to the Nx
-root and external dependencies by name and version. A virtual workspace
-root contributes no project of its own.
+```sh
+yarn nx show projects
+yarn nx show project rust-modeling-core --json
+yarn nx run rust-modeling-core:cargo-check
+```
+
+Expect `rust-modeling-core` at `crates/modeling-core` with a
+`cargo-check` target using `@anarchitects/nx-rust:cargo`. A successful
+check exits zero without staging a binary. Inspect `metadata.cargo` for
+the package name and version, workspace manifest, default membership,
+local dependency manifests relative to the Nx root and external dependency
+names and versions. A virtual workspace root contributes no project of its own.
 
 ## Limit discovery
 
-For a root workspace with an existing `crates/example` member, replace
-the string entry with the following object to select that workspace and
-give the member an Nx name.
+The following examples are independent alternatives to the quick start.
+Replace the string entry with this object to select one workspace and
+rename the project to `core-native`. Use that name in subsequent commands.
 
 ```json
 {
@@ -54,7 +80,7 @@ give the member an Nx name.
   "options": {
     "workspaceManifests": ["Cargo.toml"],
     "members": {
-      "crates/example/Cargo.toml": { "projectName": "example-native" }
+      "crates/modeling-core/Cargo.toml": { "projectName": "core-native" }
     }
   }
 }
@@ -70,15 +96,15 @@ give the member an Nx name.
   must match the registration filters and have its own current lockfile.
 - Key `members` by manifest path relative to the Nx root. Set
   `enabled` to `false` to leave a member entirely to its existing owner.
-  Existing explicit project names take precedence. Give unnamed members
-  a `projectName` or accept the `rust-` prefix. Conflicting names,
+  Explicit names take precedence. Otherwise `projectName` overrides the
+  default `rust-` prefix followed by the Cargo package name. Conflicting names,
   duplicate selectors and stale mappings fail discovery.
 
 ## Run a task
 
-Run `yarn nx run rust-example:cargo-test` to test one package. To inspect
+Run `yarn nx run rust-modeling-core:cargo-test` to test one package. To inspect
 the schedule without running Cargo tasks, use
-`yarn nx run-many -p rust-example -t cargo-test --graph=tasks.json`.
+`yarn nx run-many -p rust-modeling-core -t cargo-test --graph=tasks.json`.
 
 | Action         | Default Nx target     | Cargo operation              | Prerequisite on each local dependency |
 | -------------- | --------------------- | ---------------------------- | ------------------------------------- |
@@ -96,7 +122,8 @@ source files. Run native `cargo fmt` separately to apply formatting.
 ### Choose target names and options
 
 This example renames dev builds, disables lint globally and enables it for
-one member. Replace the manifest path and feature with values from your workspace.
+one member. Merge these settings into `nx.json` without replacing other
+plugins or defaults.
 
 ```json
 {
@@ -106,16 +133,13 @@ one member. Replace the manifest path and feature with values from your workspac
       "options": {
         "targetNames": { "build": "native-dev", "lint": false },
         "members": {
-          "crates/example/Cargo.toml": { "targetNames": { "lint": "clippy" } }
+          "crates/modeling-core/Cargo.toml": {
+            "targetNames": { "lint": "clippy" }
+          }
         }
       }
     }
-  ],
-  "targetDefaults": {
-    "cargo-test": {
-      "options": { "features": ["extra"], "noDefaultFeatures": true }
-    }
-  }
+  ]
 }
 ```
 
@@ -125,17 +149,21 @@ name. If a producer opts out, provide an explicit build with the plugin-wide
 name (or the default name when disabled globally). Otherwise enable the
 producer or take ownership of the dependent target.
 
-Nx applies workspace target defaults. All actions except format accept
+Nx applies `targetDefaults` to inferred targets. Invocation options override
+those defaults for ordinary tasks. All actions except format accept
 `features` (a list), `noDefaultFeatures` (a boolean) and `target` (only
 `aarch64-apple-darwin` in this preview). Omit them for the package's default
 features and native host. The plugin selects the actual Cargo package,
 manifest and profile. Scope feature options to packages that support them.
 
 For a single invocation, put executor options after `--` so Nx forwards
-them for validation. For example, if the crate defines both features, run
+them for validation. For example, suppose a second member named
+`modeling-metamodel` defines an optional dependency on `modeling-core`
+under the alias `renamed`. Enable its feature and show the individual
+Cargo test results with static output.
 
 ```sh
-yarn nx run rust-example:cargo-test -- --features=first,second --noDefaultFeatures=true
+yarn nx run rust-modeling-metamodel:cargo-test --output-style=static -- --features=renamed --noDefaultFeatures=true
 ```
 
 The `@anarchitects/nx-rust:cargo` executor uses the inferred project and
@@ -170,8 +198,8 @@ the default features and native host.
   "plugin": "@anarchitects/nx-rust",
   "options": {
     "members": {
-      "crates/example/Cargo.toml": {
-        "projectName": "example-native",
+      "crates/modeling-core/Cargo.toml": {
+        "projectName": "core-native",
         "cacheBuilds": {}
       }
     }
@@ -179,16 +207,16 @@ the default features and native host.
 }
 ```
 
-Run `NX_NO_CLOUD=true yarn nx run example-native:cargo-build`. Inspect
-`yarn nx show project example-native --json` for the exact `outputs`.
-For a binary named `example`, the dev task stages
-`crates/example/dist/nx-rust/aarch64-apple-darwin/dev/default/example`.
-Release uses the separate `release` directory. Libraries stage their
-`.rlib` files. Only consume the listed files after a successful task.
+Run `NX_NO_CLOUD=true yarn nx run core-native:cargo-build`. Inspect
+`yarn nx show project core-native --json` for the exact `outputs`.
+The example library produces
+`crates/modeling-core/dist/nx-rust/aarch64-apple-darwin/dev/default/libmodeling_core.rlib`.
+Release uses the separate `release` directory. Binaries keep their Cargo
+target names. Only consume the listed files after a successful task.
 Keep downstream edges and `dependsOn` explicit. Nx can restore those
 files without restoring Cargo's temporary directories.
 
-To fix a feature selection, use e.g.
+For a crate that defines an `extra` feature, you can fix the selection with
 `"cacheBuilds": { "features": ["extra"], "noDefaultFeatures": true }`.
 The optional `target` accepts only `aarch64-apple-darwin`. Non-default
 feature selections get separate directories named by a digest. The
@@ -199,7 +227,7 @@ options. Project-owned targets still win.
 ### When to opt in
 
 - Use the verified macOS ARM64 toolchain with local caching only.
-  Keep Nx Cloud off. Remote cache, distributed execution and other
+  Set `NX_NO_CLOUD=true`. Remote cache, distributed execution and other
   target triples are unverified.
 - Use only inferred workspace dependencies and unconditional binary or ordinary
   Rust library targets. A build script, procedural macro, external
@@ -257,7 +285,7 @@ Run `yarn nx graph` to inspect edges. For a known source change, check
 the selection with the following command.
 
 ```sh
-yarn nx show projects --affected --files=crates/example/src/lib.rs
+yarn nx show projects --affected --files=crates/modeling-core/src/lib.rs
 ```
 
 The `createDependencies` hook joins Cargo's resolved package IDs to
@@ -273,12 +301,46 @@ one implicit edge because workspace settings and locks can change resolution
 without changing a member manifest. Check the task schedule separately.
 
 Keep edges from npm or Python distributions to their input projects in
-the distribution's `implicitDependencies`. For example, an npm project can
-list both private bindings. Changing one binding then selects its distribution
-and downstream applications. The plugin assigns no binding or release roles.
-When upgrading from discovery alone, compare the inferred graph with your
-explicit edges before removing any redundant Cargo links. Restore those
-links and any tasks you removed before unregistering the plugin.
+the distribution's `implicitDependencies`. The plugin assigns no binding
+or release roles. Keep project edges and task order separate. The following
+layouts can all use the same Nx project name `core-native`.
+
+| Layout | Crate root                      | Consumer-owned relationships                                                                                                                      |
+| ------ | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Split  | `crates/modeling-core`          | A probe depends on the crate and its TypeScript wrapper. Its check waits for the build that stages the executable.                                |
+| Nested | `packages/modeling-core/rust`   | The npm parent lists `core-napi` and `core-wasm` in `implicitDependencies`. Both sibling binding crates depend on the native crate through Cargo. |
+| Hybrid | `native/foundation/shared/core` | Keep the nested bindings and npm owner. A separate Python distribution can list `core-native` directly and retain its own version.                |
+
+In the nested case a native edit reaches both bindings, the npm project
+and its downstream applications. An edit confined to one binding reaches
+the npm project and applications while leaving the sibling build reusable
+if its inputs are unchanged. Each file belongs to the deepest project
+containing it. Declare shared inputs and producer targets explicitly on
+consumer tasks. Use `dependsOn` to wait for each binding build before
+assembly and for assembly before smoke tests. These are ordinary project
+relationships. The plugin supplies no Node-API, WASM or Python packaging.
+
+## Migrate and roll back
+
+1. Save your Nx configuration, manifests and lockfiles. Record the current
+   project names, graph, affected sets, task order and staging paths.
+2. Install and register alongside explicit targets. Map existing identities
+   before moving files. Compare the resolved projects and task graphs and
+   run the native and downstream checks.
+3. Remove a redundant Cargo edge or task only after verifying its inferred
+   equivalent. Keep custom builds, distribution edges and release mappings.
+   An ordinary inferred build discards its outputs, so it cannot replace a
+   producer that stages files for another task.
+4. To roll back, restore the explicit tasks, edges, defaults and project
+   declarations at the current paths, then remove the registration. Recheck
+   the graph and affected sets. Rerun builds, tests and downstream checks
+   with `--skipNxCache`. Restore the previous Yarn manifest and lockfile
+   and reinstall if you also want to remove the dependency.
+
+Native use remains independent of Nx and Node. From the Cargo workspace
+root you can run `cargo build --workspace --all-features --frozen` and
+`cargo test --workspace --all-features --frozen` when those features are
+compatible. Direct Cargo commands use your normal target directory.
 
 ## Offline requirements and troubleshooting
 
@@ -298,37 +360,31 @@ For a missing project, check registration filters and the dependency's exact
 manifest location inside the Nx workspace. Discovery never runs a build,
 installs a toolchain or refreshes a lock. Cargo can create bookkeeping
 files in `CARGO_HOME`.
-Inferred tasks require macOS ARM64. Install Clippy for lint and rustfmt
-for format. When a task fails, inspect the reported manifest, command and
+
+When a task fails, inspect the reported manifest, command and
 Cargo diagnostics. For an identity mismatch, check the member name and
 refresh the Nx graph. For a skipped task, resolve its failed prerequisite
 first. A missing command, interruption or nonzero exit fails the run even
 when `VERCEL` is set.
-Use trusted checkouts and toolchain configurations. To stop discovery,
-remove the plugin registration. Native Cargo needs no Node or Nx installation.
 
-## Verification and support
+Use trusted checkouts and toolchain configurations. Offline mode governs
+Cargo resolution. It cannot prevent arbitrary build scripts, wrappers or
+tests from using the network or changing files. Discovery invokes Cargo
+for matching manifests even when you request an unrelated Nx task. With
+no matching manifests and no selectors, it contributes nothing.
 
-The local check targets macOS ARM64, Rust and Cargo 1.100.1, edition 2024,
-resolver 3 and Node 24.24.0. Host combinations are Nx and devkit 24.1.0
-with Yarn 4.19.0, and Nx and devkit 24.1.1 with Yarn 4.18.1.
-Other toolchain combinations are unverified.
+## Public API and support
 
-Run `yarn nx run nx-rust:test` for unit tests. Run
-`yarn nx run nx-rust:test-package` with Corepack, npm and the native tools
-including Clippy and rustfmt available to verify one archive on both hosts.
-Yarn can access the registry
-to provision the temporary hosts before discovery. The separate native
-check builds only in temporary storage. The packed test checks split,
-nested and relocated workspaces, the branded Cargo rename and exact
-affected sets. It runs the six actions, checks task order, executes an
-explicitly staged probe from Node and verifies reuse of an unchanged
-project-owned sibling task. For opted-in builds it checks parallel dev and
-release tasks, input changes, clean local restoration, fresh rebuild digests
-and downstream execution. On Nx 24.1.1 it also compares Cargo edges with Nx before
-running consumer-only `@nx/conformance` checks for both dependency directions.
+The CommonJS package root exposes `name`, `createNodes`, its
+`createNodesV2` alias and `createDependencies`, with `RustPluginOptions`
+and `RustMemberOptions` types. Nx loads the Cargo executor through
+`@anarchitects/nx-rust/executors.json`. Use inferred targets to supply
+its project metadata. The `/package.json` subpath exposes the manifest
+and `/fingerprint` supports Nx's local build cache input.
 
 Report problems in [Plugins issues](https://github.com/anarchitects/anarchitecture-plugins/issues)
 with the relevant versions, a minimal workspace and sanitized diagnostics.
+Report vulnerabilities privately using the
+[security policy](https://github.com/anarchitects/anarchitecture-plugins/blob/main/.github/SECURITY.md).
 
 Licensed under [Apache-2.0](./LICENSE). See [NOTICE](./NOTICE).
