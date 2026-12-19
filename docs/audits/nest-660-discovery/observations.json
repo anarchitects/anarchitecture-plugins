@@ -1,0 +1,149 @@
+{
+  "date": "2026-12-19",
+  "platform": "macOS 27.2.1 arm64",
+  "node": "24.24.0",
+  "yarn": "4.19.0",
+  "nodeLinker": "node-modules",
+  "pluginIntegrity": "sha512-ssQ7FLhHcSQRszhyXc7qNDNZAtiJnZUBsnZS+kFaEv5s0ZL8ZdY507wge16ceq/KFhGOcbU9GoVHtCH7HxtpRQ==",
+  "lockSha256": "a1c81ab60d9a69f7802222ee3e621ce49983cef3cf3cbe3055051c8469af6d7f",
+  "rootFiles": {
+    "package.json": {
+      "name": "@proof/source",
+      "private": true,
+      "packageManager": "yarn@4.19.0",
+      "workspaces": ["apps/proof/*", "libs/*"],
+      "devDependencies": {
+        "@anarchitects/nest": "0.2.0",
+        "@nestjs/cli": "12.0.13",
+        "@nestjs/schematics": "12.0.13",
+        "@nestjs/testing": "12.5.0",
+        "@nx/devkit": "24.1.1",
+        "@nx/js": "24.1.1",
+        "@types/node": "24.10.1",
+        "nx": "24.1.1",
+        "prettier": "3.7.4",
+        "tslib": "2.9.1",
+        "typescript": "6.0.3"
+      },
+      "dependencies": {
+        "@nestjs/common": "12.5.0",
+        "@nestjs/core": "12.5.0",
+        "@nestjs/platform-express": "12.5.0",
+        "reflect-metadata": "0.2.2",
+        "rxjs": "7.8.2"
+      },
+      "resolutions": {
+        "@nestjs/schematics": "12.0.13",
+        "minimatch@11.0.5": "11.0.13",
+        "minimatch@11.0.8": "11.0.13",
+        "minimatch@11.0.9": "11.0.13"
+      }
+    },
+    "tsconfig.json": {
+      "extends": "./tsconfig.base.json",
+      "files": [],
+      "references": []
+    },
+    "tsconfig.base.json": {
+      "compilerOptions": {
+        "composite": true,
+        "declarationMap": true,
+        "emitDeclarationOnly": true,
+        "isolatedModules": true,
+        "lib": ["es2023"],
+        "module": "nodenext",
+        "moduleResolution": "nodenext",
+        "noEmitOnError": true,
+        "skipLibCheck": true,
+        "strict": true,
+        "target": "es2023",
+        "customConditions": ["@proof/source"]
+      }
+    },
+    "nx.json": {
+      "plugins": [
+        {
+          "plugin": "@anarchitects/nest/plugin",
+          "options": {
+            "buildTargetName": "compile",
+            "startTargetName": "serve"
+          },
+          "include": ["apps/proof/**/nest-cli.json"],
+          "exclude": ["apps/proof/excluded/**"]
+        }
+      ]
+    }
+  },
+  "sampleColumns": [
+    "controlFresh",
+    "registeredFresh",
+    "controlReused",
+    "registeredReused"
+  ],
+  "study": [
+    {
+      "projects": 5,
+      "internalEdges": 0,
+      "hashes": {
+        "control": "106f4b896d406fa46c6cd73d1bede590ace64196eb1d3b0c576eeb596bb7efac",
+        "registered": "c7021536a0a414fc41cbd90b5bfd2ed6903731298d1d07740313890585c524ac"
+      },
+      "medians": {
+        "fresh": {
+          "control": 564.5,
+          "registered": 640.5,
+          "pairedDelta": 76
+        },
+        "reused": {
+          "control": 547.5,
+          "registered": 628.5,
+          "pairedDelta": 83
+        }
+      },
+      "samplesMs": [
+        [557, 640, 531, 627],
+        [561, 635, 551, 621],
+        [576, 654, 546, 631],
+        [575, 646, 549, 624],
+        [562, 641, 549, 630],
+        [567, 634, 541, 631]
+      ]
+    },
+    {
+      "projects": 25,
+      "internalEdges": 10,
+      "hashes": {
+        "control": "ff931cedded98c8631cd514254f6becdd8987c6ebbea9da7f5d3010638707af6",
+        "registered": "77af5dce5ae8c6eef391108b805953f273f1935a8ad71c6ce09c901fe7307634"
+      },
+      "medians": {
+        "fresh": {
+          "control": 574,
+          "registered": 656,
+          "pairedDelta": 82
+        },
+        "reused": {
+          "control": 550.5,
+          "registered": 638.5,
+          "pairedDelta": 88.5
+        }
+      },
+      "samplesMs": [
+        [576, 651, 549, 635],
+        [580, 653, 550, 708],
+        [580, 673, 550, 633],
+        [572, 648, 551, 642],
+        [572, 660, 555, 635],
+        [570, 659, 557, 648]
+      ]
+    }
+  ],
+  "checks25": {
+    "taskHash": "979128ec47979595f6c0cc3581a12d0ca66b9409a4fd32d8107716c94a5631e8",
+    "symlink": [],
+    "regular": ["compile", "serve"],
+    "taskCount": 48,
+    "compileDependencies": 10,
+    "showHostExitCodes": [0, 1, 0]
+  }
+}
