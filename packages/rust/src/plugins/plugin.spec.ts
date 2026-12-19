@@ -9,7 +9,8 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { createNodes, createNodesV2, type RustPluginOptions } from './index';
+import type { RustPluginOptions } from '../utils/options';
+import { createNodes, createNodesV2 } from './plugin';
 
 const manifest = 'Cargo.toml';
 const nested = 'nested/lib/Cargo.toml';
