@@ -1,0 +1,352 @@
+{
+  "date": "2026-12-19",
+  "host": "macOS 27.2.1 arm64",
+  "node": "24.24.0",
+  "yarn": "4.19.0",
+  "linker": "node-modules",
+  "archives": {
+    "nx": {
+      "version": "24.1.1",
+      "license": "MIT",
+      "sha256": "7167f90e881990a4cf0ffe898e29937d43b1f0e0b69af0d2455f35a89aab2a40",
+      "integrity": "sha512-OITPcvD/ac/JY7TvCnp41sRRG5wRVHfPExgD3MoIRYBgpb4W16FRsacEhka1j0E/Pjft1RiWTWBdn0Vdajvbzg=="
+    },
+    "@nx/devkit": {
+      "version": "24.1.1",
+      "license": "MIT",
+      "sha256": "b8995c13d471eb884a90caea314bc910957643d2a31e66bdb1920b0582a5ec77",
+      "integrity": "sha512-tjCi/nz6ehYAq826lzwUYCLwJh7pCJXWtUr/RpVMsnmtauqDLoO7tTyXA13UXnyjwA4I6B8TjGs0g4hhAGHHhQ=="
+    },
+    "@nx/js": {
+      "version": "24.1.1",
+      "license": "MIT",
+      "sha256": "dafcb8adab3121cc40e9cb6a1f47dd36a7cdf5cfd7e2fc3efdd216628502449a",
+      "integrity": "sha512-cl5EYxMdjq/uQcZ1wxILaeN2Ojiz69naq51eBz+DcZ8dv7G8a8jprFtAiXNAyH2kopt2r3twcJGXj/kC87ysOQ=="
+    },
+    "@nx/eslint": {
+      "version": "24.1.1",
+      "license": "MIT",
+      "sha256": "397131f6da6a31f34ce96aa92d352875337b8383049f3a9eb856410e43bd0ac6",
+      "integrity": "sha512-QKaW8XsV/2B8eezj0OfAYNV2fUOlyvxaMVJ44SG+tYZMWm5OEF6lMZCHudl1vt6fWNlFsbLhhH9Z+C05Mcr/bw=="
+    },
+    "@nx/eslint-plugin": {
+      "version": "24.1.1",
+      "license": "MIT",
+      "sha256": "beddca6237d0b29818944b7165255f92cdf7182ed9d4ae0897ea5108e2bd1382",
+      "integrity": "sha512-KaBCeQJRKeN2hhciOm3jmfiKcGPAzdCmTLl0rWkcVhPxrv77GuGkAD4QHFml+H0yNpL1lkzWbvMAsoX6GsysAQ=="
+    },
+    "@nx/conformance": {
+      "version": "24.1.1",
+      "license": "MIT",
+      "sha256": "2229ba4a3762be07cbf491bf07595f527be0dcbeb7f5c827a44d5fae7283311b",
+      "integrity": "sha512-ZxG65fmSaGMGEyWkYkLUdwI82Q9cq+lZ6exVFQHpfr/aSseN+J2Qll9NtWzb/q0rP1LLM24BKndFAoQh8dHpKg=="
+    },
+    "@anarchitects/nest": {
+      "version": "0.2.0",
+      "license": "MIT",
+      "sha256": "1144e1ea76710223919de2ea4b7335bfba1802c671b1b10f914e36c64dca50d4",
+      "integrity": "sha512-ssQ7FLhHcSQRszhyXc7qNDNZAtiJnZUBsnZS+kFaEv5s0ZL8ZdY507wge16ceq/KFhGOcbU9GoVHtCH7HxtpRQ=="
+    },
+    "eslint": {
+      "version": "10.17.0",
+      "license": "MIT",
+      "sha256": "a162884e80353f0a7931c38b55885104700a563b90e9d0994c00a9e7c4067248",
+      "integrity": "sha512-R1P81bAAOJ6qFbOHejCVcrTNSYJkXGLeCbl5Uv6nCUmJwZ5VhCMp/69aFerVxFLe2hfD14vudMFsI9JeLmoMgQ=="
+    },
+    "typescript-eslint": {
+      "version": "8.75.0",
+      "license": "MIT",
+      "sha256": "14663069e2320d75a35152e97ef2bf88d06ce83f95a4743034a4638296b6dc0c",
+      "integrity": "sha512-78XFXqlBBqxVTIeaGGx4bRah1MR7c+QOofHwMYbb7stqu81k1ZN05e9/jF6LocJO79iYbh8omJieVyybXbYmzQ=="
+    },
+    "typescript": {
+      "version": "6.0.3",
+      "license": "Apache-2.0",
+      "sha256": "33cd0ee1beaa8c9e9d15a9da836c62ddea4c34a42d7c2d349dbc80d94165d22a",
+      "integrity": "sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw=="
+    },
+    "@nestjs/schematics": {
+      "version": "12.0.13",
+      "license": "MIT",
+      "sha256": "192f3db78258290d42c2ab3c6714b2c9d00e6a895376c680156cf72891221bdb",
+      "integrity": "sha512-Z9Xtp67fO5NuU7FgB/u44peK3XQnrL4qLxkf1dp6fqUk9l3ATBQneRNrWaC8e+HaimX8olxq2mH2ZXhhfalDhQ=="
+    },
+    "@nestjs/cli": {
+      "version": "12.0.13",
+      "license": "MIT",
+      "sha256": "f6b0d1ff858a8d24d467e11aaa609b126731cc1c821b0bb201e9a0451f5333ba",
+      "integrity": "sha512-dfb9zbM4VRUQnkjt0IyhYWxiScDq/4j8m6Y5f6PKvg6LK47XbzBeWKCBdqVFQV85uAHdJiMa8nyemAu0xvujRQ=="
+    },
+    "@nestjs/core": {
+      "version": "12.5.0",
+      "license": "MIT",
+      "sha256": "abef60f63506f18e8b487562da8e0a78908fec9b8d13ac756be2533da029af2a",
+      "integrity": "sha512-o6auZGZNwIhc0NT7YDxK3j9EKt3k651moerLD5NSsU0EY2fqTRO8PBBJXIprVHVLnzYNWwFfgsUUzDFSPo0vAg=="
+    }
+  },
+  "lockSha256": "8fa4ad848469aca1d5f42a8d8c7b0456e86d57d52d13a2dd76b7d311b6dfb6f8",
+  "fileCount": 41,
+  "lintFiles": [
+    "apps/proof/api/src/app.controller.spec.ts",
+    "apps/proof/api/src/app.controller.ts",
+    "apps/proof/api/src/app.module.ts",
+    "apps/proof/api/src/app.service.ts",
+    "apps/proof/api/src/boundary.ts",
+    "apps/proof/api/src/main.ts",
+    "apps/proof/api/test/app.e2e-spec.ts",
+    "apps/proof/api/test/boundary.ts",
+    "apps/proof/api/tools/boundary.ts",
+    "apps/proof/api/vitest.config.e2e.ts",
+    "apps/proof/api/vitest.config.ts"
+  ],
+  "lintRule": [
+    2,
+    {
+      "allow": ["@proof/exception"],
+      "depConstraints": [
+        {
+          "sourceTag": "scope:api",
+          "onlyDependOnLibsWithTags": ["scope:allowed"],
+          "bannedExternalImports": ["rxjs"]
+        }
+      ]
+    }
+  ],
+  "conformance": {
+    "outputPath": false,
+    "rules": [
+      {
+        "rule": "@nx/conformance/enforce-project-boundaries",
+        "status": "enforced",
+        "options": {
+          "depConstraints": [
+            {
+              "sourceTag": "scope:api",
+              "onlyDependOnProjectsWithTags": ["scope:allowed"]
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "states": {
+    "baseline": {
+      "inputSha256": "79bbb03680b9673a37f004d63cdc1d8bdbc5060f90a96b1c07fe293bbe98bf17",
+      "restrictedEdge": null,
+      "lintExit": 0,
+      "lintMessages": [],
+      "conformanceExit": 0,
+      "conformanceFiles": []
+    },
+    "src": {
+      "inputSha256": "5ac7f32f4df136f448d55d00112481ef1f75ab828ed3adb70bad75ab312478f0",
+      "restrictedEdge": "static",
+      "lintExit": 1,
+      "lintMessages": [
+        {
+          "file": "apps/proof/api/src/boundary.ts",
+          "rule": "@nx/enforce-module-boundaries",
+          "message": "onlyTagsConstraintViolation"
+        }
+      ],
+      "conformanceExit": 1,
+      "conformanceFiles": ["apps/proof/api/src/boundary.ts"]
+    },
+    "src-restored": {
+      "inputSha256": "79bbb03680b9673a37f004d63cdc1d8bdbc5060f90a96b1c07fe293bbe98bf17",
+      "restrictedEdge": null,
+      "lintExit": 0,
+      "lintMessages": [],
+      "conformanceExit": 0,
+      "conformanceFiles": []
+    },
+    "test": {
+      "inputSha256": "294d7b3d875ce2920d9d88e22be5f4dcc5c84041e61268d6f008dd3549ddb69a",
+      "restrictedEdge": "static",
+      "lintExit": 1,
+      "lintMessages": [
+        {
+          "file": "apps/proof/api/test/boundary.ts",
+          "rule": "@nx/enforce-module-boundaries",
+          "message": "onlyTagsConstraintViolation"
+        }
+      ],
+      "conformanceExit": 1,
+      "conformanceFiles": ["apps/proof/api/test/boundary.ts"]
+    },
+    "test-restored": {
+      "inputSha256": "79bbb03680b9673a37f004d63cdc1d8bdbc5060f90a96b1c07fe293bbe98bf17",
+      "restrictedEdge": null,
+      "lintExit": 0,
+      "lintMessages": [],
+      "conformanceExit": 0,
+      "conformanceFiles": []
+    },
+    "tools": {
+      "inputSha256": "e7e7d2ba60e7e1d5cb8f89c7e89e3848657d9c72eeb2fa1ad00920469464ffbe",
+      "restrictedEdge": "static",
+      "lintExit": 1,
+      "lintMessages": [
+        {
+          "file": "apps/proof/api/tools/boundary.ts",
+          "rule": "@nx/enforce-module-boundaries",
+          "message": "onlyTagsConstraintViolation"
+        }
+      ],
+      "conformanceExit": 1,
+      "conformanceFiles": ["apps/proof/api/tools/boundary.ts"]
+    },
+    "tools-restored": {
+      "inputSha256": "79bbb03680b9673a37f004d63cdc1d8bdbc5060f90a96b1c07fe293bbe98bf17",
+      "restrictedEdge": null,
+      "lintExit": 0,
+      "lintMessages": [],
+      "conformanceExit": 0,
+      "conformanceFiles": []
+    },
+    "implicit": {
+      "inputSha256": "20bb4f496d028a4a78d78d30bc9338dbca566ae28f1309e2c4bcb33e6c41fb4d",
+      "restrictedEdge": "implicit",
+      "lintExit": 0,
+      "lintMessages": [],
+      "conformanceExit": 1,
+      "conformanceFiles": ["apps/proof/api/project.json"]
+    },
+    "implicit-restored": {
+      "inputSha256": "79bbb03680b9673a37f004d63cdc1d8bdbc5060f90a96b1c07fe293bbe98bf17",
+      "restrictedEdge": null,
+      "lintExit": 0,
+      "lintMessages": [],
+      "conformanceExit": 0,
+      "conformanceFiles": []
+    },
+    "external": {
+      "inputSha256": "706da8f600c0c2f340d707d5705489fcedad466863f35cf84b392b8845ea7703",
+      "restrictedEdge": null,
+      "lintExit": 1,
+      "lintMessages": [
+        {
+          "file": "apps/proof/api/src/boundary.ts",
+          "rule": "@nx/enforce-module-boundaries",
+          "message": "bannedExternalImportsViolation"
+        }
+      ],
+      "conformanceExit": 0,
+      "conformanceFiles": []
+    },
+    "external-restored": {
+      "inputSha256": "79bbb03680b9673a37f004d63cdc1d8bdbc5060f90a96b1c07fe293bbe98bf17",
+      "restrictedEdge": null,
+      "lintExit": 0,
+      "lintMessages": [],
+      "conformanceExit": 0,
+      "conformanceFiles": []
+    },
+    "wrong": {
+      "inputSha256": "c5bc6de867e68756359ce8ca91bd03a226ac7512e1cf90d8c5161086b194edd3",
+      "restrictedEdge": "static",
+      "lintExit": 1,
+      "lintMessages": [
+        {
+          "file": "apps/proof/api/src/boundary.ts",
+          "rule": "@nx/enforce-module-boundaries",
+          "message": "onlyTagsConstraintViolation"
+        }
+      ],
+      "conformanceExit": 0,
+      "conformanceFiles": []
+    },
+    "wrong-restored": {
+      "inputSha256": "79bbb03680b9673a37f004d63cdc1d8bdbc5060f90a96b1c07fe293bbe98bf17",
+      "restrictedEdge": null,
+      "lintExit": 0,
+      "lintMessages": [],
+      "conformanceExit": 0,
+      "conformanceFiles": []
+    },
+    "manifest": {
+      "inputSha256": "0726ebdf8c8b50f33111c28fdca0612c9d4dcaa9ab9b0b01b3951eb6352af846",
+      "restrictedEdge": "static",
+      "lintExit": 0,
+      "lintMessages": [],
+      "conformanceExit": 1,
+      "conformanceFiles": ["apps/proof/api/package.json"]
+    },
+    "manifest-restored": {
+      "inputSha256": "79bbb03680b9673a37f004d63cdc1d8bdbc5060f90a96b1c07fe293bbe98bf17",
+      "restrictedEdge": null,
+      "lintExit": 0,
+      "lintMessages": [],
+      "conformanceExit": 0,
+      "conformanceFiles": []
+    }
+  },
+  "paired": [
+    {
+      "id": "copied",
+      "matches": "wrong",
+      "option": "onlyDependOnLibsWithTags",
+      "lintExit": 1,
+      "conformanceExit": 0
+    },
+    {
+      "id": "corrected",
+      "matches": "src",
+      "option": "onlyDependOnProjectsWithTags",
+      "lintExit": 1,
+      "conformanceExit": 1
+    },
+    {
+      "id": "paired-restored",
+      "matches": "baseline",
+      "option": "onlyDependOnProjectsWithTags",
+      "lintExit": 0,
+      "conformanceExit": 0
+    }
+  ],
+  "rootManifest": {
+    "name": "@proof/source",
+    "private": true,
+    "packageManager": "yarn@4.19.0",
+    "workspaces": ["apps/proof/*", "libs/*"],
+    "devDependencies": {
+      "@anarchitects/nest": "0.2.0",
+      "@eslint/js": "10.0.1",
+      "@nestjs/cli": "12.0.13",
+      "@nestjs/schematics": "12.0.13",
+      "@nestjs/testing": "12.5.0",
+      "@nx/conformance": "24.1.1",
+      "@nx/devkit": "24.1.1",
+      "@nx/eslint": "24.1.1",
+      "@nx/eslint-plugin": "24.1.1",
+      "@nx/js": "24.1.1",
+      "@types/node": "24.10.1",
+      "@typescript-eslint/parser": "8.75.0",
+      "esbuild": "0.28.1",
+      "eslint": "10.17.0",
+      "eslint-config-prettier": "10.1.8",
+      "nx": "24.1.1",
+      "prettier": "3.7.4",
+      "tslib": "2.9.1",
+      "typescript": "6.0.3",
+      "typescript-eslint": "8.75.0"
+    },
+    "dependencies": {
+      "@nestjs/common": "12.5.0",
+      "@nestjs/core": "12.5.0",
+      "@nestjs/platform-express": "12.5.0",
+      "reflect-metadata": "0.2.2",
+      "rxjs": "7.8.2"
+    },
+    "resolutions": {
+      "minimatch@11.0.5": "11.0.13",
+      "minimatch@11.0.8": "11.0.13",
+      "minimatch@11.0.9": "11.0.13",
+      "@nestjs/schematics": "12.0.13"
+    }
+  },
+  "lintCommand": {
+    "cwd": ".",
+    "command": "eslint apps/proof/api"
+  }
+}
