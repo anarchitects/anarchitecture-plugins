@@ -1,6 +1,6 @@
 # Nest upstream convergence: dated evidence and execution handoff
 
-Reviewed **30 November 2026** for [#646](https://github.com/anarchitects/anarchitecture-plugins/issues/646),
+First reviewed **30 November 2026** for [#646](https://github.com/anarchitects/anarchitecture-plugins/issues/646),
 [#660](https://github.com/anarchitects/anarchitecture-plugins/issues/660) and
 [#661](https://github.com/anarchitects/anarchitecture-plugins/issues/661).
 Executor: Codex at Johan's request. Capability owner and technical reviewer: Johan.
@@ -9,6 +9,107 @@ Johan as target architecture and convergence direction on 30 November 2026
 ([approval record](https://github.com/anarchitects/anarchitecture-plugins/pull/662#issuecomment-7281028014));
 the [capability guide](nest-nx-workspace-integration.md#upstream-convergence-amendment--30-november-2026)
 contains dispositions, retirement gates R1–R6, execution focus and comparative proof.
+
+## Standalone delivery review — 19 December 2026
+
+**C10/C11/C13 decision.** Reuse Nx JS packaging for the tested registry-only
+apps. Both builds passed [standalone delivery](../audits/nest-660-standalone-delivery/README.md)
+when the app declared Yarn 4.19.0 alongside the workspace root. With the root
+declaration alone, both builds produced locks that Yarn rejected. Keep library
+publication with the library owner. Copied libraries still need a released fix
+for [Nx #38297](https://github.com/nrwl/nx/issues/38297).
+
+### Published packages
+
+On 19 December the npm `latest` tags for Nx core, Nx JS and both Nest plugins
+resolved to the versions below. The official Nest package pins `@nx/node` to
+24.1.1. All five downloads matched their registry SHA-512 integrity values.
+The archive inspection below preceded the separate installed comparison.
+
+| Archive                                                                                    | SHA-256                                                            |
+| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| [nx 24.1.1](https://registry.npmjs.org/nx/-/nx-24.1.1.tgz)                                 | `7167f90e881990a4cf0ffe898e29937d43b1f0e0b69af0d2455f35a89aab2a40` |
+| [@nx/js 24.1.1](https://registry.npmjs.org/@nx/js/-/js-24.1.1.tgz)                         | `dafcb8adab3121cc40e9cb6a1f47dd36a7cdf5cfd7e2fc3efdd216628502449a` |
+| [@nx/node 24.1.1](https://registry.npmjs.org/@nx/node/-/node-24.1.1.tgz)                   | `3ecf5756dc382d6bb4ec839a803db3202ed66711de200c3d9aa73bf90a4c995e` |
+| [@nx/nest 24.1.1](https://registry.npmjs.org/@nx/nest/-/nest-24.1.1.tgz)                   | `63bd9c33cfb55d7b82a3e8070ae9f4a4d40f3b6d15b3e128a461fc481404e1af` |
+| [@anarchitects/nest 0.2.0](https://registry.npmjs.org/@anarchitects/nest/-/nest-0.2.0.tgz) | `1144e1ea76710223919de2ea4b7335bfba1802c671b1b10f914e36c64dca50d4` |
+
+Both Nest archives match the [native adoption comparison](../audits/nest-660-native-adoption/README.md#replay-and-provenance).
+The official package still exports generators without a public native discovery
+plugin. The Anarchitects release exports `./plugin`. Its application schema lacks
+`typescriptProject` and `oxlintSharedConfig`, and the release has no
+`check-ownership` executor. The [merged changes](nest-nx-workspace-integration.md#proofs-that-could-change-ownership)
+have separate packed evidence.
+
+### Who configures delivery
+
+The official Nest application generator selects Webpack and delegates to
+`@nx/node`. Its `addProject` calls `getPruneTargets` in
+`dist/src/generators/application/lib/create-targets.js`. For Yarn this gives
+the app two cacheable tasks after the build. `prune-lockfile` declares the
+manifest and lock as outputs. `copy-workspace-modules` declares the
+`workspace_modules` directory. The aggregate `prune` target waits for both.
+
+The native 0.2.0 plugin infers build and start. A consumer choosing this
+delivery recipe supplies the packaging targets and maintains their build
+target names and output declarations. Both Nx JS executors use an explicit
+output path if it exists. Otherwise they try the build's first declared
+output before its output options. Pruning reads the selected project's own
+`package.json`. Check the resolved project, manifest and actual output
+directory together, especially for a custom build name or native member.
+The [ownership check](nest-native-task-ownership.md#packed-candidate) covers
+build collisions. It cannot certify the deployment directory or its contents.
+
+### What the Yarn failure establishes
+
+In the [reported reproduction](https://github.com/nrwl/nx/issues/38297), Yarn
+4.19.0 accepted an immutable install with only the registry dependency. Adding
+one dependency-free workspace library produced a different result. Both Nx
+tasks succeeded, but the app manifest requested `file:./workspace_modules/@proof/greetings`
+while the root lock entry still requested `npm:workspace:*`. The lock also lacked
+a locator for the copied directory. Yarn rejected the install with `YN0028`.
+Regenerating the lock allowed a subsequent clean install and import. That
+diagnostic changed the artifact, so delivery with the original lock remains open.
+
+Two independent properties need checking under the [delivery contract](../adr/adr-nest-nx-workspace-integration.md#5-define-build-and-delivery-boundaries).
+
+1. **Manifest and lock agreement.** In `@nx/js`, `pruneLockfileExecutor` calls
+   `generatePrunedDeployOutput` before `rewriteWorkspaceModuleSpecifiers` writes
+   local file references into the manifest. In `nx`, `generateRootWorkspacePackage`
+   in `dist/src/plugins/js/lock-file/yarn-parser.js` checks the **app's**
+   `packageManager` to decide whether to prefix values with `npm:` for Yarn 4.
+   Moving the rewrite earlier alone would still leave
+   the prefix and copied-directory locator to resolve. These implementation
+   details explain the failure and remain internal to Nx.
+2. **Files shipped.** In the `@nx/js` copy executor, `processModule` recursively
+   copies the library project root, filtering paths containing `node_modules`.
+   It does not apply the package's `files` list. A library with a restricted
+   publication could therefore ship source, tests or configuration in a copied
+   deployment. The minimal reproduction did not measure that risk. The
+   [clean packed library checks](nest-published-library-compatibility.md#clean-packed-consumers-and-sampled-versions)
+   cover the published package layout only.
+
+### Standalone results and next check
+
+The [registry-only comparison](../audits/nest-660-standalone-delivery/README.md)
+isolated a second way to get `YN0028`. Neither generator put `packageManager`
+in the app manifest. Declaring it there before packaging supplied the six
+missing registry prefixes in each lock. The emitted artifacts then installed
+immutably, served the injected asset and recovered after separate missing-file
+checks. Replaying all three cacheable tasks restored every file. This result
+does not supply the missing copied-directory locator in #38297.
+
+After a released fix, repeat the registry control on matched `nx` and `@nx/js`
+versions with the app declaration, then add one built ESM library. Compare
+the copied inventory with the library's pack list and the deployment owner's
+allowed files. Include source and test markers that must stay out. Check the
+local file descriptor and locator, immutable install as shipped, public import
+and HTTP response. Removing the library entry point must break the import.
+Preserve the last working artifact for rollback.
+
+Record install and file inventory results separately. An unexpected file can
+be identified even if the install fails. A passing install alone says nothing
+about which files the deployment contains.
 
 ## Post-663 evidence refresh — 30 November 2026
 
