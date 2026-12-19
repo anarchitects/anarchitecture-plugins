@@ -592,6 +592,16 @@ including prerequisites. For parallel tests, [verify which suites each report co
 The ownership check covers selected builds. The workspace controls test scope,
 report paths and listener ports.
 
+#### S12 discovery and graph cost
+
+The [25-project comparison](../audits/nest-660-discovery/README.md) measured
+a median increase of 82 ms with fresh Nx data and 88.5 ms with reused data
+when registering the published 0.2.0 plugin on Nx 24.1.1. All ten internal
+dependencies survived. An invalid member path still let `nx graph --print`
+exit 0 with all 25 names and a partial graph. Inspect stderr and verify
+the expected targets with `yarn nx show project <name> --json` before
+relying on the graph. Use regular sibling manifests for standalone discovery.
+
 #### S13 installed generator compatibility
 
 **Use the full collection and generator name in automation.** The
