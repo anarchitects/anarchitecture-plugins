@@ -95,6 +95,20 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@anarchitects/nx-rust@workspace:packages/rust":
+  version: 0.0.0-use.local
+  resolution: "@anarchitects/nx-rust@workspace:packages/rust"
+  dependencies:
+    "@nx/devkit": "npm:24.1.0"
+    nx: "npm:24.1.0"
+    smol-toml: "npm:1.9.0"
+    tslib: "npm:^2.8.1"
+  peerDependencies:
+    "@nx/devkit": 24.1.0 || 24.1.1
+    nx: 24.1.0 || 24.1.1
+  languageName: unknown
+  linkType: soft
+
 "@anarchitects/nx-typeorm@workspace:packages/typeorm":
   version: 0.0.0-use.local
   resolution: "@anarchitects/nx-typeorm@workspace:packages/typeorm"

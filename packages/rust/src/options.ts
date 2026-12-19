@@ -1,0 +1,153 @@
+import { realpathSync } from 'node:fs';
+import { basename, isAbsolute, relative, resolve, sep } from 'node:path';
+
+const defaults = {
+  build: 'cargo-build',
+  buildRelease: 'cargo-build-release',
+  check: 'cargo-check',
+  test: 'cargo-test',
+  lint: 'cargo-lint',
+  format: 'cargo-format',
+};
+
+type TargetNames = Partial<Record<keyof typeof defaults, string | false>>;
+
+export interface RustMemberOptions {
+  enabled?: boolean;
+  projectName?: string;
+  targetNames?: TargetNames;
+}
+
+export interface RustPluginOptions {
+  workspaceManifests?: string[];
+  members?: Record<string, RustMemberOptions>;
+  targetNames?: TargetNames;
+}
+
+function fields(value: unknown, context: string, allowed?: string[]) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new Error(`${context} must be an object`);
+  }
+  if (allowed) {
+    for (const key of Object.keys(value)) {
+      if (!allowed.includes(key))
+        throw new Error(
+          `Unknown option ${context}.${key}. Expected one of ${allowed.join(
+            ', '
+          )}`
+        );
+    }
+  }
+}
+
+function name(value: unknown, context: string) {
+  if (typeof value !== 'string' || !value.trim())
+    throw new Error(`${context} must be a nonempty name`);
+}
+
+function validateTargets(
+  context: string,
+  targets: TargetNames,
+  parent: TargetNames = {}
+) {
+  fields(targets, context, Object.keys(defaults));
+  const names = new Set<string>();
+  for (const [action, target] of Object.entries({
+    ...defaults,
+    ...parent,
+    ...targets,
+  })) {
+    if (target === false) continue;
+    name(target, `${context}.${action}`);
+    if (names.has(target))
+      throw new Error(
+        `${context} maps multiple actions to ${target}. Choose distinct target names.`
+      );
+    names.add(target);
+  }
+}
+
+export function inside(root: string, path: string): boolean {
+  const part = relative(root, path);
+  return part !== '..' && !part.startsWith('..' + sep) && !isAbsolute(part);
+}
+
+export function manifestPath(root: string, file: string): string {
+  name(file, 'Manifest path');
+  if (
+    isAbsolute(file) ||
+    basename(file) !== 'Cargo.toml' ||
+    !inside(root, resolve(root, file))
+  ) {
+    throw new Error(`${file}: use an Nx-root-relative path to Cargo.toml`);
+  }
+  let path: string;
+  try {
+    path = realpathSync(resolve(root, file));
+  } catch (error) {
+    throw new Error(
+      `${file}: cannot resolve Cargo manifest (${error}). Check the path relative to the Nx root.`
+    );
+  }
+  if (!inside(root, path) || basename(path) !== 'Cargo.toml') {
+    throw new Error(
+      `${file} resolves to ${path}. Select a Cargo.toml inside the Nx root.`
+    );
+  }
+  return path;
+}
+
+export function selectors(
+  root: string,
+  files: readonly string[],
+  options: RustPluginOptions
+) {
+  fields(options, 'nx-rust', ['workspaceManifests', 'members', 'targetNames']);
+  const { workspaceManifests, members = {}, targetNames = {} } = options;
+  validateTargets('targetNames', targetNames);
+  const candidates = new Map<string, string>();
+  for (const file of [...files].sort()) {
+    const path = manifestPath(root, file);
+    if (!candidates.has(path)) candidates.set(path, file);
+  }
+  function selected(file: string) {
+    const path = manifestPath(root, file);
+    if (!candidates.has(path))
+      throw new Error(
+        `${file} is excluded. Check the Nx include and exclude filters.`
+      );
+    return path;
+  }
+
+  const roots = new Set<string>();
+  if (workspaceManifests !== undefined) {
+    if (!Array.isArray(workspaceManifests) || !workspaceManifests.length) {
+      throw new Error(
+        'Provide a nonempty workspaceManifests array or omit it for automatic discovery.'
+      );
+    }
+    for (const file of workspaceManifests) {
+      const path = selected(file);
+      if (roots.has(path))
+        throw new Error(`${file}: remove the duplicate workspace selector`);
+      roots.add(path);
+    }
+  }
+
+  fields(members, 'members');
+  const overrides = new Map<string, RustMemberOptions>();
+  for (const [file, member] of Object.entries(members)) {
+    const path = selected(file);
+    if (overrides.has(path))
+      throw new Error(`${file}: remove the duplicate member selector`);
+    fields(member, file, ['projectName', 'enabled', 'targetNames']);
+    if (member.enabled !== undefined && typeof member.enabled !== 'boolean')
+      throw new Error(`${file}: enabled must be a boolean`);
+    if (member.projectName !== undefined)
+      name(member.projectName, `${file} projectName`);
+    if (member.targetNames !== undefined)
+      validateTargets(`${file} targetNames`, member.targetNames, targetNames);
+    overrides.set(path, member);
+  }
+  return { candidates, roots, overrides };
+}
