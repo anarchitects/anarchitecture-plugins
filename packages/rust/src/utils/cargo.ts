@@ -5,6 +5,7 @@ import { basename, dirname, isAbsolute, join } from 'node:path';
 export interface CargoPackage {
   id: string;
   name: string;
+  version: string;
   manifest_path: string;
   source: string | null;
 }
@@ -75,6 +76,14 @@ function object(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+function supportedCondition(entry: unknown) {
+  return (
+    object(entry) &&
+    (entry.kind === null || entry.kind === 'build' || entry.kind === 'dev') &&
+    (entry.target === null || nonempty(entry.target))
+  );
+}
+
 // Join opaque package IDs before projecting paths. Names and aliases are not IDs.
 function parseWorkspace(data: unknown, manifest: string): CargoMember[] {
   check(
@@ -89,23 +98,53 @@ function parseWorkspace(data: unknown, manifest: string): CargoMember[] {
   );
   check(Array.isArray(data.packages), 'missing packages');
   const packages = new Map<string, CargoPackage>();
+  const paths = new Map<string, string>();
+  const declaredPaths = new Map<string, string[]>();
   for (const pkg of data.packages) {
     check(
       object(pkg) &&
         nonempty(pkg.id) &&
-        !packages.has(pkg.id) &&
         nonempty(pkg.name) &&
+        nonempty(pkg.version) &&
+        Array.isArray(pkg.dependencies) &&
         nonempty(pkg.manifest_path) &&
         isAbsolute(pkg.manifest_path) &&
         basename(pkg.manifest_path) === 'Cargo.toml' &&
         (pkg.source === null || nonempty(pkg.source)),
-      'invalid or duplicate package'
+      'invalid package'
     );
     const path =
       pkg.source === null ? realpathSync(pkg.manifest_path) : pkg.manifest_path;
+    check(
+      !packages.has(pkg.id),
+      `duplicate package ID ${pkg.id} at ${
+        packages.get(pkg.id)?.manifest_path
+      } and ${path}`
+    );
+    if (pkg.source === null) {
+      check(
+        !paths.has(path),
+        `${path} claimed by both ${paths.get(path)} and ${
+          pkg.id
+        }. Use distinct crate roots`
+      );
+      paths.set(path, pkg.id);
+      const local: string[] = [];
+      for (const dep of pkg.dependencies) {
+        check(object(dep), `invalid dependency in ${path}`);
+        if (dep.path === undefined && nonempty(dep.source)) continue;
+        check(
+          nonempty(dep.path) && isAbsolute(dep.path),
+          `invalid dependency path in ${path}`
+        );
+        local.push(dep.path);
+      }
+      declaredPaths.set(pkg.id, local);
+    }
     packages.set(pkg.id, {
       id: pkg.id,
       name: pkg.name,
+      version: pkg.version,
       manifest_path: path,
       source: pkg.source,
     });
@@ -146,9 +185,33 @@ function parseWorkspace(data: unknown, manifest: string): CargoMember[] {
     );
     const resolved = node.deps.map((dep) => {
       const pkg = object(dep) && nonempty(dep.pkg) && packages.get(dep.pkg);
-      check(pkg, 'unresolved dependency');
+      check(pkg, `unresolved dependency of ${node.id}`);
+      check(
+        nonempty(dep.name) &&
+          Array.isArray(dep.dep_kinds) &&
+          dep.dep_kinds.length &&
+          dep.dep_kinds.every(supportedCondition),
+        `missing or unsupported dependency conditions for ${node.id} -> ${pkg.id}`
+      );
       return pkg;
     });
+    const ids = new Set(resolved.map((pkg) => pkg.id));
+    check(
+      Array.isArray(node.dependencies) &&
+        node.dependencies.every((id) => ids.has(id)) &&
+        new Set(node.dependencies).size === ids.size,
+      `inconsistent dependency IDs for ${node.id}`
+    );
+    if (members.has(node.id)) {
+      for (const directory of declaredPaths.get(node.id) ?? []) {
+        const path = realpathSync(join(directory, 'Cargo.toml'));
+        const id = paths.get(path);
+        check(
+          id && ids.has(id),
+          `${node.id} has unresolved local dependency ${path}`
+        );
+      }
+    }
     dependencies.set(node.id, resolved);
   }
   check(dependencies.size === packages.size, 'incomplete resolution');

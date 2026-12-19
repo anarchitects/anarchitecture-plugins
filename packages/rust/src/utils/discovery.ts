@@ -81,15 +81,20 @@ export function discover(
       const dependencies = pkg.dependencies
         .filter((dep) => dep.source === null)
         .map((dep) => relative(root, dep.manifest_path));
+      const external = pkg.dependencies
+        .filter((dep) => dep.source !== null)
+        .map((dep) => `${dep.name}@${dep.version}`);
       projects.push({
         file,
         root: relative(root, dirname(path)) || '.',
         projectName: member?.projectName,
         cargo: {
           packageName: pkg.name,
+          packageVersion: pkg.version,
           workspaceManifest: relative(root, manifest),
           defaultMember: pkg.defaultMember,
           localDependencies: [...new Set(dependencies)].sort(),
+          externalDependencies: [...new Set(external)].sort(),
         },
       });
     }

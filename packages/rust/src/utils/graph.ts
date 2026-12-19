@@ -1,0 +1,134 @@
+import {
+  DependencyType,
+  validateDependency,
+  type CreateDependenciesContext,
+  type ImplicitDependency,
+  type PluginConfiguration,
+} from '@nx/devkit';
+import { existsSync, realpathSync } from 'node:fs';
+import { join, matchesGlob, relative } from 'node:path';
+import { inside } from './options';
+
+// Nx exposes the final identity, but not a name overwritten by a later
+// provider. Don't overwrite a possible earlier claim on a Cargo manifest.
+export function checkRegistrations(
+  plugins: PluginConfiguration[] = [],
+  provider: string,
+  file: string,
+  project: string
+) {
+  const registrations = plugins.map((p) =>
+    typeof p === 'string' ? { plugin: p } : p
+  );
+  const matches = (pattern: string) => matchesGlob(file, pattern);
+  const candidates = registrations.filter(
+    (p) => (!p.include || p.include.some(matches)) && !p.exclude?.some(matches)
+  );
+  const index = candidates.findIndex((p) => p.plugin === provider);
+  if (index < 0) return;
+  const other =
+    index > 0
+      ? candidates[0]
+      : candidates.slice(1).find((p) => p.plugin === provider);
+  if (other) {
+    throw new Error(
+      `${file} (${project}): ${provider} cannot verify ownership alongside plugins[${registrations.indexOf(
+        other
+      )}] ${
+        other.plugin
+      }. Register ${provider} first and filter competing providers to disjoint manifests, or disable this member.`
+    );
+  }
+}
+
+function manifestOwners(
+  root: string,
+  projects: CreateDependenciesContext['projects'],
+  selected: Set<string>
+) {
+  const owners = new Map<string, string>();
+  for (const [name, project] of Object.entries(projects)) {
+    const file = join(root, project.root, 'Cargo.toml');
+    if (!existsSync(file)) continue;
+    const manifest = realpathSync(file);
+    if (!selected.has(manifest)) continue;
+    const previous = owners.get(manifest);
+    if (previous) {
+      throw new Error(
+        `${manifest}: ${previous} (${projects[previous].root}) and ${name} (${project.root}) claim the same crate. Assign distinct roots or exclude one owner.`
+      );
+    }
+    owners.set(manifest, name);
+  }
+  return owners;
+}
+
+export function localEdges(
+  context: CreateDependenciesContext,
+  provider: string
+) {
+  const { projects, workspaceRoot, nxJsonConfiguration } = context;
+  const sources = Object.keys(projects)
+    .filter((key) => projects[key].metadata?.nxRust)
+    .sort();
+  if (!sources.length) return [];
+
+  const root = realpathSync(workspaceRoot);
+  const selected = new Set<string>();
+  const members = sources.map((source) => {
+    const { root: projectRoot, metadata } = projects[source];
+    const expected = metadata?.nxRust;
+    const file = join(projectRoot, 'Cargo.toml');
+    if (expected.project !== source || expected.root !== projectRoot) {
+      const registrations = nxJsonConfiguration.plugins?.map((p) =>
+        typeof p === 'string' ? p : p.plugin
+      );
+      throw new Error(
+        `${provider} claims ${expected.project} at ${
+          expected.root
+        }, but Nx resolved ${source} at ${projectRoot} (${registrations?.join(
+          ', '
+        )}). Align names, filter competing plugins or disable the member.`
+      );
+    }
+    const dependencies: unknown = metadata?.cargo?.localDependencies;
+    if (
+      !Array.isArray(dependencies) ||
+      !dependencies.every((path) => typeof path === 'string')
+    ) {
+      throw new Error(
+        `${file}: incomplete Cargo metadata for ${source}. Check for conflicting metadata providers.`
+      );
+    }
+    selected.add(join(root, file));
+    for (const path of dependencies) selected.add(join(root, path));
+    return { source, file, dependencies };
+  });
+  const owners = manifestOwners(root, projects, selected);
+  const edges: ImplicitDependency[] = [];
+  for (const { source, file, dependencies } of members) {
+    if (owners.get(join(root, file)) !== source) {
+      throw new Error(
+        `${file}: missing manifest at the canonical root of ${source}. Check project roots and symlinks.`
+      );
+    }
+    for (const path of dependencies) {
+      const manifest = join(root, path);
+      const target = owners.get(manifest);
+      if (!inside(root, manifest) || !target || target === source) {
+        throw new Error(
+          `${file} (${source}) depends on ${relative(
+            root,
+            manifest
+          )} without a distinct Nx owner. Include the crate inside the Nx workspace or declare a project at its exact root.`
+        );
+      }
+      // A shared lock or workspace manifest can change the resolution without
+      // changing the member file. Rebuild the union from every fresh snapshot.
+      const edge = { source, target, type: DependencyType.implicit } as const;
+      validateDependency(edge, context);
+      edges.push(edge);
+    }
+  }
+  return edges;
+}
