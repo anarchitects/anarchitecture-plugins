@@ -1,0 +1,484 @@
+{
+  "registry": {
+    "anarchitects": {
+      "version": "0.2.0",
+      "integrity": "sha512-ssQ7FLhHcSQRszhyXc7qNDNZAtiJnZUBsnZS+kFaEv5s0ZL8ZdY507wge16ceq/KFhGOcbU9GoVHtCH7HxtpRQ==",
+      "sha256": "1144e1ea76710223919de2ea4b7335bfba1802c671b1b10f914e36c64dca50d4"
+    },
+    "nx": {
+      "version": "24.1.1",
+      "integrity": "sha512-HtSCwrIv7b0+5OpmRX/OXo9/xB3D8AALz/q6bYfPJWee4tCxhe0ZBC8bnNbzEZripe+5Fq53oHtrKiyq6wXEPw==",
+      "sha256": "63bd9c33cfb55d7b82a3e8070ae9f4a4d40f3b6d15b3e128a461fc481404e1af"
+    }
+  },
+  "scopedFixture": {
+    ".gitignore": "node_modules/\n.nx/\n.yarn/\ndist/\n**/dist/\n",
+    ".yarnrc.yml": "nodeLinker: node-modules\n",
+    "nx.json": {
+      "plugins": [
+        {
+          "plugin": "@anarchitects/nest/plugin",
+          "options": {
+            "buildTargetName": "compile",
+            "startTargetName": "serve"
+          },
+          "include": ["apps/proof/**/nest-cli.json"],
+          "exclude": ["apps/proof/excluded/**"]
+        }
+      ]
+    },
+    "package.json": {
+      "name": "native-proof",
+      "private": true,
+      "packageManager": "yarn@4.19.0",
+      "workspaces": ["apps/proof/owner"],
+      "devDependencies": {
+        "@anarchitects/nest": "0.2.0",
+        "@nestjs/cli": "12.0.13",
+        "@nestjs/schematics": "12.0.13",
+        "@nx/devkit": "24.1.1",
+        "nx": "24.1.1",
+        "typescript": "6.0.3"
+      },
+      "resolutions": {
+        "minimatch@npm:11.0.8": "11.0.13",
+        "minimatch@npm:11.0.9": "11.0.13",
+        "minimatch@npm:11.0.5": "11.0.13",
+        "@nestjs/schematics": "12.0.13"
+      }
+    },
+    "apps/proof/excluded/nest-cli.json": {
+      "sourceRoot": "src"
+    },
+    "apps/proof/excluded/project.json": {
+      "name": "excluded",
+      "projectType": "application",
+      "sourceRoot": "apps/proof/excluded/src"
+    },
+    "apps/proof/excluded/src/main.ts": "console.log('excluded');\n",
+    "apps/proof/excluded/tsconfig.json": {
+      "compilerOptions": {
+        "target": "ES2022",
+        "module": "NodeNext",
+        "strict": true,
+        "skipLibCheck": true,
+        "rootDir": "./src",
+        "outDir": "./dist"
+      },
+      "include": ["src/**/*.ts"]
+    },
+    "apps/proof/no-manifest/nest-cli.json": {
+      "sourceRoot": "src"
+    },
+    "apps/proof/owner/apps/api/project.json": {
+      "name": "edge-service",
+      "projectType": "application",
+      "sourceRoot": "apps/proof/owner/apps/api/src"
+    },
+    "apps/proof/owner/apps/api/src/main.ts": "console.log('api-one');\n",
+    "apps/proof/owner/apps/api/tsconfig.app.json": {
+      "extends": "../../tsconfig.json",
+      "compilerOptions": {
+        "outDir": "../../dist/api",
+        "rootDir": "./src"
+      },
+      "include": ["src/**/*.ts"]
+    },
+    "apps/proof/owner/apps/jobs/project.json": {
+      "name": "courier",
+      "projectType": "application",
+      "sourceRoot": "apps/proof/owner/apps/jobs/src",
+      "targets": {
+        "build": {
+          "command": "node -e \"console.log('member-override')\""
+        }
+      }
+    },
+    "apps/proof/owner/apps/jobs/src/main.ts": "console.log('jobs-one');\n",
+    "apps/proof/owner/apps/jobs/tsconfig.app.json": {
+      "extends": "../../tsconfig.json",
+      "compilerOptions": {
+        "outDir": "../../dist/jobs",
+        "rootDir": "./src"
+      },
+      "include": ["src/**/*.ts"]
+    },
+    "apps/proof/owner/nest-cli.json": {
+      "monorepo": true,
+      "root": "apps/api",
+      "sourceRoot": "apps/api/src",
+      "entryFile": "main",
+      "compilerOptions": {
+        "builder": "tsc",
+        "deleteOutDir": true,
+        "tsConfigPath": "apps/api/tsconfig.app.json"
+      },
+      "projects": {
+        "api": {
+          "type": "application",
+          "root": "apps/api",
+          "entryFile": "main",
+          "sourceRoot": "apps/api/src",
+          "compilerOptions": {
+            "builder": "tsc",
+            "tsConfigPath": "apps/api/tsconfig.app.json"
+          }
+        },
+        "jobs": {
+          "type": "application",
+          "root": "apps/jobs",
+          "entryFile": "main",
+          "sourceRoot": "apps/jobs/src",
+          "compilerOptions": {
+            "builder": "tsc",
+            "tsConfigPath": "apps/jobs/tsconfig.app.json"
+          }
+        }
+      }
+    },
+    "apps/proof/owner/package.json": {
+      "name": "host",
+      "private": true,
+      "type": "module",
+      "scripts": {
+        "build": "node -e \"console.log('owner-script')\""
+      }
+    },
+    "apps/proof/owner/tsconfig.json": {
+      "compilerOptions": {
+        "target": "ES2022",
+        "module": "NodeNext",
+        "strict": true,
+        "skipLibCheck": true
+      }
+    },
+    "apps/proof/standalone/nest-cli.json": {
+      "$schema": "https://json.schemastore.org/nest-cli",
+      "collection": "@nestjs/schematics",
+      "sourceRoot": "src"
+    },
+    "apps/proof/standalone/project.json": {
+      "name": "standalone",
+      "projectType": "application",
+      "sourceRoot": "apps/proof/standalone/src"
+    },
+    "apps/proof/standalone/src/main.ts": "console.log('standalone');\n",
+    "apps/proof/standalone/tsconfig.json": {
+      "compilerOptions": {
+        "target": "ES2022",
+        "module": "NodeNext",
+        "strict": true,
+        "skipLibCheck": true,
+        "rootDir": "./src",
+        "outDir": "./dist"
+      },
+      "include": ["src/**/*.ts"]
+    }
+  },
+  "lockSHA256": "c57aa1d2e12119803f207cf2a14c95148db00275caab3fad9ee1670e0622ac76",
+  "manifestSHA256": {
+    "initial": "74f3b357fb213dbcb77f06ccc5abeb7c497b166add2a038e197e1341d8d900e6",
+    "scoped": "464b08823c281f7395727782a4fc6442b4b44d49dfaaa658247cc5d7b94784d5",
+    "renamed": "c31bbd07ccf19c4ff3ea84d63c460cf5912fe896ce89dc9f8156fb83b0a57d3e"
+  },
+  "graphSHA256": {
+    "before": "78e38c5a7e7033001b79cf7135d68666e38ee260ee32f47aa5044b82d9b1327b",
+    "defaults": "8412877d3cd349c2c7163d357e9fabb5e6ebc97442f97503ba0e7ddefcfcb02c",
+    "custom-all": "492d0f0d39c443bcf6e6ce3c317103f5642df0dec0a79f2421ae35c00ae21325",
+    "scoped": "9e646d521091480639093f43a432c371b5fe8e28bde67c12c8c11fa5afd03d50",
+    "missing-metadata": "02992b9a3f1cdcfb704a8d93ed53b48954910bcc61a1bf9daa6eb257e7515414",
+    "metadata-back": "9e646d521091480639093f43a432c371b5fe8e28bde67c12c8c11fa5afd03d50",
+    "renamed-warm": "e009c42b95d1e2769cf13662ad90caed6180b5189539eaeb827054eeaa0436d1",
+    "renamed-cold": "e009c42b95d1e2769cf13662ad90caed6180b5189539eaeb827054eeaa0436d1",
+    "new-id": "8d973ef7ce6df457d9ef501f2ccf8f89d120bfc8a5746b362d97313bed2258b2",
+    "new-id-cold": "8d973ef7ce6df457d9ef501f2ccf8f89d120bfc8a5746b362d97313bed2258b2",
+    "undo-rename": "9e646d521091480639093f43a432c371b5fe8e28bde67c12c8c11fa5afd03d50",
+    "rollback": "78e38c5a7e7033001b79cf7135d68666e38ee260ee32f47aa5044b82d9b1327b",
+    "final-rollback": "78e38c5a7e7033001b79cf7135d68666e38ee260ee32f47aa5044b82d9b1327b"
+  },
+  "affectedByJobsSource": ["courier", "edge-service", "host"],
+  "all-tasks": {
+    "courier:compile": {
+      "outputs": ["apps/proof/owner/dist/jobs"],
+      "parallelism": true
+    },
+    "edge-service:compile": {
+      "outputs": ["apps/proof/owner/dist/api"],
+      "parallelism": true
+    },
+    "standalone:compile": {
+      "outputs": ["apps/proof/standalone/dist"],
+      "parallelism": true
+    },
+    "host:compile": {
+      "outputs": ["apps/proof/owner/dist/api"],
+      "parallelism": true
+    }
+  },
+  "chosen-tasks": {
+    "edge-service:compile": {
+      "outputs": ["apps/proof/owner/dist/api"],
+      "parallelism": true
+    },
+    "courier:compile": {
+      "outputs": ["apps/proof/owner/dist/jobs"],
+      "parallelism": true
+    },
+    "standalone:compile": {
+      "outputs": ["apps/proof/standalone/dist"],
+      "parallelism": true
+    }
+  },
+  "scopedTargets": {
+    "courier": {
+      "compile": {
+        "cache": true,
+        "dependsOn": ["^compile"],
+        "inputs": [
+          "default",
+          "^default",
+          {
+            "externalDependencies": ["@nestjs/cli"]
+          },
+          "{workspaceRoot}/tsconfig.json",
+          "{workspaceRoot}/tsconfig.base.json",
+          "{workspaceRoot}/apps/proof/owner/apps/jobs/tsconfig.app.json",
+          "{workspaceRoot}/apps/proof/owner/tsconfig.json",
+          "{workspaceRoot}/apps/proof/owner/**/*"
+        ],
+        "outputs": ["{workspaceRoot}/apps/proof/owner/dist/jobs"],
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "apps/proof/owner",
+          "command": "nest build 'jobs'"
+        }
+      },
+      "serve": {
+        "continuous": true,
+        "cache": false,
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "apps/proof/owner",
+          "command": "nest start 'jobs'"
+        }
+      },
+      "build": {
+        "executor": "nx:run-commands",
+        "options": {
+          "command": "node -e \"console.log('member-override')\""
+        }
+      }
+    },
+    "edge-service": {
+      "compile": {
+        "cache": true,
+        "dependsOn": ["^compile"],
+        "inputs": [
+          "default",
+          "^default",
+          {
+            "externalDependencies": ["@nestjs/cli"]
+          },
+          "{workspaceRoot}/tsconfig.json",
+          "{workspaceRoot}/tsconfig.base.json",
+          "{workspaceRoot}/apps/proof/owner/apps/api/tsconfig.app.json",
+          "{workspaceRoot}/apps/proof/owner/tsconfig.json",
+          "{workspaceRoot}/apps/proof/owner/**/*"
+        ],
+        "outputs": ["{workspaceRoot}/apps/proof/owner/dist/api"],
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "apps/proof/owner",
+          "command": "nest build 'api'"
+        }
+      },
+      "serve": {
+        "continuous": true,
+        "cache": false,
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "apps/proof/owner",
+          "command": "nest start 'api'"
+        }
+      }
+    },
+    "standalone": {
+      "compile": {
+        "cache": true,
+        "dependsOn": ["^compile"],
+        "inputs": [
+          "default",
+          "^default",
+          {
+            "dependentTasksOutputFiles": "**/*.{d.ts,d.mts,d.cts}",
+            "transitive": true
+          },
+          {
+            "externalDependencies": ["@nestjs/cli"]
+          },
+          "{workspaceRoot}/tsconfig.json",
+          "{workspaceRoot}/tsconfig.base.json",
+          "{workspaceRoot}/apps/proof/standalone/tsconfig.json"
+        ],
+        "outputs": ["{projectRoot}/dist"],
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "apps/proof/standalone",
+          "command": "nest build"
+        }
+      },
+      "serve": {
+        "continuous": true,
+        "cache": false,
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "apps/proof/standalone",
+          "command": "nest start"
+        }
+      }
+    },
+    "excluded": {},
+    "host": {
+      "compile": {
+        "cache": true,
+        "dependsOn": ["^compile"],
+        "inputs": [
+          "default",
+          "^default",
+          {
+            "externalDependencies": ["@nestjs/cli"]
+          },
+          "{workspaceRoot}/tsconfig.json",
+          "{workspaceRoot}/tsconfig.base.json",
+          "{workspaceRoot}/apps/proof/owner/apps/api/tsconfig.app.json",
+          "{workspaceRoot}/apps/proof/owner/tsconfig.json",
+          "{workspaceRoot}/apps/proof/owner/**/*"
+        ],
+        "outputs": ["{projectRoot}/dist/api"],
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "apps/proof/owner",
+          "command": "nest build"
+        }
+      },
+      "serve": {
+        "continuous": true,
+        "cache": false,
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "apps/proof/owner",
+          "command": "nest start"
+        }
+      },
+      "build": {
+        "executor": "nx:run-script",
+        "options": {
+          "script": "build"
+        }
+      }
+    }
+  },
+  "timingsMs": {
+    "plugin": {
+      "cold": [581, 566, 577, 572, 575, 593],
+      "warm": [567, 556, 565, 574, 564, 565]
+    },
+    "control": {
+      "cold": [542, 519, 513, 508, 520, 541],
+      "warm": [520, 505, 505, 504, 502, 503]
+    }
+  },
+  "generatorChecks": {
+    "invalid": {
+      "exit": 1,
+      "before": "74f3b357fb213dbcb77f06ccc5abeb7c497b166add2a038e197e1341d8d900e6",
+      "after": "74f3b357fb213dbcb77f06ccc5abeb7c497b166add2a038e197e1341d8d900e6",
+      "diff": [],
+      "command": "yarn nx g @anarchitects/nest:init --buildTargetName=dupe --startTargetName=dupe --no-interactive --dry-run"
+    },
+    "preview": {
+      "exit": 0,
+      "before": "74f3b357fb213dbcb77f06ccc5abeb7c497b166add2a038e197e1341d8d900e6",
+      "after": "74f3b357fb213dbcb77f06ccc5abeb7c497b166add2a038e197e1341d8d900e6",
+      "diff": [],
+      "command": "yarn nx g @anarchitects/nest:init --no-interactive --dry-run"
+    },
+    "invalid-real": {
+      "exit": 1,
+      "before": "74f3b357fb213dbcb77f06ccc5abeb7c497b166add2a038e197e1341d8d900e6",
+      "after": "74f3b357fb213dbcb77f06ccc5abeb7c497b166add2a038e197e1341d8d900e6",
+      "diff": [],
+      "command": "yarn nx g @anarchitects/nest:init --buildTargetName=dupe --startTargetName=dupe --no-interactive"
+    },
+    "register": {
+      "exit": 0,
+      "before": "74f3b357fb213dbcb77f06ccc5abeb7c497b166add2a038e197e1341d8d900e6",
+      "after": "2d22db5cad9d27ce70cab1748fb482579ef7588a07f255d5a795a67fe9a936ab",
+      "diff": ["nx.json"],
+      "command": "yarn nx g @anarchitects/nest:init --no-interactive"
+    },
+    "repeat": {
+      "exit": 0,
+      "before": "2d22db5cad9d27ce70cab1748fb482579ef7588a07f255d5a795a67fe9a936ab",
+      "after": "2d22db5cad9d27ce70cab1748fb482579ef7588a07f255d5a795a67fe9a936ab",
+      "diff": [],
+      "command": "yarn nx g @anarchitects/nest:init --no-interactive"
+    },
+    "conflict-preview": {
+      "exit": 1,
+      "before": "2d22db5cad9d27ce70cab1748fb482579ef7588a07f255d5a795a67fe9a936ab",
+      "after": "2d22db5cad9d27ce70cab1748fb482579ef7588a07f255d5a795a67fe9a936ab",
+      "diff": [],
+      "command": "yarn nx g @anarchitects/nest:configuration --project=host --no-interactive --dry-run"
+    },
+    "config-preview": {
+      "exit": 0,
+      "before": "2d22db5cad9d27ce70cab1748fb482579ef7588a07f255d5a795a67fe9a936ab",
+      "after": "2d22db5cad9d27ce70cab1748fb482579ef7588a07f255d5a795a67fe9a936ab",
+      "diff": [],
+      "command": "yarn nx g @anarchitects/nest:configuration --project=standalone --no-interactive --dry-run"
+    },
+    "custom-preview": {
+      "exit": 0,
+      "before": "2d22db5cad9d27ce70cab1748fb482579ef7588a07f255d5a795a67fe9a936ab",
+      "after": "2d22db5cad9d27ce70cab1748fb482579ef7588a07f255d5a795a67fe9a936ab",
+      "diff": [],
+      "command": "yarn nx g @anarchitects/nest:init --buildTargetName=compile --startTargetName=serve --no-interactive --dry-run"
+    },
+    "conflict": {
+      "exit": 1,
+      "before": "2d22db5cad9d27ce70cab1748fb482579ef7588a07f255d5a795a67fe9a936ab",
+      "after": "2d22db5cad9d27ce70cab1748fb482579ef7588a07f255d5a795a67fe9a936ab",
+      "diff": [],
+      "command": "yarn nx g @anarchitects/nest:configuration --project=host --no-interactive"
+    },
+    "config": {
+      "exit": 0,
+      "before": "2d22db5cad9d27ce70cab1748fb482579ef7588a07f255d5a795a67fe9a936ab",
+      "after": "d69ed765d778c78f0c0088c9cf617d3a035429bb4d44807403cc679869a8594e",
+      "diff": ["apps/proof/standalone/nest-cli.json"],
+      "command": "yarn nx g @anarchitects/nest:configuration --project=standalone --no-interactive"
+    },
+    "config-repeat": {
+      "exit": 0,
+      "before": "d69ed765d778c78f0c0088c9cf617d3a035429bb4d44807403cc679869a8594e",
+      "after": "d69ed765d778c78f0c0088c9cf617d3a035429bb4d44807403cc679869a8594e",
+      "diff": [],
+      "command": "yarn nx g @anarchitects/nest:configuration --project=standalone --no-interactive"
+    },
+    "custom": {
+      "exit": 0,
+      "before": "d69ed765d778c78f0c0088c9cf617d3a035429bb4d44807403cc679869a8594e",
+      "after": "1768399a3ff3ebd70a9c45077e6dbf5ea1b159b8d54fc555acb94faa6395c9dc",
+      "diff": ["nx.json"],
+      "command": "yarn nx g @anarchitects/nest:init --buildTargetName=compile --startTargetName=serve --no-interactive"
+    },
+    "scoped-repeat": {
+      "exit": 0,
+      "before": "464b08823c281f7395727782a4fc6442b4b44d49dfaaa658247cc5d7b94784d5",
+      "after": "464b08823c281f7395727782a4fc6442b4b44d49dfaaa658247cc5d7b94784d5",
+      "diff": [],
+      "command": "yarn nx g @anarchitects/nest:init --no-interactive"
+    }
+  }
+}

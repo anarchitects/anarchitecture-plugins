@@ -1,0 +1,169 @@
+{
+  "scopedConfiguration": {
+    "root": {
+      "name": "lint-proof",
+      "private": true,
+      "packageManager": "yarn@4.19.0",
+      "workspaces": ["apps/proof/*"],
+      "devDependencies": {
+        "@nx/oxlint": "24.1.1",
+        "nx": "24.1.1",
+        "oxlint": "1.96.0",
+        "oxlint-tsgolint": "7.0.2009",
+        "typescript": "6.0.3"
+      },
+      "resolutions": {
+        "minimatch@npm:11.0.8": "11.0.13"
+      }
+    },
+    "nx": {
+      "plugins": [
+        {
+          "plugin": "@nx/oxlint",
+          "options": {
+            "targetName": "check-ox"
+          }
+        }
+      ],
+      "targetDefaults": {
+        "lint": {
+          "cache": true,
+          "inputs": [
+            "{projectRoot}/**/*",
+            "{workspaceRoot}/tools/rules.json",
+            {
+              "externalDependencies": ["oxlint", "oxlint-tsgolint"]
+            }
+          ]
+        },
+        "check-ox": {
+          "options": {
+            "lintFilePatterns": ["{projectRoot}/src", "{projectRoot}/test"],
+            "args": ["--type-aware"]
+          }
+        }
+      }
+    },
+    "api": {
+      "name": "api",
+      "private": true,
+      "type": "module",
+      "scripts": {
+        "lint": "oxlint --type-aware src/ test/"
+      },
+      "devDependencies": {
+        "oxlint": "1.96.0",
+        "oxlint-tsgolint": "7.0.2009",
+        "typescript": "6.0.3"
+      }
+    },
+    "tsconfig": {
+      "compilerOptions": {
+        "target": "ES2022",
+        "module": "NodeNext",
+        "strict": true,
+        "noEmit": true
+      },
+      "include": ["**/*.ts"]
+    },
+    "oxlintrc": {
+      "extends": ["../../../tools/rules.json"],
+      "plugins": ["typescript"],
+      "env": {
+        "node": true
+      },
+      "rules": {
+        "typescript/no-explicit-any": "off"
+      }
+    },
+    "shared": {
+      "rules": {
+        "typescript/no-floating-promises": "error"
+      }
+    }
+  },
+  "resolvedApiTargets": {
+    "check-ox": {
+      "executor": "@nx/oxlint:lint",
+      "cache": true,
+      "inputs": [
+        {
+          "fileset": "{projectRoot}/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue,svelte,astro}"
+        },
+        {
+          "fileset": "{projectRoot}/**/{.oxlintrc.json,.oxlintrc.jsonc,oxlint.config.ts,oxlint.config.mts,.eslintignore,.gitignore,tsconfig*.json}"
+        },
+        "{workspaceRoot}/apps/proof/api/.oxlintrc.json",
+        "{workspaceRoot}/tools/rules.json",
+        "{workspaceRoot}/apps/proof/.eslintignore",
+        "{workspaceRoot}/apps/proof/.gitignore",
+        "{workspaceRoot}/apps/.eslintignore",
+        "{workspaceRoot}/apps/.gitignore",
+        "{workspaceRoot}/.eslintignore",
+        "{workspaceRoot}/.gitignore",
+        {
+          "externalDependencies": ["oxlint"]
+        }
+      ],
+      "options": {
+        "lintFilePatterns": ["apps/proof/api/src", "apps/proof/api/test"],
+        "args": ["--type-aware"]
+      },
+      "configurations": {},
+      "parallelism": true
+    },
+    "lint": {
+      "cache": true,
+      "inputs": [
+        "{projectRoot}/**/*",
+        "{workspaceRoot}/tools/rules.json",
+        {
+          "externalDependencies": ["oxlint", "oxlint-tsgolint"]
+        }
+      ],
+      "executor": "nx:run-script",
+      "options": {
+        "script": "lint"
+      },
+      "configurations": {},
+      "parallelism": true
+    }
+  },
+  "scopedSHA256": {
+    ".gitignore": "e7fc4554a59ef319b4efb6569e382d7ce9206fe8fb1fee2d1cfa2f2656d69a65",
+    ".yarnrc.yml": "473e6def86fc03638120e0c01d0c8bbab095677256460fa4ea763e5d4697f270",
+    "package.json": "b2c6bd23dcc0d81fb05e0140f50a49578517eeb4274fda6d6800c1f004e42939",
+    "nx.json": "0f8f250a979abb92052ac84c45eff8255ed4fe14fa8b98656c3830e839c2830c",
+    "yarn.lock": "476152d68aa56862e1ff874e6fec1512438359e9f0dd6c303ec621c5af4c260a",
+    "tools/rules.json": "58eb9c4be0e3d663a37782e1321e47cfbe6b6c8427522dc995dafb2bfd0143fc",
+    "apps/proof/api/.oxlintrc.json": "32524b43d627ca505a2c866215b84fea61facfe070189ff410b317d6efb1909c",
+    "apps/proof/peer/.oxlintrc.json": "32524b43d627ca505a2c866215b84fea61facfe070189ff410b317d6efb1909c",
+    "apps/proof/api/package.json": "f9f2505ee6e8dc20b46c1be79a76d45127fb134001c36255456179a1de7a96bd",
+    "apps/proof/api/tsconfig.json": "4115e6149acad1a13000dbc0fb1bf2c4041dbc937f8c9f9cbeca1f4dcbb97a18",
+    "apps/proof/peer/package.json": "ff7b00477a75ac92ce1bc1b0d8d3b976754cfd56fc55f1d24327b0f378ebc8f1",
+    "apps/proof/peer/tsconfig.json": "4115e6149acad1a13000dbc0fb1bf2c4041dbc937f8c9f9cbeca1f4dcbb97a18",
+    "apps/proof/api/vitest.config.ts": "6d4ae5283f3d090faa0de217602e5d90739d02ac416621d54dbff3b6552491c4",
+    "apps/proof/peer/vitest.config.ts": "6d4ae5283f3d090faa0de217602e5d90739d02ac416621d54dbff3b6552491c4",
+    "apps/proof/api/src/main.ts": "daa7a5fa7563a8d2eb0ca547472f4992aa2f01ac7e2239c3aeef8d042a459af7",
+    "apps/proof/peer/src/main.ts": "daa7a5fa7563a8d2eb0ca547472f4992aa2f01ac7e2239c3aeef8d042a459af7",
+    "apps/proof/api/test/app.spec.ts": "6e378492d545e5579832b619fefb2d1ac6216175b3ebb3b59a4f46772b5fe648",
+    "apps/proof/peer/test/app.spec.ts": "6e378492d545e5579832b619fefb2d1ac6216175b3ebb3b59a4f46772b5fe648"
+  },
+  "changesFromScoped": {
+    "prime": {
+      "tools/rules.json": "0c96b81f1fc93d95d300fe7ca5abcf120ec31324441048ade35e7254a3276b33"
+    },
+    "clean": {
+      "apps/proof/api/src/main.ts": "888f9fdcaa27acc68a0ac7900e0e14e5dda0e7a6be0c2391cb33719dee14c5f6",
+      "apps/proof/peer/src/main.ts": "888f9fdcaa27acc68a0ac7900e0e14e5dda0e7a6be0c2391cb33719dee14c5f6",
+      "apps/proof/api/test/app.spec.ts": "3a2d8eeabac69200f0f2122e66f79a9bf9e5a68e8053d866e06e00ed1a0ac371",
+      "apps/proof/peer/test/app.spec.ts": "3a2d8eeabac69200f0f2122e66f79a9bf9e5a68e8053d866e06e00ed1a0ac371"
+    },
+    "omitted-rule": {
+      "nx.json": "387c6b753598710e0921f1ff5ae01f5dbcb127235a360a3f3fe2d270393187e3"
+    },
+    "default": {
+      "nx.json": "6d48670e108fae6a469b219799c6f0f4c1e0fc4dbaf7ecff0b8f9084d70f80f0"
+    }
+  }
+}
