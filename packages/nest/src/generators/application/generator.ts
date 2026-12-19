@@ -19,6 +19,7 @@ import {
   enrollApplication,
 } from './typescript-project';
 import { planApplicationVitest } from './vitest';
+import { planApplicationOxlint } from './oxlint';
 import { posix } from 'node:path';
 import { runNestSchematic } from '../../generation-adapter/run-nest-schematic';
 import { treePath } from '../../generation-adapter/tree-snapshot';
@@ -64,6 +65,7 @@ export async function applicationGenerator(
   const {
     typescriptProject,
     linter,
+    oxlintSharedConfig,
     unitTestRunner,
     vitestSharedConfig,
     ...native
@@ -75,8 +77,12 @@ export async function applicationGenerator(
     throw new Error(
       'Choose --typescriptProject=standalone or --typescriptProject=solution.'
     );
-  if (linter && !['native', 'eslint'].includes(linter))
-    throw new Error('Choose --linter=eslint or --linter=native.');
+  if (linter !== undefined && !['native', 'eslint', 'oxlint'].includes(linter))
+    throw new Error(
+      'Choose --linter=eslint, --linter=oxlint or --linter=native.'
+    );
+  if (oxlintSharedConfig !== undefined && linter === undefined)
+    throw new Error('--oxlintSharedConfig requires --linter=oxlint.');
   if (unitTestRunner && !['native', 'vitest'].includes(unitTestRunner))
     throw new Error(
       'Choose --unitTestRunner=vitest or --unitTestRunner=native.'
@@ -100,10 +106,15 @@ export async function applicationGenerator(
   if (
     typescriptProject !== 'solution' &&
     linter !== 'eslint' &&
+    linter !== 'oxlint' &&
     unitTestRunner !== 'vitest'
   )
     return generateNative(tree, native);
   const { root, name } = applicationLocation(native);
+  const oxlint =
+    linter === 'oxlint'
+      ? planApplicationOxlint(tree, root, name, options)
+      : undefined;
   const enrollment =
     typescriptProject === 'solution'
       ? planSolutionEnrollment(tree, root, name, options)
@@ -112,6 +123,10 @@ export async function applicationGenerator(
     unitTestRunner === 'vitest'
       ? await planApplicationVitest(tree, root, name, options)
       : undefined;
+  if (oxlint?.existing) {
+    logger.info(`Preserved existing shared Oxlint app at ${root}.`);
+    return;
+  }
   if (enrollment?.existing) {
     logger.info(
       `Preserved existing TypeScript solution app at ${root}. Run nx sync:check to verify workspace references.`
@@ -132,6 +147,7 @@ export async function applicationGenerator(
       : undefined;
   await stageTree(tree, async (staged) => {
     await generateNative(staged, { ...native, skipInstall: true });
+    if (oxlint) oxlint.apply(staged);
     if (linter === 'eslint') {
       prepareEslintManifest(staged, root);
       if (eslint) await eslint(staged, name);

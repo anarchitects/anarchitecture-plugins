@@ -97,6 +97,7 @@ describe('native Nest application generator', () => {
       skipInstall,
       platform,
       linter,
+      oxlintSharedConfig,
       unitTestRunner,
       vitestSharedConfig,
       typescriptProject,
@@ -107,7 +108,9 @@ describe('native Nest application generator', () => {
     expect(unitTestRunner.enum).toEqual(['native', 'vitest']);
     expect(unitTestRunner.default).toBeUndefined();
     expect(vitestSharedConfig.type).toBe('string');
-    expect(linter.enum).toEqual(['native', 'eslint']);
+    expect(linter.enum).toEqual(['native', 'eslint', 'oxlint']);
+    expect(oxlintSharedConfig.type).toBe('string');
+    expect(oxlintSharedConfig.default).toBeUndefined();
     expect(linter.default).toBeUndefined();
     expect(skipInstall.type).toBe('boolean');
     expect(platform.enum).toEqual(['node', 'express', 'fastify']);
@@ -768,6 +771,128 @@ describe('joint workspace ESLint and Vitest selection', () => {
       await applicationGenerator(tree, options);
       assert.deepEqual(snapshotNxTree(tree), before);
       await expectConflict('unit');
+    `,
+      true
+    );
+  });
+});
+
+describe('shared Oxlint application policy', () => {
+  it('extends the policy chain while keeping the native typed script and consumer edits', () => {
+    runApplication(`
+      const read=f=>JSON.parse(tree.read(f,'utf8'));
+      const policy={extends:['./tools/rules.jsonc','./tools/base.json']};
+      tree.write('.oxlintrc.json',JSON.stringify(policy));
+      tree.write('tools/rules.jsonc','/* shared */ {"extends":["./base.json"]}');
+      tree.write('tools/base.json','{"rules":{"no-debugger":"error"}}');
+      const plugins=[{plugin:'@nx/oxlint',exclude:['apps/**']},{plugin:'@nx/eslint/plugin',options:{targetName:'quality'}}];
+      tree.write('nx.json',JSON.stringify({plugins}));
+      const options={name:'api',directory:'apps/product/api',linter:'oxlint',skipInstall:true};
+      assert.equal(await applicationGenerator(tree,options),undefined);
+      const project=read('apps/product/api/project.json');
+      const config=read('apps/product/api/.oxlintrc.json');
+      const manifest=read('apps/product/api/package.json');
+      assert.deepEqual(read('.oxlintrc.json'),policy);
+      assert.deepEqual(read('nx.json').plugins,[...plugins,'@anarchitects/nest/plugin']);
+      assert.deepEqual(config.extends,['../../../.oxlintrc.json']);
+      assert.equal(config.rules['typescript/no-floating-promises'],'error');
+      assert.equal(config.env.node,true);
+      assert.equal(manifest.scripts.lint,'oxlint --type-aware src/ test/');
+      assert.ok(manifest.nx.includedScripts.includes('lint'));
+      assert.ok(manifest.devDependencies.oxlint && manifest.devDependencies['oxlint-tsgolint']);
+      const lint=project.targets.lint;
+      assert.equal(lint.cache,true);
+      assert.equal(lint.executor,undefined);
+      assert.equal(lint.command,undefined);
+      for(const path of ['.oxlintrc.json','tools/rules.jsonc','tools/base.json'])
+        assert.equal(lint.inputs.filter(input=>input==='{workspaceRoot}/'+path).length,1);
+      assert.deepEqual(project.metadata['@anarchitects/nest'],{linter:'oxlint',oxlintSharedConfig:'.oxlintrc.json'});
+      tree.write('apps/product/api/src/main.ts','// user edit');
+      const before=snapshotNxTree(tree);
+      await applicationGenerator(tree,options);
+      for(const changes of [{oxlintSharedConfig:'tools/base.json'},{type:'cjs'}])
+        await assert.rejects(()=>applicationGenerator(tree,{...options,...changes}),/same previously selected/);
+      assert.deepEqual(snapshotNxTree(tree),before);
+      tree.write('tools/base.json','{"extends":["./more.json"]}');
+      tree.write('tools/more.json','{}');
+      await assert.rejects(()=>applicationGenerator(tree,options),/lint inputs/);
+    `);
+  });
+
+  it('honors native overrides, a custom CJS policy, spec scope and disabled caching', () => {
+    runApplication(`
+      tree.write('nx.json','{"targetDefaults":{"lint":{"cache":false}}}');
+      tree.write('tools/shared.json','{}');
+      const opts={name:'api',type:'cjs',spec:false,oxlintSharedConfig:'tools/shared.json',linter:'oxlint',skipInstall:true};
+      await applicationGenerator(tree,opts);
+      await applicationGenerator(tree,opts);
+      const read=f=>JSON.parse(tree.read(f,'utf8'));
+      assert.equal(read('api/project.json').targets.lint.cache,false);
+      assert.deepEqual(read('api/.oxlintrc.json').extends,['../tools/shared.json']);
+      await applicationGenerator(tree,{...opts,name:'native',linter:'native'});
+      assert.equal(read('api/package.json').scripts.lint,read('native/package.json').scripts.lint);
+      assert.deepEqual(read('api/package.json').devDependencies,read('native/package.json').devDependencies);
+      assert.equal(read('native/.oxlintrc.json').extends,undefined);
+      assert.equal(read('native/project.json').targets,undefined);
+      await assert.rejects(()=>applicationGenerator(tree,{...opts,name:'native'}),/empty destination/);
+    `);
+  });
+
+  it('rejects unsafe inputs and competing lint owners without committing any Tree changes', () => {
+    runApplication(`
+      const opts={name:'api',directory:'apps/api',linter:'oxlint',skipInstall:true};
+      const rejects=async(extra,pattern)=>{
+        const before=snapshotNxTree(tree),changes=tree.listChanges();
+        await assert.rejects(()=>applicationGenerator(tree,{...opts,...extra}),pattern);
+        assert.deepEqual(snapshotNxTree(tree),before);
+        assert.deepEqual(tree.listChanges(),changes);
+      };
+      await rejects({},/existing workspace/);
+      await rejects({minimal:true},/full TypeScript/);
+      await rejects({language:'js'},/full TypeScript/);
+      await rejects({oxlintSharedConfig:'policy.json',linter:undefined},/requires/);
+      for (const oxlintSharedConfig of ['/abs.json','../escape.json','*.json','node_modules/tool.json'])
+        await rejects({oxlintSharedConfig},/workspace|runtime state/);
+      for(const config of [[],{extends:['.oxlintrc.json']},{extends:['../escape.json']},{extends:['/outside.json']},
+          {extends:'./file.json'},{jsPlugins:['dynamic']},{overrides:[{jsPlugins:['dynamic']}]}]){
+        tree.write('.oxlintrc.json',JSON.stringify(config));
+        await rejects({},/Oxlint|workspace-relative/);
+      }
+      tree.write('.oxlintrc.json','{}');
+      for(const plugin of ['@nx/oxlint','@nx/eslint/plugin',
+        {plugin:'@nx/vitest',options:{ciTargetName:'lint'}},
+        {plugin:'@nx/js/typescript',options:{typecheck:{targetName:'lint'}}},
+        {plugin:'@anarchitects/nest/plugin',options:{buildTargetName:'lint'}}]){
+        tree.write('nx.json',JSON.stringify({plugins:[plugin]}));
+        await rejects({},/own "lint"/);
+      }
+      for(const lint of [{command:'other'},{options:{fix:true}},{configurations:{ci:{args:['--fix']}}}]){
+        tree.write('nx.json',JSON.stringify({targetDefaults:{lint}}));
+        await rejects({},/own "lint"/);
+      }
+    `);
+  });
+
+  it('composes with explicit Nx Vitest and solution enrollment on generation and repeat', () => {
+    runApplication(
+      `
+      const versions={nx:'24.1.1','@nx/js':'24.1.1','@nx/vitest':'24.1.1',vitest:'4.1.12',vite:'8.4.1'};
+      local('./dist/utils/installed-nest-package').installedNestPackageResolver=()=> (_,name)=>({version:versions[name]});
+      tree.write('package.json',JSON.stringify({private:true,workspaces:['apps/*'],devDependencies:{vitest:'4.1.12',vite:'8.4.1'}}));
+      tree.write('nx.json',JSON.stringify({plugins:['@nx/js/typescript','@nx/vitest']}));
+      tree.write('tsconfig.json','{"extends":"./tsconfig.base.json","files":[],"references":[]}');
+      tree.write('tsconfig.base.json','{"compilerOptions":{"composite":true}}');
+      tree.write('.oxlintrc.json','{}');
+      const opts={name:'api',directory:'apps/api',linter:'oxlint',unitTestRunner:'vitest',typescriptProject:'solution',skipInstall:true};
+      await applicationGenerator(tree,opts);
+      const meta=JSON.parse(tree.read('apps/api/project.json')).metadata['@anarchitects/nest'];
+      assert.equal(meta.linter,'oxlint');
+      assert.equal(meta.unitTestRunner,'vitest');
+      assert.equal(meta.typescriptProject,'solution');
+      const before=snapshotNxTree(tree);
+      await applicationGenerator(tree,opts);
+      await assert.rejects(()=>applicationGenerator(tree,{...opts,linter:'native'}),/fresh destination/);
+      assert.deepEqual(snapshotNxTree(tree),before);
     `,
       true
     );

@@ -20,8 +20,12 @@
     },
     "linter": {
       "type": "string",
-      "enum": ["native", "eslint"],
-      "description": "Use native scaffold tooling (default), or select Nx ESLint for a new independent full TypeScript app."
+      "enum": ["native", "eslint", "oxlint"],
+      "description": "Keep native linting (default), select Nx ESLint, or extend shared Oxlint policy with the native typed command for a new independent full TypeScript app."
+    },
+    "oxlintSharedConfig": {
+      "type": "string",
+      "description": "Workspace-relative Oxlint JSON or JSONC policy for --linter=oxlint. Defaults to .oxlintrc.json at the workspace root."
     },
     "platform": {
       "type": "string",

@@ -9,7 +9,7 @@ import {
 } from '@nx/devkit';
 import { createRequire } from 'node:module';
 import { join, posix } from 'node:path';
-import { isDeepStrictEqual } from 'node:util';
+import { assertNativeOxlint } from './oxlint';
 import { satisfies, subset } from 'semver';
 import { installedNestPackageResolver } from '../../utils/installed-nest-package';
 import {
@@ -230,30 +230,9 @@ export async function planApplicationEslint(
 
 /** This function only receives the isolated, freshly generated native scaffold. */
 export function prepareEslintManifest(tree: Tree, root: string) {
-  const config = root + '/.oxlintrc.json';
+  assertNativeOxlint(tree, root);
   const manifest = root + '/package.json';
-  const pkg = readJson(tree, manifest);
-  if (
-    !tree.exists(config) ||
-    !isDeepStrictEqual(readJson(tree, config), {
-      $schema: './node_modules/oxlint/configuration_schema.json',
-      rules: {
-        'typescript/no-explicit-any': 'off',
-        'typescript/no-floating-promises': 'error',
-      },
-      env: { node: true },
-    }) ||
-    !['oxlint --type-aware src/ test/', 'oxlint --type-aware src/'].includes(
-      pkg.scripts?.lint
-    ) ||
-    pkg.devDependencies?.oxlint !== '^1.58.0' ||
-    pkg.devDependencies?.['oxlint-tsgolint'] !== '^7.0.2001'
-  ) {
-    throw new Error(
-      'Unrecognized native Oxlint scaffold. Review the generated tooling before selecting ESLint.'
-    );
-  }
-  tree.delete(config);
+  tree.delete(root + '/.oxlintrc.json');
   updateJson(tree, manifest, (pkg) => {
     delete pkg.scripts.lint;
     delete pkg.devDependencies.oxlint;
