@@ -2,6 +2,7 @@
   "$schema": "http://json-schema.org/schema",
   "$id": "NestGateway",
   "title": "Nest Gateway Options Schema",
+  "description": "Generate a native Nest gateway in the selected project.",
   "type": "object",
   "properties": {
     "name": {

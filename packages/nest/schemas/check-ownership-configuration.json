@@ -2,6 +2,7 @@
   "$schema": "http://json-schema.org/schema",
   "$id": "NestCheckOwnershipConfiguration",
   "title": "Configure the Nest ownership check",
+  "description": "Add an uncached check-ownership target to an existing Nx project.",
   "type": "object",
   "cli": "nx",
   "additionalProperties": false,

@@ -2,6 +2,7 @@
   "$schema": "http://json-schema.org/schema",
   "$id": "NestSubApp",
   "title": "Nest SubApp Options Schema",
+  "description": "Add an application to an existing Nest workspace. Converting a standalone app moves its sources into a member directory.",
   "type": "object",
   "properties": {
     "platform": {

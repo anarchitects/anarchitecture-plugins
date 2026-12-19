@@ -2,6 +2,7 @@
   "$schema": "http://json-schema.org/schema",
   "$id": "NestInterface",
   "title": "Nest Interface Options Schema",
+  "description": "Generate a native Nest interface in the selected project.",
   "type": "object",
   "properties": {
     "name": {

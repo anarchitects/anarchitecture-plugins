@@ -2,6 +2,7 @@
   "$schema": "http://json-schema.org/schema",
   "$id": "NestClass",
   "title": "Nest Class Options Schema",
+  "description": "Generate a native Nest class in the selected project.",
   "type": "object",
   "properties": {
     "name": {

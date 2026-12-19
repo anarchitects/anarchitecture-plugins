@@ -2,6 +2,7 @@
   "$schema": "http://json-schema.org/schema",
   "$id": "NestFilter",
   "title": "Nest Filter Options Schema",
+  "description": "Generate a native Nest filter in the selected project.",
   "type": "object",
   "properties": {
     "name": {

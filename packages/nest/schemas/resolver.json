@@ -2,6 +2,7 @@
   "$schema": "http://json-schema.org/schema",
   "$id": "NestResolver",
   "title": "Nest Resolver Options Schema",
+  "description": "Generate a native Nest resolver in the selected project.",
   "type": "object",
   "properties": {
     "name": {
