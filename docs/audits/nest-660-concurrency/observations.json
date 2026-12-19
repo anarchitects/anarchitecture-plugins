@@ -1,0 +1,332 @@
+{
+  "date": "2026-12-19",
+  "environment": {
+    "platform": "macOS 27.2.1 arm64",
+    "node": "24.24.0",
+    "nodeLinker": "node-modules"
+  },
+  "rootManifest": {
+    "name": "@proof/source",
+    "private": true,
+    "packageManager": "yarn@4.19.0",
+    "workspaces": ["apps/proof/*"],
+    "devDependencies": {
+      "@anarchitects/nest": "0.2.0",
+      "@nestjs/cli": "12.0.13",
+      "@nestjs/schematics": "12.0.13",
+      "@nestjs/testing": "12.5.0",
+      "@nx/devkit": "24.1.1",
+      "@nx/js": "24.1.1",
+      "@types/node": "24.10.1",
+      "nx": "24.1.1",
+      "prettier": "3.7.4",
+      "tslib": "2.9.1",
+      "typescript": "6.0.3",
+      "vite": "8.4.1",
+      "vitest": "4.1.12"
+    },
+    "dependencies": {
+      "@nestjs/common": "12.5.0",
+      "@nestjs/core": "12.5.0",
+      "@nestjs/platform-express": "12.5.0",
+      "reflect-metadata": "0.2.2",
+      "rxjs": "7.8.2"
+    },
+    "resolutions": {
+      "@nestjs/schematics": "12.0.13",
+      "minimatch@11.0.5": "11.0.13",
+      "minimatch@11.0.8": "11.0.13",
+      "minimatch@11.0.9": "11.0.13"
+    }
+  },
+  "lockSha256": "cb014d629cd3dfb9a151d1aefc6b4cde6c61edd0c1711958c630c61be59a1ef7",
+  "inputFileCount": 41,
+  "outputs": {
+    "build": {
+      "api": [
+        "apps/proof/api/dist",
+        "apps/proof/api/tsconfig.build.tsbuildinfo"
+      ],
+      "peer": [
+        "apps/proof/peer/dist",
+        "apps/proof/peer/tsconfig.build.tsbuildinfo"
+      ]
+    },
+    "test": {
+      "api": ["apps/proof/api/reports/unit.json"],
+      "peer": ["apps/proof/peer/reports/unit.json"]
+    },
+    "start": {
+      "api": [],
+      "peer": []
+    }
+  },
+  "tasks": {
+    "cold": {
+      "command": "yarn nx run-many -t build -p api peer --parallel=2 --outputStyle=static",
+      "overlapMs": 1521,
+      "values": [
+        {
+          "task": "peer:build",
+          "hash": "3264198774916676933",
+          "status": 0,
+          "cache": "cache-miss",
+          "startMs": 8,
+          "endMs": 1529
+        },
+        {
+          "task": "api:build",
+          "hash": "5279781877656493069",
+          "status": 0,
+          "cache": "cache-miss",
+          "startMs": 8,
+          "endMs": 1533
+        }
+      ]
+    },
+    "restore": {
+      "command": "yarn nx run-many -t build -p api peer --parallel=2 --outputStyle=static",
+      "overlapMs": 4,
+      "values": [
+        {
+          "task": "api:build",
+          "hash": "5279781877656493069",
+          "status": 0,
+          "cache": "local-cache-hit",
+          "startMs": 7,
+          "endMs": 11
+        },
+        {
+          "task": "peer:build",
+          "hash": "3264198774916676933",
+          "status": 0,
+          "cache": "local-cache-hit",
+          "startMs": 7,
+          "endMs": 11
+        }
+      ]
+    },
+    "units": {
+      "command": "yarn nx run-many -t test -p api peer --parallel=2 --outputStyle=static",
+      "overlapMs": 1877,
+      "values": [
+        {
+          "task": "api:test",
+          "hash": "10382572471462073436",
+          "status": 0,
+          "cache": "cache-miss",
+          "startMs": 6,
+          "endMs": 1883
+        },
+        {
+          "task": "peer:test",
+          "hash": "247886320731432484",
+          "status": 0,
+          "cache": "cache-miss",
+          "startMs": 6,
+          "endMs": 1884
+        }
+      ]
+    }
+  },
+  "build": {
+    "api": {
+      "files": 13,
+      "coldSha256": "5ce3997fd8d2605c7b582c306d16cbf731be85630b598308998ddcae7fa23009",
+      "restoredSha256": "5ce3997fd8d2605c7b582c306d16cbf731be85630b598308998ddcae7fa23009"
+    },
+    "peer": {
+      "files": 13,
+      "coldSha256": "322406313c0926f039b20ba718bf7055748134856ba779d496a2f7873b10dc18",
+      "restoredSha256": "322406313c0926f039b20ba718bf7055748134856ba779d496a2f7873b10dc18"
+    }
+  },
+  "reports": {
+    "api": {
+      "file": "apps/proof/api/reports/unit.json",
+      "spec": "apps/proof/api/src/app.controller.spec.ts",
+      "assertion": "AppController root should return \"probe-api\"",
+      "status": "passed"
+    },
+    "peer": {
+      "file": "apps/proof/peer/reports/unit.json",
+      "spec": "apps/proof/peer/src/app.controller.spec.ts",
+      "assertion": "AppController root should return \"probe-peer\"",
+      "status": "passed"
+    }
+  },
+  "starts": {
+    "live1": {
+      "exit": 0,
+      "taskExits": {
+        "api:start": 0,
+        "peer:start": 0
+      },
+      "distinctPorts": true,
+      "distinctProcesses": true,
+      "firstClosed": "api",
+      "requests": [
+        {
+          "listener": "api",
+          "status": 200,
+          "body": "probe-api"
+        },
+        {
+          "listener": "peer",
+          "status": 200,
+          "body": "probe-peer"
+        },
+        {
+          "listener": "peer",
+          "status": 200,
+          "body": "probe-peer"
+        }
+      ],
+      "rebound": ["api", "peer"],
+      "processesGone": true,
+      "changedFiles": []
+    },
+    "collision": {
+      "exit": 1,
+      "taskExits": {
+        "api:start": 1,
+        "peer:start": 0
+      },
+      "apiFailure": "EADDRINUSE",
+      "apiReady": false,
+      "requests": [
+        {
+          "listener": "sentinel",
+          "status": 200,
+          "body": "sentinel"
+        },
+        {
+          "listener": "sentinel",
+          "status": 200,
+          "body": "sentinel"
+        },
+        {
+          "listener": "peer",
+          "status": 200,
+          "body": "probe-peer"
+        },
+        {
+          "listener": "sentinel",
+          "status": 200,
+          "body": "sentinel"
+        }
+      ],
+      "rebound": ["sentinel", "peer"],
+      "processesGone": true,
+      "changedFiles": []
+    },
+    "recovery": {
+      "exit": 0,
+      "taskExits": {
+        "peer:start": 0,
+        "api:start": 0
+      },
+      "distinctPorts": true,
+      "distinctProcesses": true,
+      "firstClosed": "peer",
+      "requests": [
+        {
+          "listener": "api",
+          "status": 200,
+          "body": "probe-api"
+        },
+        {
+          "listener": "peer",
+          "status": 200,
+          "body": "probe-peer"
+        },
+        {
+          "listener": "api",
+          "status": 200,
+          "body": "probe-api"
+        }
+      ],
+      "rebound": ["peer", "api"],
+      "processesGone": true,
+      "changedFiles": []
+    }
+  },
+  "archives": {
+    "@anarchitects/nest": {
+      "version": "0.2.0",
+      "integrity": "sha512-ssQ7FLhHcSQRszhyXc7qNDNZAtiJnZUBsnZS+kFaEv5s0ZL8ZdY507wge16ceq/KFhGOcbU9GoVHtCH7HxtpRQ=="
+    },
+    "@nestjs/cli": {
+      "version": "12.0.13",
+      "integrity": "sha512-dfb9zbM4VRUQnkjt0IyhYWxiScDq/4j8m6Y5f6PKvg6LK47XbzBeWKCBdqVFQV85uAHdJiMa8nyemAu0xvujRQ=="
+    },
+    "@nestjs/schematics": {
+      "version": "12.0.13",
+      "integrity": "sha512-Z9Xtp67fO5NuU7FgB/u44peK3XQnrL4qLxkf1dp6fqUk9l3ATBQneRNrWaC8e+HaimX8olxq2mH2ZXhhfalDhQ=="
+    },
+    "@nestjs/testing": {
+      "version": "12.5.0",
+      "integrity": "sha512-4zppUy+q+dmqdQBm/Q9KyTDeq0hsa/we6E0VtSaT1Dnewo/FkbcczCrrtivuIWIuZ7KNJ0U8UGYCgozFZJ2+zQ=="
+    },
+    "@nx/devkit": {
+      "version": "24.1.1",
+      "integrity": "sha512-tjCi/nz6ehYAq826lzwUYCLwJh7pCJXWtUr/RpVMsnmtauqDLoO7tTyXA13UXnyjwA4I6B8TjGs0g4hhAGHHhQ=="
+    },
+    "@nx/js": {
+      "version": "24.1.1",
+      "integrity": "sha512-cl5EYxMdjq/uQcZ1wxILaeN2Ojiz69naq51eBz+DcZ8dv7G8a8jprFtAiXNAyH2kopt2r3twcJGXj/kC87ysOQ=="
+    },
+    "@types/node": {
+      "version": "24.10.1",
+      "integrity": "sha512-GNWcUTRBgIRJD5zj+Tq0fKOJ5XZajIiBroOF0yvj2bSU1WvNdYS/dn9UxwsujGW4JX06dnHyjV2y9rRaybH0iQ=="
+    },
+    "nx": {
+      "version": "24.1.1",
+      "integrity": "sha512-OITPcvD/ac/JY7TvCnp41sRRG5wRVHfPExgD3MoIRYBgpb4W16FRsacEhka1j0E/Pjft1RiWTWBdn0Vdajvbzg=="
+    },
+    "prettier": {
+      "version": "3.7.4",
+      "integrity": "sha512-v6UNi1+3hSlVvv8fSaoUbggEM5VErKmmpGA7Pl3HF8V6uKY7rvClBOJlH6yNwQtfTueNkGVpOv/mtWL9L4bgRA=="
+    },
+    "tslib": {
+      "version": "2.9.1",
+      "integrity": "sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA=="
+    },
+    "typescript": {
+      "version": "6.0.3",
+      "integrity": "sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw=="
+    },
+    "vite": {
+      "version": "8.4.1",
+      "integrity": "sha512-2bl8n3+GkKBKQQR8CZC+t+3NvjWCBNh9S0Dbfu7hr7+Jjeg71jcZk7uKF6mo8GZXjIws+Nl6jhvAfHUO320VuQ=="
+    },
+    "vitest": {
+      "version": "4.1.12",
+      "integrity": "sha512-5eWdz2yb3ajxWF3C8C4TjkXl7FGm3n2E/VlazALrQHzK7nYMSGFnCZto0bbPNl77AwkOZVLk0YnBAejUu0NiWA=="
+    },
+    "@nestjs/common": {
+      "version": "12.5.0",
+      "integrity": "sha512-3pid0u/4ILXS7fvliSZp5lvPxAqGVTgbQQ06qv6zZdyqaofhpTeQbWjZjdpbsBhNm5BhEaMh38JKBE2p0hoCJQ=="
+    },
+    "@nestjs/core": {
+      "version": "12.5.0",
+      "integrity": "sha512-o6auZGZNwIhc0NT7YDxK3j9EKt3k651moerLD5NSsU0EY2fqTRO8PBBJXIprVHVLnzYNWwFfgsUUzDFSPo0vAg=="
+    },
+    "@nestjs/platform-express": {
+      "version": "12.5.0",
+      "integrity": "sha512-wTPC2Eixk5Y0acgZuepl55pwoVwaJvMQhLm0AoerkRnZlYBox27/XDpGEiNZJRWPOUxSEqWEWuGWrFym1V0MZw=="
+    },
+    "reflect-metadata": {
+      "version": "0.2.2",
+      "integrity": "sha512-urBwgfrvVP/eAyXx4hluJivBKzuEbSQs9rKWCrCkbSxNv8mxPcUZKeuoF3Uy4mJl3Lwprp6yy5/39VWigZ4K6Q=="
+    },
+    "rxjs": {
+      "version": "7.8.2",
+      "integrity": "sha512-dhKf903U/PQZY6boNNtAGdWbG85WAbjT/1xYoZIC7FAY0yWapOBQVsVrDl58W86//e1VpMNBtRV4MaXfdMySFA=="
+    },
+    "minimatch": {
+      "version": "11.0.13",
+      "integrity": "sha512-TWcAlkmh2ownNpGJH476QHAIPg4OOf/tp1RsGS6xsvdc9xmrhRvImOZamqTrcW6z22e/DAuMnGwGPS0loIE88w=="
+    }
+  }
+}

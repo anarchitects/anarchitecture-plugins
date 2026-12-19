@@ -7,8 +7,9 @@ Convergence amendment: 2026-11-30. The original capability, scenario and workstr
 contracts remain intact. See the [current evidence review](nest-upstream-convergence-review.md)
 and [accepted convergence direction](#upstream-convergence-amendment--30-november-2026).
 
-**19 December 2026.** See the [current status of the three comparisons](#proofs-that-could-change-ownership)
-and the [standalone delivery review](nest-upstream-convergence-review.md#standalone-delivery-review--19-december-2026).
+**19 December 2026.** See the [current status of the three comparisons](#proofs-that-could-change-ownership),
+the [standalone delivery review](nest-upstream-convergence-review.md#standalone-delivery-review--19-december-2026)
+and the [published generator compatibility review](../audits/nest-660-published-interfaces/README.md).
 
 - [Accepted architecture decision](../adr/adr-nest-nx-workspace-integration.md)
 - Delivery epic: [Epic #646](https://github.com/anarchitects/anarchitecture-plugins/issues/646)
@@ -532,6 +533,64 @@ For the verified independent-app lane, the thin complementary plugin keeps Nest-
 [nx-two-hop]: https://github.com/anarchitects/anarchitecture-plugins/issues/660#issuecomment-7565619770
 [nx-provider]: https://github.com/anarchitects/anarchitecture-plugins/issues/660#issuecomment-7566021676
 [nx-copy]: https://github.com/nrwl/nx/issues/38297
+
+### Public integration choices after #707
+
+**19 December 2026 · #660.** Keep the thin native adapter. The
+[published interface review](../audits/nest-660-published-interfaces/README.md)
+found that 17 of 18 shared generator names bind the first argument differently.
+For example, `@nx/nest:app` selects independent application generation while
+`@anarchitects/nest:app` selects member generation. Keep C14 at REUSE for Nx command discovery and C15
+at RETAIN for the portable integration. Review community listing separately
+from the consumer installation contract.
+
+| Consumer need                                          | Existing mechanism                                                                                                     | Decision and evidence boundary                                                                                                                                                                                                                                                                                                         |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Enforce import policy in linted files (C04/C10)        | [Nx ESLint module boundaries](https://nx.dev/docs/kb/enforce-module-boundaries)                                        | Keep the consumer's matching files, exceptions and external import rules. In the [mixed workspace](../audits/nest-660-mixed-workspace/README.md) a relative import of shared Vitest configuration failed lint even though unit and HTTP tests passed.                                                                                  |
+| Enforce local project dependencies (C10/C16)           | [Nx Conformance](https://nx.dev/docs/reference/conformance/overview) with `@nx/conformance/enforce-project-boundaries` | Optional for workspaces that need graph-wide enforcement. The 24.1.1 rule examines edges between local projects, including implicit dependencies. It cannot cover a file import missing from the graph or replace external package restrictions.                                                                                       |
+| Detect multiple writers in a selected build (C07/C08)  | [Native ownership check](nest-native-task-ownership.md#packed-candidate)                                               | Keep the task graph check separate. A valid project dependency can still schedule two tasks writing to one directory. The candidate examines selected tasks and prerequisites.                                                                                                                                                         |
+| Version and publish independent packages (C10/C13/C15) | [Nx Release](https://nx.dev/docs/features/manage-releases) and the public `nx/release` entry point                     | Keep versioning, changelogs and publication with the package owner. The [version-only preview](#semver-assessment-for-generated-build-and-start-targets) covered one change. The [standalone delivery check](../audits/nest-660-standalone-delivery/README.md) covered application artifacts. Neither transfers publication authority. |
+
+#### S10 dependency boundaries on Nx 24.1.1
+
+The [installed comparison](../audits/nest-660-boundaries/README.md) found
+that ESLint and Nx Conformance both rejected a prohibited library import in
+production, test and tooling files. Only Conformance caught a dependency
+declared solely in `project.json` or `package.json`. Only ESLint caught a
+banned external import. Keep file policy with ESLint and use Conformance
+when a workspace also needs checks across local project dependencies.
+
+**Test the translated rule with a prohibited dependency.** Conformance
+printed the copied ESLint key `onlyDependOnLibsWithTags` and reported no
+violations. Changing only that key to `onlyDependOnProjectsWithTags` made
+the check fail on the same import and graph. The [published schemas](../audits/nest-660-published-interfaces/README.md#archive-checks-and-limits)
+also distinguish `notDependOnLibsWithTags` from `notDependOnProjectsWithTags`.
+The comparison exercised the allowlist pair only.
+
+Preserve consumer tags and exceptions. This result covers the dependency
+checks in S10.
+
+#### S10 concurrent tasks
+
+**Check which app answered.** In the [two-app comparison](../audits/nest-660-concurrency/README.md),
+both builds ran concurrently and local cache restored all 26 files. Each
+Vitest report contained only its own controller test. With separate loopback
+ports, each app returned its own response and survived its sibling stopping.
+When a third listener occupied the API port, Nx exited 1 with `EADDRINUSE`.
+That port still returned HTTP 200 from the third listener.
+
+**Assign ports separately from build outputs.** The
+[published plugin](https://registry.npmjs.org/@anarchitects/nest/-/nest-0.2.0.tgz)
+infers a continuous, uncached `nest start` in each app directory. The
+[Nest 12.0.13 ESM scaffold](https://registry.npmjs.org/@nestjs/schematics/-/schematics-12.0.13.tgz)
+reads `PORT` and falls back to 3000. Two apps inheriting the same environment
+therefore request the same port by default. The fixture explicitly requested
+OS-assigned ports and checked each response body.
+
+Before scheduling builds, [compare the expanded output paths](nest-native-task-ownership.md#manual-selection-on-020)
+including prerequisites. For parallel tests, [verify which suites each report contains](../audits/nest-660-vitest/README.md#opt-in-nx-inference-on-native-apps).
+The ownership check covers selected builds. The workspace controls test scope,
+report paths and listener ports.
 
 ### Replacement and retirement gates
 
