@@ -28,9 +28,7 @@ export function matchesScope(
   return matches;
 }
 
-export function nestLifecycleTargets(plugins: Plugins, root: string) {
-  const targets = new Map<string, string>();
-  const file = `${root}/nest-cli.json`;
+export function* scopedNestOptions(plugins: Plugins, file: string) {
   for (const entry of plugins.filter(isNestPlugin)) {
     const config = typeof entry === 'string' ? undefined : entry;
     if (
@@ -39,6 +37,13 @@ export function nestLifecycleTargets(plugins: Plugins, root: string) {
     )
       continue;
     const options = config?.options as InitGeneratorSchema | undefined;
+    yield options;
+  }
+}
+
+export function nestLifecycleTargets(plugins: Plugins, root: string) {
+  const targets = new Map<string, string>();
+  for (const options of scopedNestOptions(plugins, `${root}/nest-cli.json`)) {
     for (const [option, script] of [
       ['buildTargetName', 'build'],
       ['startTargetName', 'start'],

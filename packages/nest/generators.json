@@ -5,6 +5,11 @@
       "schema": "./schemas/init.json",
       "description": "Register Nest inference and validate stable Nest v12 dependencies."
     },
+    "check-ownership-configuration": {
+      "factory": "./dist/generators/check-ownership-configuration/generator",
+      "schema": "./schemas/check-ownership-configuration.json",
+      "description": "Add one uncached Nest ownership check to an existing Nx project."
+    },
     "application": {
       "factory": "./dist/generators/application/generator",
       "schema": "./schemas/application.json",

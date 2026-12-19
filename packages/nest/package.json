@@ -6,6 +6,7 @@
   "types": "./dist/index.d.ts",
   "exports": {
     "./package.json": "./package.json",
+    "./executors.json": "./executors.json",
     "./generators.json": "./generators.json",
     ".": {
       "@anarchitecture-plugins/source": "./src/index.ts",
@@ -26,6 +27,7 @@
     "README.md",
     "LICENSE",
     "!**/*.tsbuildinfo",
+    "executors.json",
     "generators.json"
   ],
   "nx": {
@@ -93,5 +95,6 @@
     "typescript": ">=6.0.0 <7",
     "yaml": "2.9.0"
   },
+  "executors": "./executors.json",
   "generators": "./generators.json"
 }

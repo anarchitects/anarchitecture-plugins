@@ -83,6 +83,162 @@ describe('published Nest plugin', () => {
     if (consumerRoot) rmSync(consumerRoot, { recursive: true, force: true });
   });
 
+  it('checks the recorded native owner and members through the packed Nx entry points', () => {
+    const workspace = mkdtempSync(join(tmpdir(), 'nx-nest-ownership-'));
+    const fixture = JSON.parse(
+      readFileSync(
+        resolve(
+          packageRoot,
+          '../../docs/audits/nest-660-native-adoption/observations.json'
+        ),
+        'utf8'
+      )
+    ).scopedFixture;
+    const owner = 'apps/proof/owner/package.json';
+    const member = 'apps/proof/owner/apps/api/project.json';
+    const file = (name: string) => join(workspace, name);
+    const write = (path: string, value: unknown) => {
+      mkdirSync(dirname(file(path)), { recursive: true });
+      writeFileSync(
+        file(path),
+        typeof value === 'string'
+          ? value
+          : JSON.stringify(value, null, 2) + '\n'
+      );
+    };
+    const snapshot = () =>
+      Object.keys(fixture).map((path) => readFileSync(file(path), 'utf8'));
+    const nx = (args: string[], success = true) => {
+      const result = spawnSync(
+        process.execPath,
+        [require.resolve('nx/bin/nx.js'), ...args],
+        {
+          cwd: workspace,
+          encoding: 'utf8',
+          timeout: 30000,
+          env: {
+            ...process.env,
+            NODE_OPTIONS: '',
+            NX_NO_CLOUD: 'true',
+            NX_DAEMON: 'false',
+            NX_ISOLATE_PLUGINS: 'false',
+            NX_LOAD_DOT_ENV_FILES: 'false',
+          },
+        }
+      );
+      if (result.status !== (success ? 0 : 1))
+        throw new Error(
+          args.join(' ') +
+            '\n' +
+            result.stdout +
+            result.stderr +
+            String(result.error ?? '')
+        );
+      return result.stdout;
+    };
+    const setup = [
+      'g',
+      '@anarchitects/nest:check-ownership-configuration',
+      '--project=host',
+      '--no-interactive',
+    ];
+    const check = ['run', 'host:check-ownership', '--outputStyle=static'];
+    const plan = (...projects: string[]) =>
+      nx([
+        'run-many',
+        '-t',
+        'compile',
+        ...(projects.length ? ['-p', ...projects] : []),
+        '--graph=stdout',
+      ]);
+    const verify = (data: string, success: boolean) => {
+      write('plan.json', data);
+      const before = snapshot();
+      const output = nx([...check, '--taskGraph=plan.json'], success);
+      expect(readFileSync(file('plan.json'), 'utf8')).toBe(data);
+      expect(snapshot()).toEqual(before);
+      return output;
+    };
+    try {
+      symlinkSync(
+        join(consumerRoot, 'node_modules'),
+        file('node_modules'),
+        'junction'
+      );
+      for (const [path, value] of Object.entries(fixture)) write(path, value);
+      // Nx resolves inferred externalDependencies from lock data. This offline
+      // consumer links the CLI already installed by the repository.
+      const version = require('@nestjs/cli/package.json').version;
+      write(
+        'yarn.lock',
+        `__metadata:
+  version: 8
+
+"@nestjs/cli@npm:${version}":
+  version: ${version}
+  resolution: "@nestjs/cli@npm:${version}"
+  languageName: node
+  linkType: hard
+`
+      );
+      const original = snapshot();
+      nx([...setup, '--dry-run']);
+      nx([...setup, '--targetName=compile'], false);
+      nx([...setup, '--targetName=build'], false);
+      expect(snapshot()).toEqual(original);
+      nx(setup);
+      const configured = snapshot();
+      expect(
+        Object.keys(fixture).filter((_, i) => configured[i] !== original[i])
+      ).toEqual([owner]);
+      const target = {
+        executor: '@anarchitects/nest:check-ownership',
+        cache: false,
+      };
+      expect(JSON.parse(readFileSync(file(owner), 'utf8'))).toEqual({
+        ...fixture[owner],
+        nx: { targets: { 'check-ownership': target } },
+      });
+      nx(setup);
+      expect(snapshot()).toEqual(configured);
+      write('nx.json', { plugins: ['@anarchitects/nest/plugin'] });
+      const first = nx(check);
+      expect(first).toMatch(/host:build .*package script/);
+      expect(first).toMatch(/courier:build .*explicit project target/);
+      expect(first).not.toContain('owner-script');
+      const lines = (s: string) =>
+        s.split('\n').filter((line) => line.includes('expected Nest'));
+      expect(lines(nx(check))).toEqual(lines(first));
+      write('nx.json', fixture['nx.json']);
+      const safe = plan('courier', 'edge-service', 'standalone');
+      expect(verify(safe, true)).toContain('Nest ownership plan');
+      const conflict = verify(plan(), false);
+      expect(conflict.match(/overlap at/g)).toHaveLength(1);
+      expect(conflict).toContain(
+        'edge-service:compile and host:compile overlap at apps/proof/owner/dist/api'
+      );
+      verify(plan('host'), true);
+      verify(plan('edge-service'), true);
+      write(member, { ...fixture[member], implicitDependencies: ['host'] });
+      expect(verify(plan('edge-service'), false)).toContain('overlap at');
+      write(member, fixture[member]);
+      verify('{malformed', false);
+      nx([...check, '--taskGraph=missing.json'], false);
+      expect(existsSync(file('apps/proof/owner/dist'))).toBe(false);
+      expect(existsSync(file('apps/proof/standalone/dist'))).toBe(false);
+      expect(snapshot()).toEqual(configured);
+      write(owner, fixture[owner]);
+      nx([...setup, '--targetName=inspect']);
+      expect(
+        JSON.parse(readFileSync(file(owner), 'utf8')).nx.targets.inspect
+      ).toEqual(target);
+      write(owner, fixture[owner]);
+      expect(snapshot()).toEqual(original);
+    } finally {
+      rmSync(workspace, { recursive: true, force: true });
+    }
+  }, 120_000);
+
   it('runs the stable Nest v12 CLI baseline', () => {
     const version = execFileSync(
       process.execPath,
@@ -143,6 +299,7 @@ describe('published Nest plugin', () => {
     );
     for (const name of [
       'init',
+      'check-ownership-configuration',
       'application',
       'configuration',
       'sub-app',
@@ -193,7 +350,9 @@ describe('published Nest plugin', () => {
       readFileSync(join(nativeRoot, 'dist/collection.json'), 'utf8')
     ).schematics as Record<string, { aliases?: string[] }>;
     const expected = Object.keys(native).filter((name) => name !== 'upgrade');
-    expect(Object.keys(published).sort()).toEqual(['init', ...expected].sort());
+    expect(Object.keys(published).sort()).toEqual(
+      ['init', 'check-ownership-configuration', ...expected].sort()
+    );
     const readme = readFileSync(join(installedPackage, 'README.md'), 'utf8');
     const documented = new Map(
       readme

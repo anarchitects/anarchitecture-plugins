@@ -1,0 +1,9 @@
+{
+  "executors": {
+    "check-ownership": {
+      "implementation": "./dist/executors/check-ownership/executor",
+      "schema": "./schemas/check-ownership.json",
+      "description": "Inspect native Nest targets or validate output ownership for an exported Nx task graph."
+    }
+  }
+}
