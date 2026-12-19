@@ -2,6 +2,7 @@
   "$schema": "http://json-schema.org/schema",
   "$id": "NestLibrary",
   "title": "Nest Library Options Schema",
+  "description": "Generate a library in a Nest workspace with --project or an independent Nx package with --directory.",
   "type": "object",
   "properties": {
     "name": {

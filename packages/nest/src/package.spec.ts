@@ -339,6 +339,20 @@ describe('published Nest plugin', () => {
     ).toBe(false);
   });
 
+  it('ships a CLI help description in every generator schema', () => {
+    const { generators } = JSON.parse(
+      readFileSync(join(installedPackage, 'generators.json'), 'utf8')
+    );
+    // Nx list reads the collection, but nx g --help reads the schema.
+    const missing = Object.keys(generators).filter((name) => {
+      const { description } = JSON.parse(
+        readFileSync(join(installedPackage, generators[name].schema), 'utf8')
+      );
+      return typeof description !== 'string' || !description.trim();
+    });
+    expect(missing).toEqual([]);
+  });
+
   it('documents the complete native collection and aliases while excluding migration schematics', () => {
     const published = JSON.parse(
       readFileSync(join(installedPackage, 'generators.json'), 'utf8')

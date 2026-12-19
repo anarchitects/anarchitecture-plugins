@@ -2,6 +2,7 @@
   "$schema": "http://json-schema.org/schema",
   "$id": "NestProvider",
   "title": "Nest Provider Options Schema",
+  "description": "Generate a native Nest provider in the selected project.",
   "type": "object",
   "properties": {
     "name": {

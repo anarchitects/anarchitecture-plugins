@@ -2,6 +2,7 @@
   "$schema": "http://json-schema.org/schema",
   "$id": "NestConfiguration",
   "title": "Nest Configuration Options Schema",
+  "description": "Generate nest-cli.json for an existing Nx project and register Nest inference.",
   "type": "object",
   "cli": "nx",
   "additionalProperties": false,
