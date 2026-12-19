@@ -4,7 +4,9 @@
   "type": "commonjs",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "executors": "./executors.json",
   "exports": {
+    "./executors.json": "./executors.json",
     "./package.json": "./package.json",
     ".": {
       "types": "./dist/index.d.ts",
@@ -14,6 +16,8 @@
   },
   "files": [
     "dist",
+    "executors.json",
+    "schemas",
     "README.md",
     "LICENSE",
     "NOTICE",
@@ -51,7 +55,7 @@
     "smol-toml": "1.9.0",
     "tslib": "^2.8.1"
   },
-  "description": "Discover Cargo workspace members in Nx with frozen, offline resolution.",
+  "description": "Discover Cargo projects, dependencies and native tasks in Nx with offline resolution.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",

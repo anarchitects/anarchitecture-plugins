@@ -8,6 +8,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
+import { verifySplitTasks, verifyNestedTasks } from './rust-targets.mjs';
 
 function workspace(root, bin, env) {
   const options = { cwd: root, env, encoding: 'utf8' };
@@ -39,7 +40,15 @@ function workspace(root, bin, env) {
     assert.equal(run.status, status, output);
     return output;
   }
-  return { write, read, graph, affected, cargo, check, root };
+  function tasks(project, ...names) {
+    nx('run-many', '-p', project, '-t', ...names, '--graph=tasks.json');
+    return Object.fromEntries(
+      Object.entries(read('tasks.json').tasks.dependencies).map(
+        ([id, deps]) => [id, deps.map((dep) => dep.id).sort()]
+      )
+    );
+  }
+  return { write, read, graph, affected, cargo, check, root, tasks, nx };
 }
 
 function targets(graph, name) {
@@ -164,6 +173,7 @@ export function verifyGraph({ root, bin, env, plugin, nx, core, metamodel }) {
   ]);
   ws.affected('js/index.js', ['modeling-core']);
   competingProviders(ws, registration, core);
+  verifySplitTasks(ws, registration, core, metamodel);
   const filtered = { ...registration, exclude: [core + '/Cargo.toml'] };
   ws.write('nx.json', { plugins: [filtered] });
   assert.match(
@@ -173,7 +183,13 @@ export function verifyGraph({ root, bin, env, plugin, nx, core, metamodel }) {
   ws.write(core + '/project.json', {
     name: 'explicit-core',
     tags: ['type:core'],
-    targets: { verify: { command: 'node --version' } },
+    targets: {
+      verify: { command: 'node --version' },
+      'cargo-build': { command: 'cargo build -p modeling-core' },
+      'cargo-build-release': {
+        command: 'cargo build -p modeling-core --release',
+      },
+    },
   });
   assert.deepEqual(checkEdges(ws), [
     'rust-modeling-metamodel -> explicit-core',
@@ -426,4 +442,5 @@ new = { package = "sibling", version = "=2.0.0" }
   paths[crate(core)] = moved;
   assert.deepEqual(verify('anarchitects-'), branded);
   checkCore();
+  verifyNestedTasks(ws, paths, capabilities);
 }
