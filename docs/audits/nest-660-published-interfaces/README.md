@@ -112,6 +112,7 @@ The direct counts were 20 generators and 18 aliases in Anarchitects, 18
 generators and three aliases in Nx. The [packed HTTP matrix](../../guides/nest-http-consumer-matrix.md)
 exercised the native `app` alias and invocation-project defaults. The
 [standalone comparison](../nest-660-standalone-delivery/README.md) exercised
-the canonical application commands. S13 still needs a side-by-side installed
-check of aliases and help on these releases, Nx Console display, missing peers
-and the remaining upgrade cases.
+the canonical application commands. The [installed S13 comparison](../nest-660-installed-generators/README.md)
+checked all direct names and aliases through CLI help, generated representative
+projects and tested missing prerequisites. Nx Console display, other peer
+combinations and broader upgrades remain open.

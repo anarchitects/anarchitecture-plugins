@@ -592,6 +592,23 @@ including prerequisites. For parallel tests, [verify which suites each report co
 The ownership check covers selected builds. The workspace controls test scope,
 report paths and listener ports.
 
+#### S13 installed generator compatibility
+
+**Use the full collection and generator name in automation.** The
+[installed comparison](../audits/nest-660-installed-generators/README.md)
+confirmed that `@nx/nest:app` created an independent application while
+`@anarchitects/nest:app` converted the existing owner and moved its sources.
+Nx resolved all 21 aliases to their canonical help. On 0.2.0, 18 native
+schemas lacked a description and their help summaries displayed `undefined`.
+Keep Nx CLI discovery (C14) and supply meaningful descriptions in the plugin.
+
+Check the graph after generation and retain a rollback checkpoint through
+installation. Native member generation with `--skipInstall` registered a
+missing Vitest plugin. In the official TypeScript solution, `--skipPackageJson`
+still allowed Yarn to run during library generation. An immutable lockfile
+blocked linking after nine files had changed. Both cases have
+[recovery evidence](../audits/nest-660-installed-generators/README.md#installation-and-recovery).
+
 ### Replacement and retirement gates
 
 - **R1 — Released identity:** published version, source tag/commit, digest,
