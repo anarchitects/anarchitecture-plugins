@@ -9,6 +9,7 @@ import {
 } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { verifySplitTasks, verifyNestedTasks } from './rust-targets.mjs';
+import { verifyExecution } from './rust-execution.mjs';
 
 function workspace(root, bin, env) {
   const options = { cwd: root, env, encoding: 'utf8' };
@@ -157,6 +158,7 @@ edition = "2024"
 
 export function verifyGraph({ root, bin, env, plugin, nx, core, metamodel }) {
   const ws = workspace(root, bin, env);
+  verifyExecution(ws, bin, env, plugin);
   const registration = {
     plugin,
     options: { workspaceManifests: ['Cargo.toml'] },
