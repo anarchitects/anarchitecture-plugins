@@ -1,0 +1,419 @@
+{
+  "date": "2026-12-19",
+  "host": {
+    "os": "macOS 27.2.1",
+    "arch": "arm64",
+    "node": "v24.24.0",
+    "yarn": "4.19.0",
+    "linker": "node-modules",
+    "npmMinimalAgeGate": 4320,
+    "installScripts": false
+  },
+  "archives": {
+    "nx@24.1.1": {
+      "published": "2026-12-03T22:55:04.778Z",
+      "license": "MIT",
+      "sha256": "7167f90e881990a4cf0ffe898e29937d43b1f0e0b69af0d2455f35a89aab2a40"
+    },
+    "@nx/nest@24.1.1": {
+      "published": "2026-12-03T22:52:05.722Z",
+      "license": "MIT",
+      "sha256": "63bd9c33cfb55d7b82a3e8070ae9f4a4d40f3b6d15b3e128a461fc481404e1af"
+    },
+    "@nx/js@24.1.1": {
+      "published": "2026-12-03T22:54:19.638Z",
+      "license": "MIT",
+      "sha256": "dafcb8adab3121cc40e9cb6a1f47dd36a7cdf5cfd7e2fc3efdd216628502449a"
+    },
+    "@nx/node@24.1.1": {
+      "published": "2026-12-03T22:50:57.555Z",
+      "license": "MIT",
+      "sha256": "3ecf5756dc382d6bb4ec839a803db3202ed66711de200c3d9aa73bf90a4c995e"
+    },
+    "@nx/devkit@24.1.1": {
+      "published": "2026-12-03T22:52:35.929Z",
+      "license": "MIT",
+      "sha256": "b8995c13d471eb884a90caea314bc910957643d2a31e66bdb1920b0582a5ec77"
+    },
+    "@nx/webpack@24.1.1": {
+      "published": "2026-12-03T22:52:54.574Z",
+      "license": "MIT",
+      "sha256": "e5027195abae4c3688063ffdb2898280e62ef353ac124ffcabb71f9437b64579"
+    },
+    "@anarchitects/nest@0.2.0": {
+      "published": "2026-12-09T21:25:59.306Z",
+      "license": "MIT",
+      "sha256": "1144e1ea76710223919de2ea4b7335bfba1802c671b1b10f914e36c64dca50d4"
+    },
+    "@nestjs/common@12.5.0": {
+      "published": "2026-11-12T13:13:16.062Z",
+      "license": "MIT",
+      "sha256": "a45e7085f2d1ed13d2304bf942de994f436f4ac0b6643152436690ccf23cc2f9"
+    },
+    "@nestjs/core@12.5.0": {
+      "published": "2026-11-12T13:13:48.145Z",
+      "license": "MIT",
+      "sha256": "abef60f63506f18e8b487562da8e0a78908fec9b8d13ac756be2533da029af2a"
+    },
+    "@nestjs/platform-express@12.5.0": {
+      "published": "2026-11-12T13:13:50.593Z",
+      "license": "MIT",
+      "sha256": "dc978e4df2d79396f0bea29bb9f6abde481b7797e112b28c1f3ea02cdf720637"
+    },
+    "@nestjs/testing@12.5.0": {
+      "published": "2026-11-12T13:14:15.811Z",
+      "license": "MIT",
+      "sha256": "ccdadf0b4ec0896dc5d5b84c6b47d8e748cba1968ca7bff46d48254004a7c9d9"
+    },
+    "@nestjs/cli@12.0.13": {
+      "published": "2026-11-13T13:12:57.949Z",
+      "license": "MIT",
+      "sha256": "f6b0d1ff858a8d24d467e11aaa609b126731cc1c821b0bb201e9a0451f5333ba"
+    },
+    "@nestjs/schematics@12.0.13": {
+      "published": "2026-11-06T10:21:07.032Z",
+      "license": "MIT",
+      "sha256": "192f3db78258290d42c2ab3c6714b2c9d00e6a895376c680156cf72891221bdb"
+    },
+    "typescript@6.0.3": {
+      "published": "2026-04-16T23:38:27.905Z",
+      "license": "Apache-2.0",
+      "sha256": "33cd0ee1beaa8c9e9d15a9da836c62ddea4c34a42d7c2d349dbc80d94165d22a"
+    },
+    "reflect-metadata@0.2.2": {
+      "published": "2024-03-29T01:38:46.117Z",
+      "license": "Apache-2.0",
+      "sha256": "cad52ea77001223648829bfa3c4e677d30939928b12ed3566148bf2b7e1df18f"
+    },
+    "rxjs@7.8.2": {
+      "published": "2025-02-22T03:00:42.711Z",
+      "license": "Apache-2.0",
+      "sha256": "2312f8ffd9726ffd7bd53ea12c5f13663d09a3dc3326f448c70b88f5ef6fac82"
+    }
+  },
+  "lanes": {
+    "official": {
+      "project": "@proof/api",
+      "build": "webpack-cli build",
+      "outputs": ["{workspaceRoot}/apps/proof/api/dist"],
+      "workspaceLockSha256": "4a3edb3c49b10917a06774631f196311841a71883a9f93008bf5b5742c849b22",
+      "tooling": {
+        "@nestjs/cli": "12.0.13",
+        "@nestjs/schematics": "12.0.13",
+        "@nestjs/testing": "12.5.0",
+        "@nx/devkit": "24.1.1",
+        "@nx/js": "24.1.1",
+        "@nx/nest": "24.1.1",
+        "@nx/node": "24.1.1",
+        "@nx/web": "24.1.1",
+        "@nx/webpack": "24.1.1",
+        "@swc/helpers": "0.5.24",
+        "@types/node": "24.10.1",
+        "eslint": "10.17.0",
+        "nx": "24.1.1",
+        "prettier": "3.7.4",
+        "ts-loader": "9.6.2",
+        "tslib": "2.9.1",
+        "typescript": "6.0.3",
+        "webpack": "5.110.3",
+        "webpack-cli": "7.3.3"
+      },
+      "resolutions": {
+        "@nestjs/schematics": "12.0.13",
+        "minimatch@11.0.5": "11.0.13",
+        "minimatch@11.0.8": "11.0.13",
+        "minimatch@11.0.9": "11.0.13",
+        "css-what@^7.0.0": "8.1.0",
+        "glob@^10.4.1": "14.0.6",
+        "glob@^13.0.6": "14.0.6",
+        "minimatch@^9.0.9": "11.0.13",
+        "minimatch@^10.2.2": "11.0.13"
+      },
+      "dependencies": {
+        "@nestjs/common": "12.5.0",
+        "@nestjs/core": "12.5.0",
+        "@nestjs/platform-express": "12.5.0",
+        "reflect-metadata": "0.2.2",
+        "rxjs": "7.8.2",
+        "tslib": "2.9.1"
+      },
+      "rootOnly": {
+        "immutableInstall": "YN0028 in all four runs",
+        "coldAndRestoredHashes": [
+          "8751744477835431596",
+          "11184716511981590064",
+          "17884375801329146639"
+        ],
+        "assetChangeHashes": [
+          "1315517226867215922",
+          "17775398674129329313",
+          "7992136646369176905"
+        ],
+        "revertedHashesMatchCold": true,
+        "fileSha256": {
+          "dist/assets/marker.txt": "284918e4839dbccd23bfb11c6ad0a99095435bc145fb1383a1403a847ae511a1",
+          "dist/main.js": "3c2fc1d2ed47d69d1db6725dceab0585927399a33434173edc3ea807b6c68b46",
+          "dist/main.js.map": "18765ed311e4de3ca02a745c2e9efe403e738a31f9349a05fb3bfe9f9e6e3a3a",
+          "dist/package.json": "48504ceb87f0f3a2ff97cce90b4cf7f217116446849d042f47e69b65dcd8cb30",
+          "dist/yarn.lock": "6487022a268918b4c519b9b25a37a2e93e48c9594e38dc776ba4fcde3ea45dc6"
+        },
+        "changedMarkerSha256": "b31796678c206df95fc880774db2d43ce3c008bd5db0375f735412596f5ff1aa"
+      },
+      "rootAndApp": {
+        "immutableInstall": "passed in all four runs",
+        "coldAndRestoredHashes": [
+          "5957544578144808227",
+          "2818184771574129415",
+          "6492956692773327049"
+        ],
+        "assetChangeHashes": [
+          "3401262254365206018",
+          "2032287061266916143",
+          "4006907627759590481"
+        ],
+        "revertedHashesMatchCold": true,
+        "changedFilesVsRootOnly": {
+          "dist/package.json": "f7dbae1ff0f88f348ccd6e89fb8f1531c7cdc2d041f7a162158aa26334a7537c",
+          "dist/yarn.lock": "673c321f14b577b949c3afe399c776fb0958e8db9adea185efe22bc219f1f7d2"
+        },
+        "changedMarkerSha256": "b31796678c206df95fc880774db2d43ce3c008bd5db0375f735412596f5ff1aa"
+      },
+      "http": [
+        {
+          "phase": "cold",
+          "test": "start",
+          "route": "/api",
+          "status": 200,
+          "body": "injected:delivery-660-A",
+          "adapter": "express",
+          "code": 0,
+          "closed": true
+        },
+        {
+          "phase": "restore",
+          "test": "start",
+          "route": "/api",
+          "status": 200,
+          "body": "injected:delivery-660-A",
+          "adapter": "express",
+          "code": 0,
+          "closed": true
+        },
+        {
+          "phase": "restore",
+          "test": "without-asset",
+          "code": 1,
+          "reason": "ENOENT assets/marker.txt"
+        },
+        {
+          "phase": "restore",
+          "test": "recovered-without-asset",
+          "route": "/api",
+          "status": 200,
+          "body": "injected:delivery-660-A",
+          "adapter": "express",
+          "code": 0,
+          "closed": true
+        },
+        {
+          "phase": "restore",
+          "test": "without-core",
+          "code": 1,
+          "reason": "Cannot find module '@nestjs/core'"
+        },
+        {
+          "phase": "restore",
+          "test": "recovered-without-core",
+          "route": "/api",
+          "status": 200,
+          "body": "injected:delivery-660-A",
+          "adapter": "express",
+          "code": 0,
+          "closed": true
+        },
+        {
+          "phase": "changed",
+          "test": "start",
+          "route": "/api",
+          "status": 200,
+          "body": "injected:delivery-660-B",
+          "adapter": "express",
+          "code": 0,
+          "closed": true
+        },
+        {
+          "phase": "revert",
+          "test": "start",
+          "route": "/api",
+          "status": 200,
+          "body": "injected:delivery-660-A",
+          "adapter": "express",
+          "code": 0,
+          "closed": true
+        }
+      ]
+    },
+    "native": {
+      "project": "api",
+      "build": "nest build",
+      "outputs": [
+        "{projectRoot}/dist",
+        "{projectRoot}/tsconfig.build.tsbuildinfo"
+      ],
+      "workspaceLockSha256": "3c5c2423535d958b8aef46fe4c3e2cde8bffe384ed65c68262cfbd91769482da",
+      "tooling": {
+        "@anarchitects/nest": "0.2.0",
+        "@nestjs/cli": "12.0.13",
+        "@nestjs/schematics": "12.0.13",
+        "@nestjs/testing": "12.5.0",
+        "@nx/devkit": "24.1.1",
+        "@nx/js": "24.1.1",
+        "@types/node": "24.10.1",
+        "nx": "24.1.1",
+        "prettier": "3.7.4",
+        "tslib": "2.9.1",
+        "typescript": "6.0.3"
+      },
+      "resolutions": {
+        "@nestjs/schematics": "12.0.13",
+        "minimatch@11.0.5": "11.0.13",
+        "minimatch@11.0.8": "11.0.13",
+        "minimatch@11.0.9": "11.0.13"
+      },
+      "dependencies": {
+        "@nestjs/common": "12.5.0",
+        "@nestjs/core": "12.5.0",
+        "@nestjs/platform-express": "12.5.0",
+        "reflect-metadata": "0.2.2",
+        "rxjs": "7.8.2",
+        "tslib": "2.9.1"
+      },
+      "rootOnly": {
+        "immutableInstall": "YN0028 in all four runs",
+        "coldAndRestoredHashes": [
+          "4048238342066046034",
+          "17149492625121068827",
+          "9027810850213374647"
+        ],
+        "assetChangeHashes": [
+          "11314110097350857461",
+          "12166875583396404936",
+          "5367244569154905684"
+        ],
+        "revertedHashesMatchCold": true,
+        "fileSha256": {
+          "dist/app.controller.d.ts": "4c5977a60c9c6c07964e8abbb91b2408fe8129d2808f00852a9972b5fb8563df",
+          "dist/app.controller.js": "ddddb06b523abdb7f46a2e107cc95ddce15336f8dc60f75528da6ed89b3b6897",
+          "dist/app.controller.js.map": "749f5ea9d3c62ad8dbd48f6d05890d5643eefd204dadd2fb935c373875022254",
+          "dist/app.module.d.ts": "b82491e2990291580288c5602d4c017238977749d52b17391f0e45d9a29be644",
+          "dist/app.module.js": "e212b5b066cef66abc372b3e70a12d2e3841bfa5269fdb8205f5796af34e0909",
+          "dist/app.module.js.map": "8b80a50c5750ea50e82d96ff02af954a20cc3d4f1cc56ea37df6bf6cadaf8bc6",
+          "dist/app.service.d.ts": "7a41a82066b5bd2f6173779eced9dd3c960e3ba4e6e543f40e726c0a3c300e90",
+          "dist/app.service.js": "ea78e5260146c81d8672c7446a94a289f42bef73a00761740acd69b6004e35ff",
+          "dist/app.service.js.map": "8256b8c8d25389ea924fa7706e9bcb1e03ff1d58a498be447547c11226917cce",
+          "dist/assets/marker.txt": "284918e4839dbccd23bfb11c6ad0a99095435bc145fb1383a1403a847ae511a1",
+          "dist/main.d.ts": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881",
+          "dist/main.js": "61a59a650c718be8610d6790b4efad02fdc8d7debcc49dd17a9c6a7a13f01528",
+          "dist/main.js.map": "c4274a72c7677a95dbef608041f2a6656c32902f5dfcb2fc5956b6902ccffda9",
+          "dist/package.json": "f4248465538ccfc2b62aa51f83ebaefffbd18f57b9e6f25296c765547aa34436",
+          "dist/yarn.lock": "d4c117c8a37c39bee2b96fa6817383c06aed11e7a7c4a96ce29d63266b2eb1ed",
+          "tsconfig.build.tsbuildinfo": "08f4a9be340e55bc482cc4bb208010beb60a33c5d4e0d859da2a2d4c15fac176"
+        },
+        "changedMarkerSha256": "b31796678c206df95fc880774db2d43ce3c008bd5db0375f735412596f5ff1aa"
+      },
+      "rootAndApp": {
+        "immutableInstall": "passed in all four runs",
+        "coldAndRestoredHashes": [
+          "7697621889224525160",
+          "12454533234936014163",
+          "11735783688011700973"
+        ],
+        "assetChangeHashes": [
+          "17744601106592239369",
+          "6021735962791803828",
+          "5098815593545420501"
+        ],
+        "revertedHashesMatchCold": true,
+        "changedFilesVsRootOnly": {
+          "dist/package.json": "13969d2505de01a7c4619e8ea145d54986b3ff0c1052163abee86850f52e5da4",
+          "dist/yarn.lock": "0f5cf368335fa2302a3231fade745ef5fbb501016678993153ea3aaee98ddb7e"
+        },
+        "changedMarkerSha256": "b31796678c206df95fc880774db2d43ce3c008bd5db0375f735412596f5ff1aa"
+      },
+      "http": [
+        {
+          "phase": "cold",
+          "test": "start",
+          "route": "/",
+          "status": 200,
+          "body": "injected:delivery-660-A",
+          "adapter": "express",
+          "code": 0,
+          "closed": true
+        },
+        {
+          "phase": "restore",
+          "test": "start",
+          "route": "/",
+          "status": 200,
+          "body": "injected:delivery-660-A",
+          "adapter": "express",
+          "code": 0,
+          "closed": true
+        },
+        {
+          "phase": "restore",
+          "test": "without-asset",
+          "code": 1,
+          "reason": "ENOENT assets/marker.txt"
+        },
+        {
+          "phase": "restore",
+          "test": "recovered-without-asset",
+          "route": "/",
+          "status": 200,
+          "body": "injected:delivery-660-A",
+          "adapter": "express",
+          "code": 0,
+          "closed": true
+        },
+        {
+          "phase": "restore",
+          "test": "without-core",
+          "code": 1,
+          "reason": "Cannot find package '@nestjs/core'"
+        },
+        {
+          "phase": "restore",
+          "test": "recovered-without-core",
+          "route": "/",
+          "status": 200,
+          "body": "injected:delivery-660-A",
+          "adapter": "express",
+          "code": 0,
+          "closed": true
+        },
+        {
+          "phase": "changed",
+          "test": "start",
+          "route": "/",
+          "status": 200,
+          "body": "injected:delivery-660-B",
+          "adapter": "express",
+          "code": 0,
+          "closed": true
+        },
+        {
+          "phase": "revert",
+          "test": "start",
+          "route": "/",
+          "status": 200,
+          "body": "injected:delivery-660-A",
+          "adapter": "express",
+          "code": 0,
+          "closed": true
+        }
+      ]
+    }
+  }
+}
