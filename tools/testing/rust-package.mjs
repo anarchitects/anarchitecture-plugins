@@ -18,6 +18,7 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { setImmediate } from 'node:timers/promises';
+import { verifyGraph } from './rust-graph.mjs';
 
 const repo = resolve(import.meta.dirname, '../..');
 const temp = mkdtempSync(join(tmpdir(), 'nx-rust-'));
@@ -225,13 +226,20 @@ function verify(archive, nx, yarn) {
   };
   const run = (cmd, args, cwd = root) =>
     execFileSync(cmd, args, { cwd, env, encoding: 'utf8' }).trim();
+  const conformance =
+    nx === '24.1.1' ? { '@nx/conformance': nx, '@nx/js': nx } : {};
   writeFileSync(
     join(root, 'package.json'),
     JSON.stringify({
       private: true,
       name: 'rust-consumer',
       packageManager: 'yarn@' + yarn,
-      devDependencies: { nx, '@nx/devkit': nx, [plugin]: 'file:' + archive },
+      devDependencies: {
+        nx,
+        '@nx/devkit': nx,
+        ...conformance,
+        [plugin]: 'file:' + archive,
+      },
     })
   );
   writeFileSync(
@@ -247,9 +255,10 @@ function verify(archive, nx, yarn) {
     npm_config_offline: 'true',
   });
   const require = createRequire(join(root, 'package.json'));
-  for (const peer of ['nx', '@nx/devkit'])
+  for (const peer of ['nx', '@nx/devkit', ...Object.keys(conformance)])
     assert.equal(require(peer + '/package.json').version, nx);
-  const { createNodes, createNodesV2 } = require(plugin);
+  const { createNodes, createNodesV2, createDependencies } = require(plugin);
+  assert.equal(typeof createDependencies, 'function');
   assert.equal(createNodes, createNodesV2);
   assert.equal(createNodes[0], '**/Cargo.toml');
 
@@ -276,6 +285,8 @@ function verify(archive, nx, yarn) {
   assert.equal(model.root, metamodel);
   assert.deepEqual(model.metadata.cargo, {
     packageName: 'modeling-metamodel',
+    packageVersion: '0.0.0',
+    externalDependencies: [],
     workspaceManifest: 'Cargo.toml',
     defaultMember: false,
     localDependencies: [manifests[1]],
@@ -338,6 +349,7 @@ function verify(archive, nx, yarn) {
     else process.env.CARGO_HOME = previous;
   }
   assert.deepEqual(snapshot(root), before);
+  verifyGraph({ root, bin, env, plugin, nx, core, metamodel });
   // An unavailable offline dependency can create Cargo's cache directory
   // marker. No index, source, git checkout or package download is allowed.
   const registry = join(home, 'registry');

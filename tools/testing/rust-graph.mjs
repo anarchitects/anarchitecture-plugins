@@ -1,0 +1,429 @@
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import {
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { dirname, join, relative } from 'node:path';
+
+function workspace(root, bin, env) {
+  const options = { cwd: root, env, encoding: 'utf8' };
+  const write = (file, data) => {
+    mkdirSync(dirname(join(root, file)), { recursive: true });
+    writeFileSync(
+      join(root, file),
+      typeof data === 'string' ? data : JSON.stringify(data)
+    );
+  };
+  const read = (file) => JSON.parse(readFileSync(join(root, file), 'utf8'));
+  const cargo = (...args) => execFileSync('cargo', args, options);
+  const nx = (...args) =>
+    execFileSync(process.execPath, [bin, ...args], options);
+  const graph = () => {
+    nx('graph', '--file=graph.json');
+    return read('graph.json').graph;
+  };
+  function affected(file, expected) {
+    const actual = JSON.parse(
+      nx('show', 'projects', '--affected', '--files=' + file, '--json')
+    ).sort();
+    assert.deepEqual(actual, [...expected].sort(), file);
+    console.log(file, '=>', actual.join(', '));
+  }
+  function check(args, status) {
+    const run = spawnSync(process.execPath, [bin, ...args], options);
+    const output = run.stdout + run.stderr;
+    assert.equal(run.status, status, output);
+    return output;
+  }
+  return { write, read, graph, affected, cargo, check, root };
+}
+
+function targets(graph, name) {
+  return graph.dependencies[name]
+    .filter((d) => graph.nodes[d.target])
+    .map((d) => d.target)
+    .sort();
+}
+
+// Check independently against Cargo's ID list before interpreting a rule result.
+function checkEdges({ cargo, graph }) {
+  const data = JSON.parse(
+    cargo('metadata', '--frozen', '--all-features', '--format-version', '1')
+  );
+  const actual = graph();
+  const names = new Map();
+  for (const pkg of data.packages) {
+    const root = relative(data.workspace_root, dirname(pkg.manifest_path));
+    const owners = Object.keys(actual.nodes).filter(
+      (n) => actual.nodes[n].data.root === root
+    );
+    assert.equal(owners.length, 1, root);
+    names.set(pkg.id, owners[0]);
+  }
+  assert.equal(names.size, 2);
+  const edges = [];
+  for (const { id, dependencies } of data.resolve.nodes) {
+    const source = names.get(id);
+    const expected = dependencies.map((dep) => names.get(dep)).sort();
+    assert.deepEqual(
+      targets(actual, source),
+      expected,
+      'Cargo/Nx edge mismatch at ' + source
+    );
+    for (const target of expected) edges.push(source + ' -> ' + target);
+  }
+  return edges;
+}
+
+function boundaries(ws, registration, core, meta) {
+  const { write, read, cargo, check } = ws;
+  const rule = '@nx/conformance/enforce-project-boundaries';
+  const depConstraints = ['type:core', 'type:metamodel'].map((sourceTag) => ({
+    sourceTag,
+    onlyDependOnProjectsWithTags: ['type:core'],
+  }));
+  const config = {
+    conformance: { rules: [{ rule, options: { depConstraints } }] },
+  };
+  const enable = () => write('nx.json', { ...config, plugins: [registration] });
+  const base = 'rust-modeling-core';
+  const model = 'rust-modeling-metamodel';
+  write(core + '/project.json', { name: base, tags: ['type:core'] });
+  write(meta + '/project.json', { name: model, tags: ['type:metamodel'] });
+  function verify(forbidden) {
+    const edges = checkEdges(ws);
+    assert.deepEqual(edges, [
+      forbidden ? `${base} -> ${model}` : `${model} -> ${base}`,
+    ]);
+    check(['conformance:check'], forbidden ? 1 : 0);
+    const { ruleResults } = read('dist/conformance-result.json');
+    assert.equal(ruleResults.length, 1);
+    const [result] = ruleResults;
+    assert.equal(result.ruleSpecifier, rule);
+    assert.equal(result.resolvedStatus, 'enforced');
+    const { violations } = result.details;
+    assert.equal(violations.length, forbidden ? 1 : 0);
+    if (forbidden) {
+      assert.equal(violations[0].sourceProject, base);
+      assert.match(
+        violations[0].message,
+        /type:core.*only depend.*rust-modeling-metamodel/
+      );
+    }
+    console.log(rule, edges[0], forbidden ? violations[0].message : 'allowed');
+  }
+  enable();
+  verify(false);
+
+  // Reverse the native dependency. Keep the two explicit projects but remove
+  // inference for the negative control, then put the plugin back.
+  write(meta + '/Cargo.toml', manifest('modeling-metamodel'));
+  write(
+    core + '/Cargo.toml',
+    manifest('modeling-core') +
+      '[dependencies]\nmodeling-metamodel = { path = "../modeling-metamodel" }\n'
+  );
+  cargo('generate-lockfile', '--offline');
+  write('nx.json', config);
+  assert.throws(
+    () => checkEdges(ws),
+    /Cargo\/Nx edge mismatch at rust-modeling-core/
+  );
+  console.log('Missing reverse edge rejected before conformance');
+  enable();
+  verify(true);
+}
+
+function manifest(name, version = '0.0.1') {
+  return `[package]
+name = "${name}"
+version = "${version}"
+edition = "2024"
+`;
+}
+
+export function verifyGraph({ root, bin, env, plugin, nx, core, metamodel }) {
+  const ws = workspace(root, bin, env);
+  const registration = {
+    plugin,
+    options: { workspaceManifests: ['Cargo.toml'] },
+  };
+  ws.write('nx.json', { plugins: [registration] });
+  ws.write('js/project.json', { name: 'modeling-core' });
+  ws.write('js/index.js', '');
+  assert.deepEqual(checkEdges(ws), [
+    'rust-modeling-metamodel -> rust-modeling-core',
+  ]);
+  ws.affected(core + '/src/lib.rs', [
+    'rust-modeling-core',
+    'rust-modeling-metamodel',
+  ]);
+  ws.affected('js/index.js', ['modeling-core']);
+  competingProviders(ws, registration, core);
+  const filtered = { ...registration, exclude: [core + '/Cargo.toml'] };
+  ws.write('nx.json', { plugins: [filtered] });
+  assert.match(
+    ws.check(['show', 'projects', '--verbose'], 1),
+    /rust-modeling-metamodel.*modeling-core\/Cargo.toml.*exact root/
+  );
+  ws.write(core + '/project.json', {
+    name: 'explicit-core',
+    tags: ['type:core'],
+    targets: { verify: { command: 'node --version' } },
+  });
+  assert.deepEqual(checkEdges(ws), [
+    'rust-modeling-metamodel -> explicit-core',
+  ]);
+  const owner = ws.graph().nodes['explicit-core'].data;
+  assert.deepEqual(owner.tags, ['type:core']);
+  assert(owner.targets.verify);
+  assert.equal(owner.metadata?.nxRust, undefined);
+  if (nx === '24.1.1') boundaries(ws, registration, core, metamodel);
+
+  const nested = workspace(root + '-nested', bin, env);
+  nested.write('package.json', ws.read('package.json'));
+  symlinkSync(
+    join(root, 'node_modules'),
+    join(nested.root, 'node_modules'),
+    'dir'
+  );
+  distributions(nested, plugin);
+}
+
+function competingProviders(ws, registration, core) {
+  const other = './other.cjs';
+  ws.write(
+    other,
+    `exports.name = 'another-provider';
+    exports.createNodes = ['**/Cargo.toml', files => files.map(file =>
+      [file, { projects: { [require('node:path').dirname(file)]: {name:'other-owner'} } }]
+    )];`
+  );
+  const competing = { plugin: other, include: [core + '/Cargo.toml'] };
+  for (const plugins of [
+    [registration, competing],
+    [competing, registration],
+  ]) {
+    ws.write('nx.json', { plugins });
+    const error = ws.check(['show', 'projects', '--verbose'], 1);
+    for (const pattern of [
+      /nx-rust/,
+      /other.cjs/,
+      /rust-modeling-core/,
+      /filter/,
+    ])
+      assert.match(error, pattern);
+  }
+  const separate = { plugin: other, include: ['tools/probe/Cargo.toml'] };
+  for (const plugins of [
+    [registration, separate],
+    [separate, registration],
+  ]) {
+    ws.write('nx.json', { plugins });
+    const graph = ws.graph();
+    assert.equal(graph.nodes['other-owner'].data.root, 'tools/probe');
+    assert.deepEqual(targets(graph, 'rust-modeling-metamodel'), [
+      'rust-modeling-core',
+    ]);
+  }
+}
+
+// The consumer owns all capability, packaging, version and channel decisions.
+// Use different dependency kinds on individual adapters to exercise the union.
+function distributions(ws, plugin) {
+  const { root, write, read, cargo, graph, affected } = ws;
+  const core = 'modeling-core';
+  const meta = 'modeling-metamodel';
+  const capabilities = [core, meta];
+  const crate = (id) => id + '-rust';
+  const bindings = (id) => [id + '-napi', id + '-wasm'];
+  const paths = {};
+  const mapping = {};
+  for (const id of capabilities) {
+    const dir = 'packages/' + id;
+    paths[crate(id)] = dir + '/rust';
+    paths[id + '-napi'] = dir + '/bindings/napi';
+    paths[id + '-wasm'] = dir + '/bindings/wasm';
+    const distribution = {
+      name: '@anarchitects/' + id,
+      version: '0.1.0',
+      private: true,
+    };
+    write(dir + '/package.json', distribution);
+    const dependencies = [...bindings(id), ...(id === meta ? [core] : [])];
+    mapping[id] = { channel: 'npm', ...distribution, bindings: bindings(id) };
+    write(dir + '/project.json', {
+      name: id,
+      tags: ['scope:foundation'],
+      implicitDependencies: dependencies,
+      metadata: { distribution: mapping[id] },
+      targets: {
+        verify: {
+          command: 'node --version',
+          cache: false,
+          inputs: ['default'],
+        },
+      },
+    });
+  }
+  write('python/core/project.json', {
+    name: 'py-core',
+    implicitDependencies: [crate(core)],
+    metadata: { distribution: { channel: 'pypi', version: '0.2.0' } },
+  });
+  write('apps/studio/web/project.json', {
+    name: 'studio',
+    implicitDependencies: [meta],
+  });
+  write('packages/sibling/project.json', { name: 'sibling' });
+  write('packages/sibling/index.js', '');
+  for (const path of Object.values(paths)) write(path + '/src/lib.rs', '');
+  const history = (id) => id + '@0.0.1\n';
+  for (const id of capabilities)
+    write(paths[crate(id)] + '/CHANGELOG.md', history(id));
+
+  // Resolve two registry versions entirely from a synthetic directory source.
+  // Both share a name with an unrelated Nx project.
+  write(
+    '.cargo/config.toml',
+    `[source.crates-io]
+replace-with = "fixture"
+[source.fixture]
+directory = "vendor"
+`
+  );
+  const versions = ['1.0.0', '2.0.0'];
+  for (const version of versions) {
+    const dir = 'vendor/sibling-' + version;
+    write(dir + '/Cargo.toml', manifest('sibling', version));
+    write(dir + '/src/lib.rs', '');
+    write(dir + '/.cargo-checksum.json', { files: {}, package: null });
+  }
+
+  function configure(prefix) {
+    const members = {};
+    write(
+      'Cargo.toml',
+      `[workspace]
+resolver = "3"
+members = ${JSON.stringify(Object.values(paths))}
+default-members = ${JSON.stringify(capabilities.map((id) => paths[crate(id)]))}
+`
+    );
+    const kinds = [
+      'dependencies',
+      'build-dependencies',
+      'dev-dependencies',
+      "target.'cfg(windows)'.dependencies",
+    ];
+    function declare(project, packageName, dependency, kind = 'dependencies') {
+      const file = paths[project] + '/Cargo.toml';
+      members[file] = { projectName: project };
+      let text = manifest(packageName);
+      if (dependency) {
+        const path = relative(paths[project], paths[crate(dependency)]);
+        text += `[${kind}]
+semantic = { package = "${prefix}${dependency}", path = "${path}", version = "=0.0.1" }
+`;
+      }
+      if (project === crate(core)) {
+        text += `[dependencies]
+old = { package = "sibling", version = "=1.0.0" }
+new = { package = "sibling", version = "=2.0.0" }
+`;
+      }
+      write(file, text);
+    }
+    for (const id of capabilities) {
+      declare(crate(id), prefix + id, id === meta ? core : undefined);
+      for (const binding of bindings(id))
+        declare(binding, binding, id, kinds.shift());
+    }
+    write('nx.json', {
+      plugins: [{ plugin, exclude: ['vendor/**'], options: { members } }],
+    });
+    cargo('generate-lockfile', '--offline');
+  }
+
+  function verify(prefix) {
+    configure(prefix);
+    const lock = join(root, 'Cargo.lock');
+    const before = readFileSync(lock);
+    const result = graph();
+    const edges = {};
+    for (const id of capabilities) {
+      const npm = result.nodes[id].data;
+      assert.deepEqual(npm.metadata.distribution, mapping[id]);
+      assert.deepEqual([...npm.tags].sort(), [
+        'npm:private',
+        'scope:foundation',
+      ]);
+      assert.equal(npm.targets.verify.cache, false);
+      assert.deepEqual(npm.targets.verify.inputs, ['default']);
+      assert.equal(read(npm.root + '/package.json').version, '0.1.0');
+      const rust = result.nodes[crate(id)].data;
+      assert.equal(rust.root, paths[crate(id)]);
+      assert.equal(rust.metadata.cargo.packageName, prefix + id);
+      assert.equal(rust.metadata.cargo.packageVersion, '0.0.1');
+      assert.deepEqual(
+        rust.metadata.cargo.externalDependencies,
+        id === core ? versions.map((v) => 'sibling@' + v) : []
+      );
+      assert.equal(
+        readFileSync(join(root, rust.root, 'CHANGELOG.md'), 'utf8'),
+        history(id)
+      );
+      edges[id] = [...bindings(id), ...(id === meta ? [core] : [])].sort();
+      edges[crate(id)] = id === meta ? [crate(core)] : [];
+      for (const binding of bindings(id)) {
+        assert.equal(result.nodes[binding].data.root, paths[binding]);
+        edges[binding] = [crate(id)];
+      }
+    }
+    assert.deepEqual(result.nodes['py-core'].data.metadata.distribution, {
+      channel: 'pypi',
+      version: '0.2.0',
+    });
+    const expected = {
+      ...edges,
+      'py-core': [crate(core)],
+      studio: [meta],
+      sibling: [],
+    };
+    const localGraph = (g) =>
+      Object.fromEntries(
+        Object.keys(g.nodes).map((key) => [key, targets(g, key)])
+      );
+    assert.deepEqual(localGraph(result), expected);
+    assert.deepEqual(localGraph(graph()), expected);
+    assert.deepEqual(readFileSync(lock), before);
+    return expected;
+  }
+
+  verify('');
+  const branded = verify('anarchitects-');
+  const checkCore = () =>
+    affected(
+      paths[crate(core)] + '/src/lib.rs',
+      Object.keys(branded).filter((name) => name !== 'sibling')
+    );
+  checkCore();
+  affected(paths[core + '-napi'] + '/src/lib.rs', [
+    core + '-napi',
+    core,
+    meta,
+    'studio',
+  ]);
+  affected('packages/sibling/index.js', ['sibling']);
+
+  const moved = 'native/foundation/shared/core';
+  mkdirSync(join(root, dirname(moved)), { recursive: true });
+  renameSync(join(root, paths[crate(core)]), join(root, moved));
+  paths[crate(core)] = moved;
+  assert.deepEqual(verify('anarchitects-'), branded);
+  checkCore();
+}

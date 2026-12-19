@@ -1,4 +1,8 @@
 import childProcess = require('node:child_process');
+import type {
+  CreateDependenciesContext,
+  ProjectConfiguration,
+} from '@nx/devkit';
 import {
   mkdirSync,
   mkdtempSync,
@@ -10,7 +14,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { RustPluginOptions } from '../utils/options';
-import { createNodes, createNodesV2 } from './plugin';
+import { createNodes, createNodesV2, createDependencies, name } from './plugin';
 
 const manifest = 'Cargo.toml';
 const nested = 'nested/lib/Cargo.toml';
@@ -28,6 +32,8 @@ function metadata() {
   const pkg = (id: string, name: string, file: string) => ({
     id,
     name,
+    version: '0.0.1',
+    dependencies: [] as { path: string }[],
     source: null,
     manifest_path: join(root, file),
   });
@@ -42,8 +48,18 @@ function metadata() {
     workspace_default_members: ['opaque-1'],
     resolve: {
       nodes: [
-        { id: 'opaque-1', deps: [{ name: 'alias', pkg: 'opaque-2' }] },
-        { id: 'opaque-2', deps: [] },
+        {
+          id: 'opaque-1',
+          dependencies: ['opaque-2'],
+          deps: [
+            {
+              name: 'alias',
+              pkg: 'opaque-2',
+              dep_kinds: [{ kind: null, target: null }],
+            },
+          ],
+        },
+        { id: 'opaque-2', dependencies: [], deps: [] },
       ],
     },
   };
@@ -54,6 +70,25 @@ function nodes(options?: RustPluginOptions, candidates = files) {
     workspaceRoot: root,
     nxJsonConfiguration: {},
   });
+}
+
+async function graph(options?: RustPluginOptions, candidates = files) {
+  const projects: Record<string, ProjectConfiguration> = {};
+  for (const [, result] of await nodes(options, candidates)) {
+    for (const [root, project] of Object.entries(result.projects ?? {})) {
+      projects[String(project.name)] = { ...project, root };
+    }
+  }
+  const fileMap = { nonProjectFiles: [], projectFileMap: {} };
+  const context: CreateDependenciesContext = {
+    projects,
+    workspaceRoot: root,
+    nxJsonConfiguration: { plugins: [name, 'other'] },
+    fileMap,
+    filesToProcess: fileMap,
+    externalNodes: {},
+  };
+  return { projects, edges: () => createDependencies(options, context) };
 }
 
 beforeEach(() => {
@@ -91,8 +126,11 @@ it('takes one frozen snapshot per batch, deduplicates aliases and honors Cargo e
   expect(projects[0][1].projects?.['.']).toEqual({
     name: 'rust-parent',
     metadata: {
+      nxRust: { project: 'rust-parent', root: '.' },
       cargo: {
         packageName: 'parent',
+        packageVersion: '0.0.1',
+        externalDependencies: [],
         workspaceManifest: manifest,
         defaultMember: true,
         localDependencies: [nested],
@@ -129,6 +167,7 @@ it('takes one frozen snapshot per batch, deduplicates aliases and honors Cargo e
   ]);
   const next = metadata();
   next.resolve.nodes[0].deps = [];
+  next.resolve.nodes[0].dependencies = [];
   output = JSON.stringify(next);
   const updated = await nodes();
   expect(
@@ -256,3 +295,175 @@ it.each([
     expect(() => nodes()).toThrow(/Cargo.toml.*Check cargo metadata/);
   }
 );
+
+it('joins opaque IDs to exact roots, deduplicates aliases and keeps external versions separate', async () => {
+  const snapshot = metadata();
+  const [parent] = snapshot.resolve.nodes;
+  const [alias] = parent.deps;
+  output = JSON.stringify({
+    ...snapshot,
+    packages: [
+      ...snapshot.packages,
+      ...['1', '2'].map((version) => ({
+        ...snapshot.packages[1],
+        id: 'external-' + version,
+        version,
+        source: 'registry+example',
+        manifest_path: '/registry/' + version + '/Cargo.toml',
+      })),
+    ],
+    resolve: {
+      nodes: [
+        {
+          ...parent,
+          dependencies: ['external-2', 'opaque-2', 'external-1'],
+          deps: [
+            alias,
+            {
+              ...alias,
+              name: 'second',
+              dep_kinds: [{ kind: 'dev', target: null }],
+            },
+            { ...alias, pkg: 'external-2' },
+            { ...alias, pkg: 'external-1' },
+          ],
+        },
+        snapshot.resolve.nodes[1],
+        ...['1', '2'].map((version) => ({
+          id: 'external-' + version,
+          deps: [],
+          dependencies: [],
+        })),
+      ],
+    },
+  });
+  const { projects, edges } = await graph({
+    members: { [nested]: { projectName: 'semantic' } },
+  });
+  projects.lib = {
+    root: 'js',
+    metadata: { cargo: { localDependencies: ['missing'] } },
+  };
+  expect(projects['rust-parent'].metadata?.cargo.externalDependencies).toEqual([
+    'lib@1',
+    'lib@2',
+  ]);
+  expect(edges()).toEqual([
+    { source: 'rust-parent', target: 'semantic', type: 'implicit' },
+  ]);
+  expect(edges()).toEqual(edges());
+  expect(spawn).toHaveBeenCalledTimes(2);
+});
+
+it.each(['filtered', 'disabled'])(
+  'requires an exact owner for a %s path dependency',
+  async (mode) => {
+    const { projects, edges } =
+      mode === 'filtered'
+        ? await graph({}, [manifest])
+        : await graph({ members: { [nested]: { enabled: false } } });
+    projects.distribution = { root: 'nested' };
+    expect(edges).toThrow(/rust-parent.*nested\/lib\/Cargo.toml.*exact root/);
+    projects.explicit = { root: 'nested/lib' };
+    expect(edges()).toEqual([
+      { source: 'rust-parent', target: 'explicit', type: 'implicit' },
+    ]);
+  }
+);
+
+it('reports ambiguous canonical roots and inconsistent final owners', async () => {
+  const { projects, edges } = await graph();
+  symlinkSync(join(root, 'nested'), join(root, 'alias'), 'dir');
+  projects.second = { root: 'alias/lib' };
+  expect(edges).toThrow(/rust-lib.*second.*distinct roots/);
+  delete projects.second;
+  projects.competing = projects['rust-lib'];
+  delete projects['rust-lib'];
+  expect(edges).toThrow(/nx-rust.*rust-lib.*competing.*other.*filter/);
+});
+
+it('rejects duplicate names and contradictory project and package Nx claims', () => {
+  expect(() =>
+    nodes({ members: { [nested]: { projectName: 'rust-parent' } } })
+  ).toThrow(/nested.*Cargo.toml.*rust-parent.*unique/);
+  write('nested/lib/project.json', '{"name":"first"}');
+  write(
+    'nested/lib/package.json',
+    '{"name":"@scope/lib","nx":{"name":"second"}}'
+  );
+  expect(() => nodes()).toThrow(
+    /project.json.*first.*package.json.*second.*Align/
+  );
+});
+
+it('rejects conflicting IDs on a single canonical manifest', () => {
+  const data = metadata();
+  data.packages[1].manifest_path = data.packages[0].manifest_path;
+  output = JSON.stringify(data);
+  expect(() => nodes()).toThrow(/Cargo.toml.*opaque-1.*opaque-2.*distinct/);
+});
+
+it('rejects missing path edges even if both resolved lists are empty', () => {
+  const data = metadata();
+  data.packages[0].dependencies = [{ path: join(root, 'nested/lib') }];
+  data.resolve.nodes[0].deps = [];
+  data.resolve.nodes[0].dependencies = [];
+  output = JSON.stringify(data);
+  expect(() => nodes()).toThrow(/unresolved local dependency.*nested\/lib/);
+});
+
+it('rejects inconsistent ID lists and unsupported dependency conditions', () => {
+  const data = metadata();
+  data.resolve.nodes[0].dependencies = [];
+  output = JSON.stringify(data);
+  expect(() => nodes()).toThrow(/inconsistent dependency IDs/);
+  data.resolve.nodes[0].deps[0].dep_kinds = [];
+  output = JSON.stringify(data);
+  expect(() => nodes()).toThrow(/unsupported dependency conditions/);
+});
+
+it('keeps distribution names separate from explicit Nx names and diagnoses a contradictory root', async () => {
+  write('nested/lib/project.json', '{"name":"semantic","root":"nested/lib/"}');
+  write(
+    'nested/lib/package.json',
+    '{"name":"@scope/lib","nx":{"name":"semantic"}}'
+  );
+  const { edges } = await graph();
+  expect(edges()).toEqual([
+    { type: 'implicit', source: 'rust-parent', target: 'semantic' },
+  ]);
+  write('nested/lib/project.json', '{"name":"semantic","root":"elsewhere"}');
+  expect(() => nodes()).toThrow(/project.json.*elsewhere.*nested\/lib.*Align/);
+});
+
+it('ignores unrelated plugin metadata but diagnoses a damaged inference snapshot', async () => {
+  const { projects, edges } = await graph();
+  projects['rust-parent'].metadata = {
+    nxRust: { project: 'rust-parent', root: '.' },
+  };
+  expect(edges).toThrow(/incomplete Cargo metadata.*rust-parent/);
+  delete projects['rust-parent'];
+  delete projects['rust-lib'];
+  projects.unrelated = {
+    root: '.',
+    metadata: { cargo: { localDependencies: ['absent'] } },
+  };
+  expect(edges()).toEqual([]);
+});
+
+it('permits disjoint registrations and rejects an overlapping manifest', async () => {
+  const context = {
+    workspaceRoot: root,
+    nxJsonConfiguration: {
+      plugins: [
+        { plugin: name, include: [manifest] },
+        { plugin: name, include: [nested] },
+      ],
+    },
+  };
+  expect(await createNodes[1]([nested], {}, context)).toHaveLength(1);
+  context.nxJsonConfiguration.plugins[0].include.push(nested);
+  expect(() => createNodes[1]([nested], {}, context)).toThrow(
+    /nested.*nx-rust.*nx-rust.*disjoint/
+  );
+});
