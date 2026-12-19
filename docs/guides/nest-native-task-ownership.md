@@ -1,8 +1,8 @@
 # Native Nest target collisions and build outputs
 
-**Design accepted · 18 December 2026** · [#646](https://github.com/anarchitects/anarchitecture-plugins/issues/646) · [#660](https://github.com/anarchitects/anarchitecture-plugins/issues/660) · C01/C07/C08/C12 · S04/S08–S12
+**Design accepted 18 December 2026 · Executor refinement 19 December 2026** · [#646](https://github.com/anarchitects/anarchitecture-plugins/issues/646) · [#660](https://github.com/anarchitects/anarchitecture-plugins/issues/660) · C01/C07/C08/C12 · S04/S08–S12
 
-Keep the owner and every named member independently callable. **For a given build, select one writer per output tree.** Add a read-only ownership check that explains which command Nx selected and whether the requested tasks can overwrite each other's files. The design is accepted for implementation. The check is still pending and is absent from 0.2.0.
+Keep the owner and every named member independently callable. **For a given build, select one writer per output tree.** A read-only Nx executor will explain which command Nx selected and whether the requested tasks can overwrite each other's files. An optional generator will configure the target once. Both entry points are planned and absent from 0.2.0.
 
 ## What users can do today
 
@@ -16,16 +16,38 @@ The [0.2.0 adoption audit](../audits/nest-660-native-adoption/README.md#where-th
 | Who writes the API output?       | With distinct names, `host:compile` and `edge-service:compile` both wrote `apps/proof/owner/dist/api`.                                                     | Choose one. Both tasks are valid on their own. Changing the target name leaves the physical overlap intact.                                                                                    |
 | Which parallel selection worked? | `edge-service:compile`, `courier:compile` and `standalone:compile` had separate directories.                                                               | All three ran and restored [identical runnable outputs](../audits/nest-660-native-adoption/tasks.csv). Recheck the plan when project names, membership, configurations or dependencies change. |
 
-## Planned ownership check
+## Configure once, check on demand
 
-Offer a separate, opt-in, read-only Nx generator named `check-ownership`. Keep the comparison logic in a reusable utility. With no options, inspect the current workspace. The `taskGraph` option takes the path to a local Nx JSON export for the intended invocation. Keep that file outside task inputs. The generator prints findings and schedules no tasks, installs, callbacks or file changes. It adds no target to the projects it checks.
+Choose one existing Nx project to host the target. Its name determines how to invoke the check. The inventory covers the entire workspace, including Nest owners and members outside that project's dependency tree. No project named `workspace` is required.
+
+| Component                                                          | Responsibility                                                                                                                                                |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Setup generator `@anarchitects/nest:check-ownership-configuration` | Add one explicit target to the project selected by `--project`. Default to `check-ownership` and allow a distinct `--targetName`.                             |
+| Executor `@anarchitects/nest:check-ownership`                      | Read the resolved workspace and optional plan, invoke the analysis, print diagnostics and return success or failure to Nx. Run fresh on every invocation.     |
+| Shared analysis utility                                            | Compare expected and effective commands, resolve output paths and return ordered findings. Keep CLI handling, logging and file writes outside the comparison. |
+
+### Setup contract
+
+Require an explicit project name. In the audited fixture, `--project=host` creates the target `host:check-ownership`. A consumer can also declare the executor directly. In either case the resolved target must have `cache: false`, no outputs, no prerequisites and no continuous execution. Leave the graph file path out of persistent configuration. The target reads a fresh local file when requested and must run on the machine that has it.
+
+Use the project's existing configuration source. Preserve its other targets, scripts, metadata and workspace defaults. Before writing, check the selected name against inferred targets, package scripts, explicit targets and applicable target defaults. Repeating an equivalent setup writes nothing. Reject an unknown host, ambiguous configuration, competing owner or incompatible inherited behavior before mutation. Suggest an alternative name when appropriate. Preview must show only the intended change. Setup runs no checks or installs and adds no targets to other projects. Neither `init` nor automatic inference enables this feature.
+
+### Run the check
+
+For an advisory inventory, run `yarn nx run host:check-ownership` after setup. To gate a build in CI, use three separate steps.
+
+1. Export the exact build selection using the [Nx CLI](https://nx.dev/docs/reference/nx-commands) with `--graph=stdout`. Save the JSON in a fresh local file outside task inputs.
+2. Run the ownership target with `--taskGraph=<path>`. Resolve relative paths from the workspace root. Stop on failure.
+3. Run the original build without the graph export flag. Keep the selection, configuration and checkout unchanged between export and execution.
 
 | Input                    | Result                                                                                                                                             | Exit behavior                                                                                                                                                          |
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Current workspace only   | Inventory of effective lifecycle targets, overrides, possible shared outputs and unresolved configurations. No scheduling verdict.                 | Findings are advisory. Failure to read or resolve the workspace fails the check.                                                                                       |
 | Workspace and task graph | Check the selected tasks and their complete dependency closure, including configuration and overrides. Keep unrelated inventory findings advisory. | Succeed only when the selected native operations resolve as intended and their output ownership is established. Conflicts or incomplete evidence fail this check only. |
 
-Use the public Nx project graph and the CLI task graph export. The [inference plugin](../../packages/nest/src/plugins/plugin.ts) contributes targets before Nx finishes merging them. The Nx 24.1.1 `preTasksExecution` context supplies arguments and workspace configuration without the final task graph. Neither location can reliably enforce this decision. Keep inference silent and read-only. Avoid private Nx imports, recursive Nx invocations, a custom runner or a second implementation of affected selection.
+Use the public [ExecutorContext](https://nx.dev/docs/reference/devkit/ExecutorContext) project graph for the workspace snapshot. Its optional `taskGraph` describes the invocation running the check. An independent check cannot infer a subsequent build selection from it. Only an explicit graph file requests plan validation. An empty, unreadable or invalid path fails that request without falling back to an advisory inventory.
+
+Keep the check separate from the build. Adding it as a blanket prerequisite could schedule an advisory run without the intended plan. The executor schedules no other tasks, writes no project files and never edits the plan. The [inference plugin](../../packages/nest/src/plugins/plugin.ts) continues contributing targets before Nx finishes merging them. Avoid private Nx imports, recursive Nx invocations, a custom runner or a second implementation of affected selection.
 
 Require a fresh export from the same checkout, tool versions, configuration and arguments as the planned run. Check the export shape, project identities, relevant target definitions, task references and expanded outputs against the current workspace. Reject malformed, unsupported or inconsistent plans. If no in-scope Nest lifecycle task was selected, report that gap and fail the plan check. The caller remains responsible for confirming that all intended projects were selected.
 
@@ -50,8 +72,13 @@ Serial execution can still replace an earlier artifact. Disabling caching, hidin
 
 ## Compatibility and acceptance
 
-Existing `init`, `configuration`, generation, inference and direct commands keep their names, defaults, errors and exit behavior. No registration rewrite, script filtering, source relocation or migration applies to existing projects. The [fresh independent app rule](../adr/adr-nest-nx-workspace-integration.md#target-ownership-for-newly-generated-independent-applications) stays limited to its accepted scope. Removing the optional check from a consumer workflow restores the previous behavior. Any automatic enforcement or change to published precedence needs separate compatibility and migration review.
+Existing `init`, `configuration`, generation, inference and direct commands keep their names, defaults, errors and exit behavior. No registration rewrite, script filtering, source relocation or migration applies to existing projects. The [fresh independent app rule](../adr/adr-nest-nx-workspace-integration.md#target-ownership-for-newly-generated-independent-applications) stays limited to its accepted scope. To roll back, remove the optional workflow step and the single target added during setup, preserving later consumer edits. Any automatic enforcement or change to published precedence needs separate compatibility and migration review.
 
-Before shipping, replay the [recorded fixture](../audits/nest-660-native-adoption/observations.json) through the packed public entry point. Require the two default override findings, exactly one overlapping pair in the four-task plan, and a passing three-task plan. Each API route alone must pass. Reintroducing the owner through a prerequisite must surface the pair again. Cover nested outputs, disjoint siblings, missing metadata, exclusions, renames, inherited configs, stale exports and unknown writers. Check deterministic diagnostics and zero workspace changes on success, failure and preview.
+Before shipping, replay the [recorded fixture](../audits/nest-660-native-adoption/observations.json) through the public generator and executor in the packed plugin.
 
-Compare the candidate with 0.2.0 for unchanged project and task definitions, ordinary commands, startup markers, cache invalidation, empty-directory restoration and rollback. Verify the supported Nx versions separately and document graph format limits. The existing audit covers the baseline only. This design leaves the [accepted integration contract](../adr/adr-nest-nx-workspace-integration.md#4-make-graphs-and-task-behavior-trustworthy) and the separate upstream contribution intact.
+1. **Setup.** Verify preview, first apply, repeat, custom names and rollback. Only the first apply changes the selected project. Verify zero writes on collisions and incompatible defaults. Compare the resolved target with a direct declaration and confirm no build runs during the check.
+2. **Inventory.** Require the two default override findings and a successful advisory exit. Run twice with identical inputs and verify two executions, deterministic diagnostics and no project file changes. Workspace resolution failure must return failure.
+3. **Plan.** Require failure with exactly one overlapping pair in the four-task plan and success for the three-task plan. Each API route alone must pass. Reintroducing the owner through a prerequisite must surface the pair again. Replace a passing export with a conflicting one at the same path and verify a fresh failure. Check zero project and plan changes on both outcomes.
+4. **Incomplete evidence.** Cover missing, malformed, unsupported and detectably stale exports, absent Nest tasks and unknown writers. Test nested outputs, disjoint siblings, missing metadata, exclusions, renames and inherited configs. An invalid plan must never produce an advisory success.
+
+Compare the candidate with 0.2.0 for unchanged existing project and task definitions, ordinary commands, startup markers, cache invalidation, empty-directory restoration and rollback. Verify the supported Nx versions separately and document graph format limits. The existing audit covers the baseline only. This design leaves the [accepted integration contract](../adr/adr-nest-nx-workspace-integration.md#4-make-graphs-and-task-behavior-trustworthy) and the separate upstream contribution intact.
