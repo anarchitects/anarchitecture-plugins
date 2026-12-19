@@ -1,0 +1,483 @@
+{
+  "date": "2026-12-19",
+  "revision": "cb8ac5cac866545b277e8ea222ffba99333184b9",
+  "host": {
+    "node": "24.24.0",
+    "os": "macOS 27.2.1 arm64",
+    "packageManager": "yarn@4.19.0",
+    "nodeLinker": "node-modules",
+    "npmMinimalAgeGate": 4320,
+    "enableScripts": false
+  },
+  "config": {
+    "nx.json": {
+      "namedInputs": {
+        "default": ["{projectRoot}/**/*", "sharedGlobals"],
+        "production": ["default"],
+        "sharedGlobals": []
+      },
+      "plugins": []
+    },
+    "tsconfig.json": {
+      "extends": "./tsconfig.base.json",
+      "files": [],
+      "references": []
+    },
+    "tsconfig.base.json": {
+      "compilerOptions": {
+        "composite": true,
+        "declarationMap": true,
+        "emitDeclarationOnly": true,
+        "isolatedModules": true,
+        "lib": ["es2023"],
+        "module": "nodenext",
+        "moduleResolution": "nodenext",
+        "noEmitOnError": true,
+        "skipLibCheck": true,
+        "strict": true,
+        "target": "es2023",
+        "customConditions": ["@proof/source"]
+      }
+    },
+    ".gitignore": ["node_modules", ".nx", ".yarn", "dist", "*.tsbuildinfo"]
+  },
+  "lanes": {
+    "official": {
+      "lockSha256": "9f1dde815a57e740b418a7fa78f04a86ac9b3f2602c0f2f7824b673c74a5027a",
+      "rootManifest": {
+        "name": "@proof/source",
+        "private": true,
+        "packageManager": "yarn@4.19.0",
+        "workspaces": ["apps/proof/*", "libs/*"],
+        "devDependencies": {
+          "@nestjs/cli": "12.0.13",
+          "@nestjs/schematics": "12.0.13",
+          "@nestjs/testing": "12.5.0",
+          "@nx/devkit": "24.1.1",
+          "@nx/js": "24.1.1",
+          "@nx/nest": "24.1.1",
+          "@nx/node": "24.1.1",
+          "@nx/web": "24.1.1",
+          "@nx/webpack": "24.1.1",
+          "@types/node": "24.10.1",
+          "eslint": "10.17.0",
+          "nx": "24.1.1",
+          "prettier": "3.7.4",
+          "ts-loader": "^9.5.4",
+          "tslib": "2.9.1",
+          "typescript": "6.0.3",
+          "webpack": "5.110.3",
+          "webpack-cli": "^7.0.0"
+        },
+        "dependencies": {
+          "@nestjs/common": "12.5.0",
+          "@nestjs/core": "12.5.0",
+          "@nestjs/platform-express": "12.5.0",
+          "reflect-metadata": "0.2.2",
+          "rxjs": "7.8.2"
+        },
+        "resolutions": {
+          "@nestjs/schematics": "12.0.13",
+          "minimatch@11.0.5": "11.0.13",
+          "minimatch@11.0.8": "11.0.13",
+          "minimatch@11.0.9": "11.0.13",
+          "css-what@^7.0.0": "8.1.0",
+          "glob@^10.4.1": "14.0.6",
+          "glob@^13.0.6": "14.0.6",
+          "minimatch@^9.0.9": "11.0.13",
+          "minimatch@^10.2.2": "11.0.13"
+        }
+      },
+      "discovery": {
+        "listed": 18,
+        "aliases": {
+          "app": "application",
+          "ng-add": "init",
+          "lib": "library"
+        },
+        "helpCount": 21,
+        "undefinedCount": 0,
+        "schemasWithoutDescription": [],
+        "entryPoints": {
+          "root": [
+            "applicationGenerator",
+            "classGenerator",
+            "controllerGenerator",
+            "decoratorGenerator",
+            "filterGenerator",
+            "gatewayGenerator",
+            "guardGenerator",
+            "initGenerator",
+            "interceptorGenerator",
+            "interfaceGenerator",
+            "libraryGenerator",
+            "middlewareGenerator",
+            "moduleGenerator",
+            "pipeGenerator",
+            "providerGenerator",
+            "resolverGenerator",
+            "resourceGenerator",
+            "serviceGenerator"
+          ]
+        }
+      },
+      "previews": 8,
+      "controls": {
+        "absent-apply": {
+          "exit": 0,
+          "changedFiles": 0
+        },
+        "init-apply": {
+          "exit": 0,
+          "changedFiles": 0
+        },
+        "init-repeat": {
+          "exit": 0,
+          "changedFiles": 0
+        }
+      },
+      "generations": {
+        "library": {
+          "command": "yarn nx g @nx/nest:library libs/shared --linter=none --unitTestRunner=none --skipFormat --skipPackageJson --no-interactive",
+          "exit": 0,
+          "changedFiles": 10,
+          "treeSha256": "b59cbf826900900c0cba013758ea1138d0e5ba2dad0648e94e9c1f1e2287f897"
+        },
+        "application": {
+          "command": "yarn nx g @nx/nest:application apps/proof/api --linter=none --formatter=none --unitTestRunner=none --e2eTestRunner=none --skipFormat --skipPackageJson --no-interactive",
+          "exit": 0,
+          "changedFiles": 12,
+          "treeSha256": "2e5065e3666adaf74f0a28411b0de48306c2838e1332a3c5c43b266ea9309818",
+          "graphExit": 0,
+          "projects": [
+            {
+              "name": "@proof/api",
+              "root": "apps/proof/api",
+              "build": "webpack-cli build"
+            }
+          ]
+        },
+        "app": {
+          "command": "yarn nx g @nx/nest:app apps/proof/api --linter=none --formatter=none --unitTestRunner=none --e2eTestRunner=none --skipFormat --skipPackageJson --no-interactive",
+          "exit": 0,
+          "changedFiles": 12,
+          "treeSha256": "2e5065e3666adaf74f0a28411b0de48306c2838e1332a3c5c43b266ea9309818",
+          "graphExit": 0,
+          "projects": [
+            {
+              "name": "@proof/api",
+              "root": "apps/proof/api",
+              "build": "webpack-cli build"
+            }
+          ]
+        },
+        "frozen-library": {
+          "command": "yarn nx g @nx/nest:library libs/shared --linter=none --unitTestRunner=none --skipFormat --skipPackageJson --no-interactive",
+          "exit": 1,
+          "changedFiles": 9,
+          "treeSha256": "04bfdf78dae9564c5b749a2ce31e7bb47932c3c6c4dfaffce14e9e05b0be3815"
+        },
+        "frozen-lib": {
+          "command": "yarn nx g @nx/nest:lib libs/shared --linter=none --unitTestRunner=none --skipFormat --skipPackageJson --no-interactive",
+          "exit": 1,
+          "changedFiles": 9,
+          "treeSha256": "04bfdf78dae9564c5b749a2ce31e7bb47932c3c6c4dfaffce14e9e05b0be3815"
+        }
+      },
+      "immutableFailurePaths": [
+        "tsconfig.json",
+        ".prettierignore",
+        ".prettierrc",
+        "libs/shared/package.json",
+        "libs/shared/README.md",
+        "libs/shared/src/index.ts",
+        "libs/shared/src/lib/shared.module.ts",
+        "libs/shared/tsconfig.json",
+        "libs/shared/tsconfig.lib.json"
+      ]
+    },
+    "native": {
+      "lockSha256": "a1c81ab60d9a69f7802222ee3e621ce49983cef3cf3cbe3055051c8469af6d7f",
+      "rootManifest": {
+        "name": "@proof/source",
+        "private": true,
+        "packageManager": "yarn@4.19.0",
+        "workspaces": ["apps/proof/*", "libs/*"],
+        "devDependencies": {
+          "@anarchitects/nest": "0.2.0",
+          "@nestjs/cli": "12.0.13",
+          "@nestjs/schematics": "12.0.13",
+          "@nestjs/testing": "12.5.0",
+          "@nx/devkit": "24.1.1",
+          "@nx/js": "24.1.1",
+          "@types/node": "24.10.1",
+          "nx": "24.1.1",
+          "prettier": "3.7.4",
+          "tslib": "2.9.1",
+          "typescript": "6.0.3"
+        },
+        "dependencies": {
+          "@nestjs/common": "12.5.0",
+          "@nestjs/core": "12.5.0",
+          "@nestjs/platform-express": "12.5.0",
+          "reflect-metadata": "0.2.2",
+          "rxjs": "7.8.2"
+        },
+        "resolutions": {
+          "@nestjs/schematics": "12.0.13",
+          "minimatch@11.0.5": "11.0.13",
+          "minimatch@11.0.8": "11.0.13",
+          "minimatch@11.0.9": "11.0.13"
+        }
+      },
+      "discovery": {
+        "listed": 20,
+        "aliases": {
+          "app": "sub-app",
+          "lib": "library",
+          "res": "resource",
+          "cl": "class",
+          "itf": "interface",
+          "mo": "module",
+          "pr": "provider",
+          "s": "service",
+          "co": "controller",
+          "d": "decorator",
+          "f": "filter",
+          "ga": "gateway",
+          "gu": "guard",
+          "itc": "interceptor",
+          "mi": "middleware",
+          "pi": "pipe",
+          "r": "resolver",
+          "config": "configuration"
+        },
+        "helpCount": 38,
+        "undefinedCount": 36,
+        "schemasWithoutDescription": [
+          "sub-app",
+          "library",
+          "resource",
+          "class",
+          "interface",
+          "module",
+          "provider",
+          "service",
+          "controller",
+          "decorator",
+          "filter",
+          "gateway",
+          "guard",
+          "interceptor",
+          "middleware",
+          "pipe",
+          "resolver",
+          "configuration"
+        ],
+        "entryPoints": {
+          "root": ["createNodes", "createNodesV2", "name"],
+          "plugin": ["createNodes", "createNodesV2", "name"]
+        }
+      },
+      "previews": 13,
+      "controls": {
+        "declared-only-apply": {
+          "exit": 0,
+          "changedFiles": 1
+        },
+        "wide-apply": {
+          "exit": 1,
+          "changedFiles": 0
+        },
+        "wide-recovery-apply": {
+          "exit": 0,
+          "changedFiles": 1
+        },
+        "undeclared-apply": {
+          "exit": 1,
+          "changedFiles": 0
+        },
+        "init-apply": {
+          "exit": 0,
+          "changedFiles": 1
+        },
+        "init-repeat": {
+          "exit": 0,
+          "changedFiles": 0
+        },
+        "no-owner-apply": {
+          "exit": 1,
+          "changedFiles": 0
+        },
+        "no-mode-apply": {
+          "exit": 1,
+          "changedFiles": 0
+        }
+      },
+      "generations": {
+        "library": {
+          "command": "yarn nx g @anarchitects/nest:library @proof/shared --directory=libs/shared --skipInstall --no-interactive",
+          "exit": 0,
+          "changedFiles": 7,
+          "treeSha256": "7cfeae89b49262911e1a482a931437919260fabaae55ea372d8b460fcd1bc727",
+          "graphExit": 0,
+          "projects": [
+            {
+              "name": "@proof/shared",
+              "root": "libs/shared"
+            }
+          ]
+        },
+        "lib": {
+          "command": "yarn nx g @anarchitects/nest:lib @proof/shared --directory=libs/shared --skipInstall --no-interactive",
+          "exit": 0,
+          "changedFiles": 7,
+          "treeSha256": "7cfeae89b49262911e1a482a931437919260fabaae55ea372d8b460fcd1bc727",
+          "graphExit": 0,
+          "projects": [
+            {
+              "name": "@proof/shared",
+              "root": "libs/shared"
+            }
+          ]
+        },
+        "application": {
+          "command": "yarn nx g @anarchitects/nest:application api --directory=apps/proof/api --type=esm --packageManager=yarn --skipInstall --no-interactive",
+          "exit": 0,
+          "changedFiles": 18,
+          "treeSha256": "311d949b76dfdb282c1ceebd189240f2a733173048625038d70847dbbed18e19",
+          "graphExit": 0,
+          "projects": [
+            {
+              "name": "api",
+              "root": "apps/proof/api",
+              "build": "nest build"
+            }
+          ]
+        },
+        "sub-app": {
+          "command": "yarn nx g @anarchitects/nest:sub-app worker --project=api --skipInstall --no-interactive",
+          "exit": 0,
+          "changedFiles": 33,
+          "treeSha256": "ba5874ef957f089954d25a33409249f8452cba2143fce1d57eb7d0e4c2191b49",
+          "graphExit": 1
+        },
+        "app": {
+          "command": "yarn nx g @anarchitects/nest:app worker --project=api --skipInstall --no-interactive",
+          "exit": 0,
+          "changedFiles": 33,
+          "treeSha256": "ba5874ef957f089954d25a33409249f8452cba2143fce1d57eb7d0e4c2191b49",
+          "graphExit": 1
+        }
+      }
+    },
+    "native-ready": {
+      "lockSha256": "7f2203d01a299cef68f460b32dec96a43e1c0e69d542435d55f35785cc2890a5",
+      "addedDevDependencies": {
+        "@nx/vitest": "24.1.1",
+        "@swc/core": "1.16.13",
+        "unplugin-swc": "2.0.0",
+        "vite": "8.4.1",
+        "vitest": "4.1.12"
+      },
+      "previews": 4,
+      "controls": {
+        "apply-init": {
+          "exit": 0,
+          "changedFiles": 1
+        }
+      },
+      "generations": {
+        "application": {
+          "command": "yarn nx g @anarchitects/nest:application api --directory=apps/proof/api --type=esm --packageManager=yarn --skipInstall --no-interactive",
+          "exit": 0,
+          "changedFiles": 18,
+          "treeSha256": "ff1d107000ebcfc040c2ca9fe5f1487d67a72d4a0705ac3639326e74b112f172"
+        },
+        "sub-app": {
+          "command": "yarn nx g @anarchitects/nest:sub-app worker --project=api --skipInstall --no-interactive",
+          "exit": 0,
+          "changedFiles": 32,
+          "treeSha256": "fbb53d6767c21a729d7718919ffd527b5ba0d1cb3deb284c6107a651dd5b96db",
+          "graphExit": 0,
+          "projects": [
+            {
+              "name": "api",
+              "root": "apps/proof/api",
+              "build": "nest build"
+            },
+            {
+              "name": "api-api",
+              "root": "apps/proof/api/apps/api",
+              "build": "nest build 'api'"
+            },
+            {
+              "name": "api-worker",
+              "root": "apps/proof/api/apps/worker",
+              "build": "nest build 'worker'"
+            }
+          ]
+        },
+        "app": {
+          "command": "yarn nx g @anarchitects/nest:app worker --project=api --skipInstall --no-interactive",
+          "exit": 0,
+          "changedFiles": 32,
+          "treeSha256": "fbb53d6767c21a729d7718919ffd527b5ba0d1cb3deb284c6107a651dd5b96db",
+          "graphExit": 0,
+          "projects": [
+            {
+              "name": "api",
+              "root": "apps/proof/api",
+              "build": "nest build"
+            },
+            {
+              "name": "api-api",
+              "root": "apps/proof/api/apps/api",
+              "build": "nest build 'api'"
+            },
+            {
+              "name": "api-worker",
+              "root": "apps/proof/api/apps/worker",
+              "build": "nest build 'worker'"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "archivesSha256": {
+    "@anarchitects/nest@0.2.0": "1144e1ea76710223919de2ea4b7335bfba1802c671b1b10f914e36c64dca50d4",
+    "@nestjs/cli@12.0.13": "f6b0d1ff858a8d24d467e11aaa609b126731cc1c821b0bb201e9a0451f5333ba",
+    "@nestjs/schematics@12.0.13": "192f3db78258290d42c2ab3c6714b2c9d00e6a895376c680156cf72891221bdb",
+    "@nestjs/testing@12.5.0": "ccdadf0b4ec0896dc5d5b84c6b47d8e748cba1968ca7bff46d48254004a7c9d9",
+    "@nx/devkit@24.1.1": "b8995c13d471eb884a90caea314bc910957643d2a31e66bdb1920b0582a5ec77",
+    "@nx/js@24.1.1": "dafcb8adab3121cc40e9cb6a1f47dd36a7cdf5cfd7e2fc3efdd216628502449a",
+    "@types/node@24.10.1": "554c7b285be7d92f5c7ed325f51333ebee131c4b0dc2aba22d8ad71a01f4c3e6",
+    "nx@24.1.1": "7167f90e881990a4cf0ffe898e29937d43b1f0e0b69af0d2455f35a89aab2a40",
+    "prettier@3.7.4": "7e63a83230572391c5b1af4fcbac7273850c898652e680b6824b41e8f64aa4e6",
+    "tslib@2.9.1": "8092ae46b512c361b086443cc1b6ae94bfe2587b75034663e4b89d24ba40670a",
+    "typescript@6.0.3": "33cd0ee1beaa8c9e9d15a9da836c62ddea4c34a42d7c2d349dbc80d94165d22a",
+    "@nestjs/common@12.5.0": "a45e7085f2d1ed13d2304bf942de994f436f4ac0b6643152436690ccf23cc2f9",
+    "@nestjs/core@12.5.0": "abef60f63506f18e8b487562da8e0a78908fec9b8d13ac756be2533da029af2a",
+    "@nestjs/platform-express@12.5.0": "dc978e4df2d79396f0bea29bb9f6abde481b7797e112b28c1f3ea02cdf720637",
+    "reflect-metadata@0.2.2": "cad52ea77001223648829bfa3c4e677d30939928b12ed3566148bf2b7e1df18f",
+    "rxjs@7.8.2": "2312f8ffd9726ffd7bd53ea12c5f13663d09a3dc3326f448c70b88f5ef6fac82",
+    "minimatch@11.0.13": "6c24296e1466adafd2c788925673b5f87e2b18b54483a6af2331a0dd031cf942",
+    "@nx/nest@24.1.1": "63bd9c33cfb55d7b82a3e8070ae9f4a4d40f3b6d15b3e128a461fc481404e1af",
+    "@nx/node@24.1.1": "3ecf5756dc382d6bb4ec839a803db3202ed66711de200c3d9aa73bf90a4c995e",
+    "@nx/web@24.1.1": "75715ebce678b98ed60b4fca50560dfe324a6e151dadf525958f4d54bb4943cd",
+    "@nx/webpack@24.1.1": "e5027195abae4c3688063ffdb2898280e62ef353ac124ffcabb71f9437b64579",
+    "eslint@10.17.0": "a162884e80353f0a7931c38b55885104700a563b90e9d0994c00a9e7c4067248",
+    "ts-loader@9.6.2": "37a4cb6522537cd53f7ea62190a8398f2ee1a47b04d554c96f586c4d517f735d",
+    "webpack@5.110.3": "623e6256da3d33e52a6108a15af8bd36f0911834437a8ee51d27c2e799d64809",
+    "webpack-cli@7.3.3": "2816776f9c9103da44b40a6d2d37f133242e6194e37ec5dc929b22aa1450375a",
+    "css-what@8.1.0": "4875cfe1d74d81e3b1a0efeaa4407b099410ff7ffbabb1adc163d989bf71b33c",
+    "glob@14.0.6": "25783530017d408140b709492053f419379b272ecd6ec36b09e23b65bc2e7467",
+    "@nx/workspace@24.1.1": "ed621c9b4e701b59e0724204441ed1bbc9e48a2ddead1b5711740228d88a4f55",
+    "@nx/vitest@24.1.1": "799673b62db8d58c46f3a098657c080e0de63701195a065a3076e9e95bd14762",
+    "@swc/core@1.16.13": "7e66588364bccaeed35df64ef1d640fc1a3f7489c561a47dd1e9dfb8a2ba7317",
+    "unplugin-swc@2.0.0": "cf58e0095cab1b5766b509e165052c275a8bb06414150b04ed8373ecff9adb74",
+    "vite@8.4.1": "1a7ff4fa1510ecd20b79749ec72566ff2f3e2f83c2c139235f6861ab139be430",
+    "vitest@4.1.12": "ac79c9561c99eabc1cc29e0a839cbd03d1ff0e45bbecb5a2edfa6c3827c823d1"
+  }
+}
