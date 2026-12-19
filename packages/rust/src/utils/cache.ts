@@ -97,7 +97,12 @@ export function cachePolicy(
   selection: BuildSelection,
   action: Action,
   workspaceManifest: string
-) {
+): Required<
+  Pick<
+    TargetConfiguration<CargoOptions>,
+    'inputs' | 'outputs' | 'options' | 'cache'
+  >
+> {
   const { files, options } = selection;
   const directory = buildDirectory(action, options);
   const workspace = dirname(workspaceManifest);
