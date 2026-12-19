@@ -113,7 +113,10 @@ export const createNodes: CreateNodes<RustPluginOptions> = [
             [root]: {
               name: project,
               targets,
-              metadata: { cargo, nxRust: { project, root, actions } },
+              metadata: {
+                cargo,
+                nxRust: { project, root, actions, selection: member.selection },
+              },
             },
           },
         },

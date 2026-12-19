@@ -10,6 +10,7 @@ import {
 import { dirname, join, relative } from 'node:path';
 import { verifySplitTasks, verifyNestedTasks } from './rust-targets.mjs';
 import { verifyExecution } from './rust-execution.mjs';
+import { verifyCache } from './rust-cache.mjs';
 
 function workspace(root, bin, env) {
   const options = { cwd: root, env, encoding: 'utf8' };
@@ -157,6 +158,15 @@ edition = "2024"
 }
 
 export function verifyGraph({ root, bin, env, plugin, nx, core, metamodel }) {
+  const cacheRoot = root + '-cache';
+  mkdirSync(cacheRoot);
+  symlinkSync(
+    join(root, 'node_modules'),
+    join(cacheRoot, 'node_modules'),
+    'dir'
+  );
+  const cacheEnv = { ...env, NX_PROFILE: join(cacheRoot, 'trace.json') };
+  verifyCache(workspace(cacheRoot, bin, cacheEnv), cacheEnv, plugin);
   const ws = workspace(root, bin, env);
   verifyExecution(ws, bin, env, plugin);
   const registration = {

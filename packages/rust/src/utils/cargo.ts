@@ -8,6 +8,7 @@ export interface CargoPackage {
   version: string;
   manifest_path: string;
   source: string | null;
+  targets?: unknown;
 }
 
 export interface CargoMember extends CargoPackage {
@@ -147,6 +148,7 @@ function parseWorkspace(data: unknown, manifest: string): CargoMember[] {
       version: pkg.version,
       manifest_path: path,
       source: pkg.source,
+      targets: pkg.targets,
     });
   }
 

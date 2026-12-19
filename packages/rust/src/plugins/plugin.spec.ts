@@ -214,6 +214,110 @@ it('rejects a merged default that enables caching for an unproven inferred task'
   );
 });
 
+function cacheMetadata() {
+  const data = metadata();
+  return {
+    ...data,
+    packages: data.packages.map((pkg) => ({
+      ...pkg,
+      targets: [
+        {
+          name: pkg.name,
+          kind: ['lib'],
+          crate_types: ['lib'],
+          src_path: join(dirname(pkg.manifest_path), 'src/lib.rs'),
+        },
+      ],
+    })),
+  };
+}
+
+it('declares unique final artifacts only for opted-in builds and checks the resolved policy', async () => {
+  output = JSON.stringify(cacheMetadata());
+  const { projects, edges } = await graph({
+    members: {
+      [nested]: { cacheBuilds: {}, targetNames: { build: 'native' } },
+    },
+  });
+  const targets = projects['rust-lib'].targets;
+  expect(targets?.native).toMatchObject({
+    cache: true,
+    outputs: [
+      '{projectRoot}/dist/nx-rust/aarch64-apple-darwin/dev/default/liblib.rlib',
+    ],
+    inputs: expect.arrayContaining([
+      {
+        fileset: '{projectRoot}/**/*',
+        dependencies: true,
+        includeIgnored: true,
+      },
+      { runtime: expect.stringContaining('/fingerprint') },
+    ]),
+  });
+  expect(targets?.['cargo-build-release'].outputs).toEqual([
+    '{projectRoot}/dist/nx-rust/aarch64-apple-darwin/release/default/liblib.rlib',
+  ]);
+  expect(targets?.['cargo-test'].cache).toBe(false);
+  expect(projects['rust-parent'].targets?.['cargo-build'].cache).toBe(false);
+  expect(edges).not.toThrow();
+  if (!targets) throw new Error('Missing targets');
+  targets.native.inputs = [];
+  expect(edges).toThrow(/fixed inputs/);
+});
+
+it.each(['custom-build', 'proc-macro', 'cdylib'])(
+  'rejects a transitive %s before caching a consumer',
+  (kind) => {
+    const data = cacheMetadata();
+    data.packages[1].targets[0].kind = [kind];
+    output = JSON.stringify(data);
+    expect(() =>
+      nodes({ members: { [manifest]: { cacheBuilds: {} } } })
+    ).toThrow(/Remove cacheBuilds from parent/);
+  }
+);
+
+it('rejects invalid fixed build selections', () => {
+  output = JSON.stringify(cacheMetadata());
+  expect(() =>
+    nodes({
+      members: {
+        [manifest]: { cacheBuilds: {} },
+        [nested]: { enabled: false },
+      },
+    })
+  ).toThrow(/inferred workspace-only dependencies/);
+  expect(() =>
+    nodes({
+      members: {
+        [nested]: { cacheBuilds: { target: 'wasm32-unknown-unknown' } },
+      },
+    })
+  ).toThrow(/native target/);
+  expect(() =>
+    nodes({ members: { [nested]: { cacheBuilds: { features: [''] } } } })
+  ).toThrow(/features/);
+});
+
+it('rejects a configuration-specific output through another directory alias', async () => {
+  output = JSON.stringify(cacheMetadata());
+  symlinkSync(join(root, 'nested/lib'), join(root, 'via-link'), 'dir');
+  const { projects, edges } = await graph({
+    members: { [nested]: { cacheBuilds: {} } },
+  });
+  projects.other = {
+    root: 'other',
+    targets: {
+      copy: {
+        outputs: ['{options.outputPath}'],
+        options: { outputPath: 'dist/other' },
+        configurations: { conflict: { outputPath: 'via-link/dist/nx-rust' } },
+      },
+    },
+  };
+  expect(edges).toThrow(/overlaps other:copy/);
+});
+
 it('omits project targets, package targets and included scripts, preserving the remaining actions', async () => {
   write(
     'project.json',

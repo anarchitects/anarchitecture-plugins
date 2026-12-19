@@ -8,6 +8,7 @@ import {
 import { existsSync, realpathSync } from 'node:fs';
 import { join, matchesGlob, relative } from 'node:path';
 import { inside } from './options';
+import { outputValidator } from './outputs';
 
 // Nx exposes the final identity, but not a name overwritten by a later
 // provider. Don't overwrite a possible earlier claim on a Cargo manifest.
@@ -77,6 +78,7 @@ export function localEdges(
   if (!sources.length) return [];
 
   const root = realpathSync(workspaceRoot);
+  const checkOutputs = outputValidator(context);
   const selected = new Set<string>();
   const registrations = nxJsonConfiguration.plugins?.map((p) =>
     typeof p === 'string' ? p : p.plugin
@@ -109,7 +111,13 @@ export function localEdges(
           )}. Rename the target, filter competing plugins or disable the action in targetNames.`
         );
       }
-      if (resolved.cache) {
+      const action = expected.actions[target];
+      if (
+        expected.selection &&
+        (action === 'build' || action === 'buildRelease')
+      ) {
+        checkOutputs(source, target, action);
+      } else if (resolved.cache) {
         throw new Error(
           `${source}:${target} cannot cache unverified Cargo outputs. Narrow targetDefaults or define an explicit target.`
         );

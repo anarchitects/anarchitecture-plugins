@@ -3,8 +3,13 @@ import { once } from 'node:events';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import type { cargoCommand } from './command';
+import type { staging } from './stage';
 
-export async function runCargo(args: string[], cwd: string, member: string) {
+export async function runCargo(
+  { args, cwd, member }: ReturnType<typeof cargoCommand>,
+  stage: ReturnType<typeof staging>
+) {
   const scratch = mkdtempSync(join(tmpdir(), 'nx-rust-task-'));
   const task = `${member}: cargo ${args[0]}`;
   try {
@@ -12,7 +17,9 @@ export async function runCargo(args: string[], cwd: string, member: string) {
       cwd,
       stdio: 'inherit',
       env: {
-        ...process.env,
+        ...(stage
+          ? { ...stage.env, CARGO_HOME: join(scratch, 'home') }
+          : process.env),
         RUSTUP_AUTO_INSTALL: '0',
         CARGO_NET_OFFLINE: 'true',
         CARGO_TARGET_DIR: scratch,
@@ -32,7 +39,10 @@ export async function runCargo(args: string[], cwd: string, member: string) {
     for (const signal of signals) process.on(signal, interrupt);
     try {
       const [code, signal] = await once(child, 'close');
-      if (!interrupted && !signal && code === 0) return true;
+      if (!interrupted && !signal && code === 0) {
+        stage?.publish(scratch);
+        return true;
+      }
       console.error(
         `${task} failed (${interrupted ?? signal ?? 'exit ' + code}).`
       );

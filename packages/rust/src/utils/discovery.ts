@@ -2,6 +2,7 @@ import { readFileSync, realpathSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
 import { parse } from 'smol-toml';
 import { locateWorkspace, readWorkspace } from './cargo';
+import { buildSelection } from './cache';
 import { defaults, inside, selectors, type RustPluginOptions } from './options';
 
 function exclusions(manifest: string): string[] {
@@ -66,6 +67,17 @@ export function discover(
       );
     visited.add(manifest);
     const workspace = readWorkspace(manifest);
+    // A filtered member can have an explicit Nx owner without exposing its
+    // transitive Cargo graph. Do not rely on that graph for cache inputs.
+    const inferred = new Map(
+      workspace
+        .filter(
+          (pkg) =>
+            candidates.has(pkg.manifest_path) &&
+            overrides.get(pkg.manifest_path)?.enabled !== false
+        )
+        .map((pkg) => [pkg.id, pkg])
+    );
     if (!roots.size) excluded.push(...exclusions(manifest));
     for (const pkg of workspace) {
       const path = pkg.manifest_path;
@@ -94,6 +106,9 @@ export function discover(
         file,
         root: relative(root, dirname(path)) || '.',
         projectName: member?.projectName,
+        selection:
+          member?.cacheBuilds &&
+          buildSelection(pkg, inferred, member.cacheBuilds),
         targetNames: {
           ...defaults,
           ...options.targetNames,
