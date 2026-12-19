@@ -1,0 +1,333 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import {
+  existsSync,
+  readFileSync,
+  rmSync,
+  readdirSync,
+  symlinkSync,
+  unlinkSync,
+} from 'node:fs';
+import { join } from 'node:path';
+
+const core = 'packages/model/native';
+const binding = 'packages/model/adapters/node';
+const sibling = 'packages/model/adapters/other';
+const crates = { core, binding, sibling };
+const triple = 'aarch64-apple-darwin';
+const dev = 'cargo-build';
+const release = 'cargo-build-release';
+const profiles = [dev, release];
+const output = (path, profile) =>
+  path + '/dist/nx-rust/' + triple + '/' + profile + '/default/';
+const binary = output(binding, 'dev') + 'probe';
+
+function fixture({ write, cargo }, plugin) {
+  const members = {};
+  write('package.json', { name: 'cache-consumer', private: true });
+  write(
+    '.gitignore',
+    'node_modules/\n.nx/\ntarget/\ndist/\ntrace.json\nignored.rs\n'
+  );
+  write(
+    'Cargo.toml',
+    `[workspace]
+members = ${JSON.stringify(Object.values(crates))}
+resolver = "3"
+[profile.dev]
+debug = 0
+incremental = false
+`
+  );
+  for (const [name, dir] of Object.entries(crates)) {
+    members[dir + '/Cargo.toml'] = { projectName: name, cacheBuilds: {} };
+    write(
+      dir + '/Cargo.toml',
+      `[package]
+name = "model-${name}"
+version = "0.0.1"
+edition = "2024"
+` +
+        (dir === binding
+          ? `[dependencies]
+alias = { package = "model-core", path = "../../native" }
+[features]
+extra = []
+[[bin]]
+name = "probe"
+path = "src/main.rs"
+`
+          : '')
+    );
+    write(
+      dir + '/src/lib.rs',
+      dir === binding
+        ? 'pub fn value() -> u32 { alias::value() + cfg!(feature="extra") as u32 }\n'
+        : 'pub fn value() -> u32 { 42 }\n'
+    );
+  }
+  write(
+    binding + '/src/main.rs',
+    'fn main() { println!("{}", model_binding::value()); }\n'
+  );
+  write('packages/model/project.json', {
+    name: 'parent',
+    implicitDependencies: ['binding'],
+    targets: {
+      'parent-only': {
+        command: 'node --version',
+        cache: true,
+        inputs: ['{projectRoot}/**/*'],
+        outputs: [],
+      },
+      consume: {
+        command: 'node consume.cjs',
+        cache: false,
+        dependsOn: [{ projects: ['binding'], target: dev }],
+      },
+    },
+  });
+  write('packages/model/index.js', '// parent');
+  write(
+    'consume.cjs',
+    `const actual = require('node:child_process').execFileSync('./${binary}', {encoding:'utf8'}).trim();
+require('node:assert/strict').equal(actual,process.env.EXPECTED || '42');`
+  );
+  write('nx.json', { plugins: [{ plugin, options: { members } }] });
+  cargo('generate-lockfile', '--offline');
+}
+
+export function verifyCache(ws, env, plugin) {
+  const { root, write, read, check } = ws;
+  fixture(ws, plugin);
+  const bytes = (file) => readFileSync(join(root, file));
+  const digest = (file) =>
+    createHash('sha256').update(bytes(file)).digest('hex');
+  const files = ['dev', 'release'].flatMap((p) => [
+    output(core, p) + 'libmodel_core.rlib',
+    output(binding, p) + 'libmodel_binding.rlib',
+    output(binding, p) + 'probe',
+    output(sibling, p) + 'libmodel_sibling.rlib',
+  ]);
+  const digests = () => files.map(digest);
+  const all = Object.keys(crates);
+  function run(label, fresh, actions = [dev], parent = false) {
+    const targets = [
+      ...actions,
+      'parent-only',
+      ...(actions.includes(dev) ? ['consume'] : []),
+    ];
+    check(
+      ['run-many', '-t', ...targets, '--parallel=6', '--output-style=static'],
+      0
+    );
+    const trace = read('trace.json').filter((e) => e.ph === 'X');
+    const expected = Object.fromEntries(
+      actions.flatMap((a) =>
+        all.map((id) => [id + ':' + a, fresh.includes(id)])
+      )
+    );
+    expected['parent:parent-only'] = parent;
+    if (targets.includes('consume')) expected['parent:consume'] = true;
+    assert.deepEqual(
+      trace.map((e) => e.name).sort(),
+      Object.keys(expected).sort(),
+      label
+    );
+    for (const event of trace) {
+      const status = event.args.status;
+      if (expected[event.name])
+        assert.equal(status, 'success', label + ' ' + event.name);
+      else
+        assert.match(
+          status,
+          /^local-cache(?:-kept-existing)?$/,
+          label + ' ' + event.name
+        );
+    }
+    console.log(
+      'Verified',
+      label,
+      trace
+        .map((e) => e.name + '=' + e.args.status)
+        .sort()
+        .join(' ')
+    );
+    return trace;
+  }
+
+  const cold = run('cold', all, profiles, true);
+  const builds = cold.filter((e) => e.name.includes(':cargo-build'));
+  assert(
+    builds.some((a) =>
+      builds.some(
+        (b) =>
+          a.tid !== b.tid &&
+          a.args.target.target !== b.args.target.target &&
+          a.args.target.project !== b.args.target.project &&
+          a.ts < b.ts + b.dur &&
+          b.ts < a.ts + a.dur
+      )
+    )
+  );
+  const original = digests();
+  for (const dir of Object.values(crates)) {
+    const staged = readdirSync(join(root, dir, 'dist'), {
+      recursive: true,
+      withFileTypes: true,
+    })
+      .filter((f) => !f.isDirectory())
+      .map((f) => join(f.parentPath, f.name));
+    assert.deepEqual(
+      staged.sort(),
+      files
+        .filter((f) => f.startsWith(dir + '/'))
+        .map((f) => join(root, f))
+        .sort()
+    );
+  }
+  assert.notEqual(digest(binary), digest(output(binding, 'release') + 'probe'));
+  run('warm', [], profiles);
+  for (const dir of Object.values(crates))
+    rmSync(join(root, dir, 'dist'), { recursive: true });
+  run('clean restore', [], profiles);
+  assert.deepEqual(digests(), original);
+  assert(!existsSync(join(root, 'target')));
+  write(binary, 'stale');
+  run('stale output', []);
+  assert.deepEqual(digests(), original);
+  check(
+    [
+      'run-many',
+      '-t',
+      ...profiles,
+      '--parallel=6',
+      '--skipNxCache',
+      '--output-style=static',
+    ],
+    0
+  );
+  assert.deepEqual(digests(), original, 'fresh rebuild');
+
+  function change(file, update, misses) {
+    const before = bytes(file).toString();
+    write(file, update(before));
+    run(file, misses);
+    write(file, before);
+  }
+  write('packages/model/index.js', '// parent changed');
+  run('parent edit', [], [dev], true);
+  change(binding + '/src/lib.rs', (s) => s + '// changed\n', ['binding']);
+  change(binding + '/Cargo.toml', (s) => s + '# changed\n', ['binding']);
+  change(sibling + '/src/lib.rs', (s) => s + '// changed\n', ['sibling']);
+  write(binding + '/src/ignored.rs', '// ignored Rust input');
+  run('ignored source', ['binding']);
+  unlinkSync(join(root, binding, 'src/ignored.rs'));
+  env.EXPECTED = '43';
+  change(core + '/src/lib.rs', (s) => s.replace('42', '43'), [
+    'core',
+    'binding',
+  ]);
+  delete env.EXPECTED;
+  run('original probe', []);
+  change('Cargo.toml', (s) => s + 'opt-level = 1\n', all);
+  change('Cargo.lock', (s) => s + '# changed\n', all);
+  for (const [file, contents] of [
+    ['rust-toolchain.toml', '[toolchain]\nchannel = "1.100.1"\n'],
+    ['.cargo/config.toml', '[net]\noffline = true\n'],
+  ]) {
+    write(file, contents);
+    run(file, all);
+    unlinkSync(join(root, file));
+  }
+  env.MACOSX_DEPLOYMENT_TARGET = '14.0';
+  run('deployment target', all);
+  delete env.MACOSX_DEPLOYMENT_TARGET;
+  env.RUSTC_WRAPPER = '/usr/bin/env';
+  assert.match(
+    check(['run', 'binding:' + dev, '--output-style=static', '--verbose'], 1),
+    /RUSTC_WRAPPER/
+  );
+  delete env.RUSTC_WRAPPER;
+  run('unwrapped', []);
+  const project = read('packages/model/project.json');
+  project.targets.conflict = {
+    command: 'node --version',
+    outputs: ['{projectRoot}/adapters/node/dist/**/*'],
+  };
+  write('packages/model/project.json', project);
+  assert.match(
+    check(['show', 'projects', '--verbose'], 1),
+    /binding:cargo-build.*overlaps parent:conflict/
+  );
+  delete project.targets.conflict;
+  write('packages/model/project.json', project);
+  unlinkSync(join(root, binary));
+  symlinkSync(join(root, 'Cargo.toml'), join(root, binary));
+  assert.match(check(['show', 'projects', '--verbose'], 1), /symlink/);
+  unlinkSync(join(root, binary));
+  run('missing binary', []);
+
+  const replace = (file, from, to) =>
+    write(file, bytes(file).toString().replaceAll(from, to));
+  replace(binding + '/Cargo.toml', 'alias =', 'renamed =');
+  replace(binding + '/src/lib.rs', 'alias::', 'renamed::');
+  run('dependency alias', ['binding']);
+  for (const dir of [core, binding])
+    replace(dir + '/Cargo.toml', 'model-core', 'anarchitects-model-core');
+  ws.cargo('generate-lockfile', '--offline');
+  run('branded Cargo identity', all);
+  assert(
+    existsSync(
+      join(root, output(core, 'dev'), 'libanarchitects_model_core.rlib')
+    )
+  );
+  replace(core + '/Cargo.toml', '0.0.1', '0.0.2');
+  ws.cargo('generate-lockfile', '--offline');
+  run('dependency version', all);
+  const config = read('nx.json');
+  const member = config.plugins[0].options.members[binding + '/Cargo.toml'];
+  member.cacheBuilds = {
+    features: ['extra'],
+    noDefaultFeatures: true,
+    target: triple,
+  };
+  write('nx.json', config);
+  const task = ws.graph().nodes.binding.data.targets[dev];
+  const probe = task.outputs
+    .find((f) => f.endsWith('/probe'))
+    .replace('{projectRoot}', binding);
+  assert.notEqual(probe, binary);
+  replace('consume.cjs', binary, probe);
+  env.EXPECTED = '43';
+  // Changing plugin registration in nx.json invalidates the workspace.
+  run('feature selection', all, [dev], true);
+  run('feature replay', []);
+  assert.notEqual(digest(probe), digest(binary));
+  assert.match(
+    check(
+      [
+        'run',
+        'binding:' + dev,
+        '--output-style=static',
+        '--',
+        '--target=wasm32-unknown-unknown',
+      ],
+      1
+    ),
+    /aarch64-apple-darwin/
+  );
+  assert.match(
+    check(
+      [
+        'run',
+        'binding:' + dev,
+        '--output-style=static',
+        '--',
+        '--features=other',
+      ],
+      1
+    ),
+    /fixed build options/
+  );
+}

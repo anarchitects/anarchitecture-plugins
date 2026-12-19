@@ -6,6 +6,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   realpathSync,
   rmSync,
   symlinkSync,
@@ -13,6 +14,10 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import cargo from './executor';
+
+jest.mock('../../utils/fingerprint', () => ({
+  buildEnvironment: () => ({ PATH: process.env.PATH }),
+}));
 
 let root: string;
 const projectRoot = "nested team's directory/lib";
@@ -185,4 +190,31 @@ it('reports a real PATH lookup failure under VERCEL', async () => {
   } finally {
     process.env = env;
   }
+});
+
+it('cannot report a partial or stale build as successful and never shares scratch', async () => {
+  const ctx = context('build');
+  const metadata = ctx.projectGraph.nodes.semantic.data.metadata;
+  if (!metadata) throw new Error('Missing fixture');
+  metadata.nxRust.selection = { files: ['one', 'two'], options: {} };
+  const triple = 'aarch64-apple-darwin';
+  const output = join(root, projectRoot, 'dist/nx-rust', triple, 'dev/default');
+  mkdirSync(output, { recursive: true });
+  writeFileSync(join(output, 'one'), 'stale');
+  const build = cargo({}, ctx);
+  const scratch = spawn.mock.calls[0][2].env.CARGO_TARGET_DIR;
+  const compiled = join(scratch, triple, 'debug');
+  mkdirSync(compiled, { recursive: true });
+  writeFileSync(join(compiled, 'one'), 'new');
+  child.emit('close', 0, null);
+  await expect(build).rejects.toThrow(/Missing Cargo artifact: two/);
+  expect(readFileSync(join(output, 'one'), 'utf8')).toBe('stale');
+  expect(existsSync(scratch)).toBe(false);
+  const next = cargo({}, ctx);
+  const second = spawn.mock.calls[1][2].env;
+  expect(second.CARGO_TARGET_DIR).not.toBe(scratch);
+  expect(second.CARGO_HOME).toBe(join(second.CARGO_TARGET_DIR, 'home'));
+  child.emit('close', 0, null);
+  await expect(next).rejects.toThrow(/Missing Cargo artifact: one/);
+  expect(existsSync(second.CARGO_TARGET_DIR)).toBe(false);
 });

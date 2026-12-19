@@ -1,5 +1,6 @@
 import { realpathSync } from 'node:fs';
 import { basename, isAbsolute, relative, resolve, sep } from 'node:path';
+import type { CargoOptions } from './command';
 
 export const name = '@anarchitects/nx-rust';
 
@@ -19,6 +20,8 @@ export interface RustMemberOptions {
   enabled?: boolean;
   projectName?: string;
   targetNames?: TargetNames;
+  /** Opt in to one fixed, locally cacheable build selection per profile. */
+  cacheBuilds?: CargoOptions;
 }
 
 export interface RustPluginOptions {
@@ -145,7 +148,18 @@ export function selectors(
     const path = selected(file);
     if (overrides.has(path))
       throw new Error(`${file}: remove the duplicate member selector`);
-    fields(member, file, ['projectName', 'enabled', 'targetNames']);
+    fields(member, file, [
+      'projectName',
+      'enabled',
+      'targetNames',
+      'cacheBuilds',
+    ]);
+    if (member.cacheBuilds !== undefined)
+      fields(member.cacheBuilds, file + ' cacheBuilds', [
+        'features',
+        'noDefaultFeatures',
+        'target',
+      ]);
     if (member.enabled !== undefined && typeof member.enabled !== 'boolean')
       throw new Error(`${file}: enabled must be a boolean`);
     if (member.projectName !== undefined)

@@ -147,19 +147,80 @@ passes arguments individually and keeps caller settings such as
 `RUSTC_WRAPPER`. It sets Cargo offline, disables automatic rustup installation
 and redirects Cargo's target and intermediate build directories to private
 temporary storage. Use a project-owned target for custom profiles, other
-hosts or triples, additional flags or persistent outputs.
+hosts or triples, additional flags or custom artifacts.
 
 Targets declared at the crate root in `project.json` or `package.json#nx.targets`
 and included package scripts take precedence. The plugin skips those names
 entirely, leaving their commands, options, inputs, outputs, ordering and cache
 policy to Nx. Keep explicit builds that stage binaries for downstream tasks.
 
-**Inferred tasks are uncached.** Their inputs cover project sources,
-dependency defaults, workspace manifest and lock, Cargo configuration,
-toolchain files and `nx.json`. They use temporary Cargo output directories
-and declare `outputs: []`. Even a successful inferred build discards its
-scratch directory. It verifies compilation without staging a distributable.
-Narrow any conflicting cache defaults to your explicit targets.
+**Inferred tasks run uncached by default.** Builds verify compilation and
+discard scratch. Check, test, lint and format always run fresh and declare
+no outputs. Narrow any conflicting cache defaults to explicit targets.
+Keep registry checks, mutations and tasks with uncontrolled inputs uncached.
+
+## Reuse local build outputs
+
+For a reproducible member, set `cacheBuilds` in its existing registration
+to opt in to local dev and release build caching. An empty object selects
+the default features and native host.
+
+```json
+{
+  "plugin": "@anarchitects/nx-rust",
+  "options": {
+    "members": {
+      "crates/example/Cargo.toml": {
+        "projectName": "example-native",
+        "cacheBuilds": {}
+      }
+    }
+  }
+}
+```
+
+Run `NX_NO_CLOUD=true yarn nx run example-native:cargo-build`. Inspect
+`yarn nx show project example-native --json` for the exact `outputs`.
+For a binary named `example`, the dev task stages
+`crates/example/dist/nx-rust/aarch64-apple-darwin/dev/default/example`.
+Release uses the separate `release` directory. Libraries stage their
+`.rlib` files. Only consume the listed files after a successful task.
+Keep downstream edges and `dependsOn` explicit. Nx can restore those
+files without restoring Cargo's temporary directories.
+
+To fix a feature selection, use e.g.
+`"cacheBuilds": { "features": ["extra"], "noDefaultFeatures": true }`.
+The optional `target` accepts only `aarch64-apple-darwin`. Non-default
+feature selections get separate directories named by a digest. The
+selection applies to both build profiles. Remove conflicting defaults,
+configurations or CLI overrides. Use ordinary uncached builds for ad hoc
+options. Project-owned targets still win.
+
+### When to opt in
+
+- Use the verified macOS ARM64 toolchain with local caching only.
+  Keep Nx Cloud off. Remote cache, distributed execution and other
+  target triples are unverified.
+- Use only inferred workspace dependencies and unconditional binary or ordinary
+  Rust library targets. A build script, procedural macro, external
+  dependency or feature-gated binary in the dependency chain prevents
+  caching. Examples, tests and benches are outside the build outputs.
+- Keep every input within its owning Nx project. Each nested project owns
+  its own files. Builds include dependency files, ignored files and shared
+  workspace manifests, lock, toolchain files, Cargo config and `nx.json`.
+  Reserve `dist` and `target` for outputs. Avoid links to other trees,
+  undeclared inputs such as external `include_bytes!` files, and code that
+  embeds temporary paths. Reserve the declared outputs for one producer.
+- Cached builds use a fresh Cargo home and a limited environment.
+  The key includes the checkout, plugin implementation, Cargo, compiler,
+  sysroot, native tools, linker, SDK and deployment target. Use the
+  workspace's `.cargo/config.toml` only for `net.offline`. Ancestor Cargo
+  configuration, compiler wrappers, custom flags and build or profile
+  overrides are incompatible with this mode.
+
+If a prerequisite fails, remove `cacheBuilds` to restore ordinary Cargo
+execution with the caller's environment. Keep explicit builds for custom
+staging and consumers that require other artifacts.
 
 ## Project ownership and moves
 
@@ -262,7 +323,9 @@ check builds only in temporary storage. The packed test checks split,
 nested and relocated workspaces, the branded Cargo rename and exact
 affected sets. It runs the six actions, checks task order, executes an
 explicitly staged probe from Node and verifies reuse of an unchanged
-project-owned sibling task. On Nx 24.1.1 it also compares Cargo edges with Nx before
+project-owned sibling task. For opted-in builds it checks parallel dev and
+release tasks, input changes, clean local restoration, fresh rebuild digests
+and downstream execution. On Nx 24.1.1 it also compares Cargo edges with Nx before
 running consumer-only `@nx/conformance` checks for both dependency directions.
 
 Report problems in [Plugins issues](https://github.com/anarchitects/anarchitecture-plugins/issues)

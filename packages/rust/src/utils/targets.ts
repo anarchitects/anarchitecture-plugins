@@ -1,6 +1,7 @@
 import type { TargetConfiguration } from '@nx/devkit';
 import { dirname, join } from 'node:path';
 import type { discover } from './discovery';
+import { cachePolicy } from './cache';
 import { defaults, name, type Action } from './options';
 
 type Member = ReturnType<typeof discover>[number];
@@ -66,6 +67,9 @@ export function inferTargets(
       inputs,
       outputs: [],
       cache: false,
+      ...(member.selection && (action === 'build' || action === 'buildRelease')
+        ? cachePolicy(member.selection, action, cargo.workspaceManifest)
+        : {}),
       dependsOn,
       metadata: { technologies: ['rust'], description: descriptions[action] },
     };

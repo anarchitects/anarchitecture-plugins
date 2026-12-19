@@ -3,6 +3,7 @@ import { readFileSync, realpathSync } from 'node:fs';
 import { arch, platform } from 'node:os';
 import { dirname, join } from 'node:path';
 import { parse } from 'smol-toml';
+import type { BuildSelection } from './cache';
 import { manifestPath, type Action } from './options';
 
 export interface CargoOptions {
@@ -20,7 +21,25 @@ const commands: Record<Action, string[]> = {
   format: ['fmt', '--check'],
 };
 
-const nativeTarget = 'aarch64-apple-darwin';
+export const nativeTarget = 'aarch64-apple-darwin';
+
+export function validateBuildOptions(options: CargoOptions) {
+  const { features = [], noDefaultFeatures, target } = options;
+  if (noDefaultFeatures !== undefined && typeof noDefaultFeatures !== 'boolean')
+    throw new Error('Provide noDefaultFeatures as a boolean.');
+  if (target !== undefined && target !== nativeTarget)
+    throw new Error(`Only the native target ${nativeTarget} is supported.`);
+  if (
+    !Array.isArray(features) ||
+    features.some((f) => typeof f !== 'string' || !f.trim())
+  )
+    throw new Error('Provide features as a list of nonempty strings.');
+  return {
+    features,
+    noDefaultFeatures: noDefaultFeatures ?? false,
+    target: target ?? 'host-tuple',
+  };
+}
 
 export function cargoCommand(options: CargoOptions, context: ExecutorContext) {
   const { projectName, targetName, projectGraph } = context;
@@ -81,27 +100,20 @@ export function cargoCommand(options: CargoOptions, context: ExecutorContext) {
           `Unsupported Cargo task option "${key}". Use an explicit target for custom commands.`
         );
     }
-    const { features = [], noDefaultFeatures, target } = options;
-    if (
-      noDefaultFeatures !== undefined &&
-      typeof noDefaultFeatures !== 'boolean'
-    )
-      throw new Error('Provide noDefaultFeatures as a boolean.');
-    if (target !== undefined && target !== nativeTarget)
-      throw new Error(`Only the native target ${nativeTarget} is supported.`);
-    if (
-      !Array.isArray(features) ||
-      features.some((f) => typeof f !== 'string' || !f.trim())
-    )
-      throw new Error('Provide features as a list of nonempty strings.');
+    const { features, noDefaultFeatures, target } =
+      validateBuildOptions(options);
     args.push(
       `${packageName}@${packageVersion}`,
       '--frozen',
       '--target',
-      target ?? 'host-tuple'
+      target
     );
     if (noDefaultFeatures) args.push('--no-default-features');
     for (const feature of features) args.push('--features=' + feature);
   }
-  return { cwd, member, args };
+  const selection: BuildSelection | undefined =
+    action === 'build' || action === 'buildRelease'
+      ? owner.selection
+      : undefined;
+  return { cwd, member, args, action, selection };
 }
