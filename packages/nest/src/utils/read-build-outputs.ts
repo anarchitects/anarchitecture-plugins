@@ -32,79 +32,22 @@ export function readBuildOutputs(
     projectType?: ProjectConfiguration['projectType'];
   } = {}
 ): NestBuildOutputs {
-  // TypeScript resolves package-based extends through real paths. Use the same
-  // workspace identity even when the checkout itself is reached via a symlink.
-  const realWorkspaceRoot = realpathSync(workspaceRoot);
-  const absoluteRoot = resolve(realWorkspaceRoot, projectRoot);
-  const nestConfig = readJsonFile<NestCliConfig>(
-    join(absoluteRoot, 'nest-cli.json')
-  );
-  const configPath = resolve(
+  const {
+    realWorkspaceRoot,
     absoluteRoot,
-    selectTsConfigPath(
-      nativeProjectName
-        ? {
-            ...nestConfig,
-            compilerOptions: {
-              ...nestConfig.compilerOptions,
-              ...nestConfig.projects?.[nativeProjectName]?.compilerOptions,
-            },
-          }
-        : nestConfig,
-      existsSync(join(absoluteRoot, 'tsconfig.build.json'))
-    )
-  );
-  const configFiles = new Set<string>();
-  let outDir: string | undefined;
-  let buildInfoFile: string | undefined;
-  const lexicalRoot = resolve(workspaceRoot);
-  function canonicalWorkspacePath(path: string | undefined) {
-    if (!path) return undefined;
-    path = resolve(path);
-    if (path === lexicalRoot) return realWorkspaceRoot;
-    if (path.startsWith(lexicalRoot + sep))
-      return join(realWorkspaceRoot, path.slice(lexicalRoot.length + 1));
-    return path;
-  }
-
-  const builder = nestConfig.compilerOptions?.builder ?? 'tsc';
-  const standaloneTsc =
-    !nativeProjectName &&
-    !nestConfig.monorepo &&
-    !Object.keys(nestConfig.projects ?? {}).length &&
-    !nestConfig.compilerOptions?.webpack &&
-    (typeof builder === 'string' ? builder : builder.type) === 'tsc';
-
-  if (existsSync(configPath)) {
-    const parsed = ts.getParsedCommandLineOfConfigFile(
-      configPath,
-      {},
-      {
-        ...ts.sys,
-        // Only compiler options are needed, so do not scan the project's source tree.
-        readDirectory: () => [],
-        readFile: (path) => {
-          const contents = ts.sys.readFile(path);
-          if (contents !== undefined) configFiles.add(resolve(path));
-          return contents;
-        },
-        onUnRecoverableConfigFileDiagnostic: (diagnostic) => {
-          throw configError(configPath, [diagnostic]);
-        },
-      }
-    );
-    // Empty files/include lists are expected in solution configs and during setup.
-    const errors =
-      parsed?.errors.filter(({ code }) => code !== 18002 && code !== 18003) ??
-      [];
-    if (errors.length) throw configError(configPath, errors);
-    outDir = canonicalWorkspacePath(parsed?.options.outDir);
-    if (parsed && standaloneTsc) {
-      buildInfoFile = canonicalWorkspacePath(
-        ts.getTsBuildInfoEmitOutputFilePath(parsed.options)
-      );
-    }
-  }
+    nestConfig,
+    configFiles,
+    parsed,
+    standaloneTsc,
+    canonicalWorkspacePath,
+  } = readNestCompiler(workspaceRoot, projectRoot, nativeProjectName);
+  const outDir = canonicalWorkspacePath(parsed?.options.outDir);
+  const buildInfoFile =
+    parsed && standaloneTsc
+      ? canonicalWorkspacePath(
+          ts.getTsBuildInfoEmitOutputFilePath(parsed.options)
+        )
+      : undefined;
 
   const outputs = [
     normalizeBuildOutput(realWorkspaceRoot, projectRoot, outDir),
@@ -144,6 +87,90 @@ export function readBuildOutputs(
       )
       .sort()
       .map((path) => workspaceFileInput(realWorkspaceRoot, path)),
+  };
+}
+
+/** Resolve the same compiler options for inference and independent write checks. */
+export function readNestCompiler(
+  workspaceRoot: string,
+  projectRoot: string,
+  nativeProjectName?: string
+) {
+  // TypeScript resolves package-based extends through real paths. Use the same
+  // workspace identity even when the checkout itself is reached via a symlink.
+  const realWorkspaceRoot = realpathSync(workspaceRoot);
+  const absoluteRoot = resolve(realWorkspaceRoot, projectRoot);
+  const nestConfig = readJsonFile<NestCliConfig>(
+    join(absoluteRoot, 'nest-cli.json')
+  );
+  const configPath = resolve(
+    absoluteRoot,
+    selectTsConfigPath(
+      nativeProjectName
+        ? {
+            ...nestConfig,
+            compilerOptions: {
+              ...nestConfig.compilerOptions,
+              ...nestConfig.projects?.[nativeProjectName]?.compilerOptions,
+            },
+          }
+        : nestConfig,
+      existsSync(join(absoluteRoot, 'tsconfig.build.json'))
+    )
+  );
+  const configFiles = new Set<string>();
+  let parsed: ts.ParsedCommandLine | undefined;
+  const lexicalRoot = resolve(workspaceRoot);
+  function canonicalWorkspacePath(path: string | undefined) {
+    if (!path) return undefined;
+    path = resolve(path);
+    if (path === lexicalRoot) return realWorkspaceRoot;
+    if (path.startsWith(lexicalRoot + sep))
+      return join(realWorkspaceRoot, path.slice(lexicalRoot.length + 1));
+    return path;
+  }
+
+  const builder = nestConfig.compilerOptions?.builder ?? 'tsc';
+  const standaloneTsc =
+    !nativeProjectName &&
+    !nestConfig.monorepo &&
+    !Object.keys(nestConfig.projects ?? {}).length &&
+    !nestConfig.compilerOptions?.webpack &&
+    (typeof builder === 'string' ? builder : builder.type) === 'tsc';
+
+  if (existsSync(configPath)) {
+    parsed = ts.getParsedCommandLineOfConfigFile(
+      configPath,
+      {},
+      {
+        ...ts.sys,
+        // Only compiler options are needed, so do not scan the project's source tree.
+        readDirectory: () => [],
+        readFile: (path) => {
+          const contents = ts.sys.readFile(path);
+          if (contents !== undefined) configFiles.add(resolve(path));
+          return contents;
+        },
+        onUnRecoverableConfigFileDiagnostic: (diagnostic) => {
+          throw configError(configPath, [diagnostic]);
+        },
+      }
+    );
+    // Empty files/include lists are expected in solution configs and during setup.
+    const errors =
+      parsed?.errors.filter(({ code }) => code !== 18002 && code !== 18003) ??
+      [];
+    if (errors.length) throw configError(configPath, errors);
+  }
+  return {
+    realWorkspaceRoot,
+    absoluteRoot,
+    nestConfig,
+    configPath,
+    configFiles,
+    parsed,
+    standaloneTsc,
+    canonicalWorkspacePath,
   };
 }
 

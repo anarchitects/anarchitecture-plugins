@@ -1,0 +1,22 @@
+{
+  "$schema": "http://json-schema.org/schema",
+  "$id": "NestCheckOwnershipConfiguration",
+  "title": "Configure the Nest ownership check",
+  "type": "object",
+  "cli": "nx",
+  "additionalProperties": false,
+  "required": ["project"],
+  "properties": {
+    "project": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Existing Nx project to host the workspace-wide check."
+    },
+    "targetName": {
+      "type": "string",
+      "default": "check-ownership",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$",
+      "description": "Unused target name on the selected project."
+    }
+  }
+}

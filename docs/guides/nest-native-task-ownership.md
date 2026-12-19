@@ -2,9 +2,9 @@
 
 **Design accepted 18 December 2026 · Executor refinement 19 December 2026** · [#646](https://github.com/anarchitects/anarchitecture-plugins/issues/646) · [#660](https://github.com/anarchitects/anarchitecture-plugins/issues/660) · C01/C07/C08/C12 · S04/S08–S12
 
-Keep the owner and every named member independently callable. **For a given build, select one writer per output tree.** A read-only Nx executor will explain which command Nx selected and whether the requested tasks can overwrite each other's files. An optional generator will configure the target once. Both entry points are planned and absent from 0.2.0.
+Keep the owner and every named member independently callable. **For a given build, select one writer per output tree.** A read-only Nx executor explains which command Nx selected and whether the requested tasks can overwrite each other's files. An optional generator configures the target once. Both entry points are available in the [local candidate](../../packages/nest/README.md#check-native-task-and-output-ownership) and absent from published 0.2.0.
 
-## What users can do today
+## Manual selection on 0.2.0
 
 Inspect the effective project targets and the task graph for the exact selection, including prerequisites. If the owner builds the default member, select that member when building all named members. Keep the owner available for callers that request it directly. Verify both routes have the intended semantics before changing a workflow.
 
@@ -82,3 +82,21 @@ Before shipping, replay the [recorded fixture](../audits/nest-660-native-adoptio
 4. **Incomplete evidence.** Cover missing, malformed, unsupported and detectably stale exports, absent Nest tasks and unknown writers. Test nested outputs, disjoint siblings, missing metadata, exclusions, renames and inherited configs. An invalid plan must never produce an advisory success.
 
 Compare the candidate with 0.2.0 for unchanged existing project and task definitions, ordinary commands, startup markers, cache invalidation, empty-directory restoration and rollback. Verify the supported Nx versions separately and document graph format limits. The existing audit covers the baseline only. This design leaves the [accepted integration contract](../adr/adr-nest-nx-workspace-integration.md#4-make-graphs-and-task-behavior-trustworthy) and the separate upstream contribution intact.
+
+## Packed candidate
+
+On 19 December 2026 the [packed regression](../../packages/nest/src/package.spec.ts) used the recorded `scopedFixture` and the workspace's linked dependencies. Separate clean consumers used Node 24.24.0 on macOS arm64, Yarn 4.19.0 with node-modules, Nest CLI and schematics 12.0.13 and TypeScript 6.0.3. Each consumer ran the published 0.2.0 baseline and the locally packed candidate with the same dependencies.
+
+| Check                                                                          | Nx and devkit 23.3.3                                          | Nx and devkit 24.1.1     |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------- | ------------------------ |
+| Project graph, task definitions and task plans before setup and after rollback | Matched baseline                                              | Matched baseline         |
+| Inventory with default registrations                                           | Script at `host:build` and explicit target at `courier:build` | Same two overrides       |
+| Named members plus standalone, owner alone, API member alone                   | All passed                                                    | All passed               |
+| All four builds, then the API member with an implicit dependency on the owner  | One overlap in each plan                                      | One overlap in each plan |
+| Direct declaration on `edge-service` checking `host:compile`                   | Passed                                                        | Passed                   |
+
+Both consumers retained the original script and explicit command markers. The owner and API member each started `api-one`, and the jobs member started `jobs-one`. With an empty local cache, the three disjoint builds missed. After moving the output directories away, all three hit and restored byte-identical runnable files. Editing only the jobs marker invalidated both member builds while the standalone app hit. Reverting the edit restored all three original hashes.
+
+For replay, follow the [adoption audit](../audits/nest-660-native-adoption/README.md#replay-and-provenance) with the scoped registration. Install the published baseline first. Build the candidate with `yarn nx run nx-nest:build`, pack `packages/nest` with `npm pack --ignore-scripts` and replace only the installed plugin in the disposable consumer. Use the [setup and plan commands](../../packages/nest/README.md#check-native-task-and-output-ownership). The 23.3.3 consumer additionally resolved minimatch 10.2.5 to 11.0.13, semver 7.8.5 to 7.8.6 and undici 7.29.0 to 7.30.1 following registry audit findings. The exact peer floor 23.2.0 was excluded from execution after its audit. Neither the published peer range nor repository dependencies changed.
+
+The check consumes the JSON emitted by `--graph=stdout`, including `graph.nodes`, project dependencies, `tasks.tasks`, roots and both dependency maps. It accepts task ID strings and edges with an ID. The supported dependency forms are direct target names, direct project targets and dependency targets available on each dependency project. Flattened dependencies through projects missing a target, complex selectors, task overrides, opaque commands and continuous tasks require manual review. An unchanged export cannot prove that the caller selected every intended project. There is no distributed execution or concurrent invocation guarantee.

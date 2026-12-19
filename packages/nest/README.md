@@ -373,6 +373,73 @@ An existing Nest monorepo is discovered as one owner project. Native members wit
 Nx project metadata also receive their own named build targets; application
 members receive start targets. The member generators below add this metadata.
 
+### Check native task and output ownership
+
+When the default member and its Nest owner build the same application, both
+commands can write to the same output directory. Renaming a target can free it
+from a package script, but the two builds can still overwrite each other's files.
+
+Choose one existing Nx project to host a workspace-wide check. For example,
+after registering inference with `init`, use a project named `host`.
+
+```sh
+yarn nx g @anarchitects/nest:check-ownership-configuration --project=host --dry-run
+yarn nx g @anarchitects/nest:check-ownership-configuration --project=host
+yarn nx run host:check-ownership --outputStyle=static
+```
+
+Setup adds one target in `project.json` or the package's `nx.targets`. It runs
+no builds or installs. Repeating setup leaves an equivalent target alone.
+Use `--targetName=inspect-nest` if a script, an inferred or explicit target, or
+workspace defaults conflict. Resolve ambiguous project declarations first.
+You can also add this entry to the project's `targets` directly.
+
+```json
+{
+  "check-ownership": {
+    "executor": "@anarchitects/nest:check-ownership",
+    "cache": false
+  }
+}
+```
+
+The inventory is advisory. It lists effective commands by owner and member
+without printing their arguments. Check any overrides with `yarn nx show project host`.
+If the workspace cannot be resolved, the check fails.
+
+To gate a particular build, export its **exact** selection, including prerequisites.
+This shell example assumes custom `compile` targets and three projects that write
+to separate directories. Keep the export private, outside task inputs, on the
+machine running the check. It can contain project configuration and arguments.
+
+```sh
+set -e
+plan=$(mktemp)
+trap 'rm -f "$plan"' EXIT
+yarn nx run-many -t compile -p edge-service courier standalone --graph=stdout > "$plan"
+yarn nx run host:check-ownership --taskGraph="$plan" --outputStyle=static
+yarn nx run-many -t compile -p edge-service courier standalone
+```
+
+Relative paths start at the workspace root. An explicit `--taskGraph` requests
+strict validation. Missing, invalid or detectably stale plans fail. The check
+compares effective native commands, compiler writes and expanded cache outputs,
+including nested directories. If `host:compile` and `edge-service:compile` share
+an output, select just one. If a dependency brings the other back, review the
+prerequisites or give the builds distinct physical outputs. Serial execution
+can still overwrite files.
+
+Use a fresh Nx CLI JSON export with both `graph` and `tasks`. The check supports
+native TypeScript builds with literal workspace paths and verifiable dependencies.
+It fails closed for unsupported writers, starts or watches, CLI overrides,
+ambiguous paths, unverified compiler settings or missing native tasks. Review
+custom builders and complex dependency selectors manually. A passing check cannot
+detect an omitted project or lock the checkout against changes or other writers.
+
+Keep the check uncached, local, without prerequisites, outputs, persistent options
+or continuous execution. Neither `init` nor inference enables it. Existing projects
+need no migration. To roll back, remove the workflow step and only the target you added.
+
 ### Adopt an existing application
 
 If it already has `nest-cli.json` and project/package metadata, install the plugin
@@ -750,28 +817,29 @@ own configuration and test it separately.
 Run `yarn nx g @anarchitects/nest:<generator> --help` for its complete option list.
 All framework scaffolding follows stable NestJS 12 conventions.
 
-| Generator       | Alias    | Purpose                                                     |
-| --------------- | -------- | ----------------------------------------------------------- |
-| `init`          | —        | Validate Nest versions and register inference.              |
-| `application`   | —        | Independent Nest application/package.                       |
-| `sub-app`       | `app`    | Application member of a native Nest owner.                  |
-| `library`       | `lib`    | Native member or independent Nx-native library.             |
-| `configuration` | `config` | Add native Nest CLI configuration to an existing project.   |
-| `resource`      | `res`    | Transport-specific resource and optional CRUD entry points. |
-| `class`         | `cl`     | Class.                                                      |
-| `interface`     | `itf`    | TypeScript interface.                                       |
-| `module`        | `mo`     | Nest module.                                                |
-| `provider`      | `pr`     | Provider.                                                   |
-| `service`       | `s`      | Injectable service.                                         |
-| `controller`    | `co`     | Controller.                                                 |
-| `decorator`     | `d`      | Reflector decorator.                                        |
-| `filter`        | `f`      | Exception filter.                                           |
-| `gateway`       | `ga`     | WebSocket gateway.                                          |
-| `guard`         | `gu`     | Guard.                                                      |
-| `interceptor`   | `itc`    | Interceptor.                                                |
-| `middleware`    | `mi`     | Middleware.                                                 |
-| `pipe`          | `pi`     | Pipe.                                                       |
-| `resolver`      | `r`      | GraphQL resolver.                                           |
+| Generator                       | Alias    | Purpose                                                     |
+| ------------------------------- | -------- | ----------------------------------------------------------- |
+| `init`                          | —        | Validate Nest versions and register inference.              |
+| `check-ownership-configuration` | —        | Configure a workspace-wide check on one existing project.   |
+| `application`                   | —        | Independent Nest application/package.                       |
+| `sub-app`                       | `app`    | Application member of a native Nest owner.                  |
+| `library`                       | `lib`    | Native member or independent Nx-native library.             |
+| `configuration`                 | `config` | Add native Nest CLI configuration to an existing project.   |
+| `resource`                      | `res`    | Transport-specific resource and optional CRUD entry points. |
+| `class`                         | `cl`     | Class.                                                      |
+| `interface`                     | `itf`    | TypeScript interface.                                       |
+| `module`                        | `mo`     | Nest module.                                                |
+| `provider`                      | `pr`     | Provider.                                                   |
+| `service`                       | `s`      | Injectable service.                                         |
+| `controller`                    | `co`     | Controller.                                                 |
+| `decorator`                     | `d`      | Reflector decorator.                                        |
+| `filter`                        | `f`      | Exception filter.                                           |
+| `gateway`                       | `ga`     | WebSocket gateway.                                          |
+| `guard`                         | `gu`     | Guard.                                                      |
+| `interceptor`                   | `itc`    | Interceptor.                                                |
+| `middleware`                    | `mi`     | Middleware.                                                 |
+| `pipe`                          | `pi`     | Pipe.                                                       |
+| `resolver`                      | `r`      | GraphQL resolver.                                           |
 
 ### Select the destination
 
