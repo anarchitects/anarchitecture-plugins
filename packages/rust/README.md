@@ -131,6 +131,24 @@ Nx applies workspace target defaults. All actions except format accept
 features and native host. The plugin selects the actual Cargo package,
 manifest and profile. Scope feature options to packages that support them.
 
+For a single invocation, put executor options after `--` so Nx forwards
+them for validation. For example, if the crate defines both features, run
+
+```sh
+yarn nx run rust-example:cargo-test -- --features=first,second --noDefaultFeatures=true
+```
+
+The `@anarchitects/nx-rust:cargo` executor uses the inferred project and
+action. It runs from the Cargo workspace directory with the selected
+member's manifest, even when the Nx project uses a different name. Builds,
+checks, tests and Clippy use the discovered package name and version with
+`--frozen`. Formatting uses the member name and `fmt --check`. The executor
+passes arguments individually and keeps caller settings such as
+`RUSTC_WRAPPER`. It sets Cargo offline, disables automatic rustup installation
+and redirects Cargo's target and intermediate build directories to private
+temporary storage. Use a project-owned target for custom profiles, other
+hosts or triples, additional flags or persistent outputs.
+
 Targets declared at the crate root in `project.json` or `package.json#nx.targets`
 and included package scripts take precedence. The plugin skips those names
 entirely, leaving their commands, options, inputs, outputs, ordering and cache
@@ -219,6 +237,12 @@ For a missing project, check registration filters and the dependency's exact
 manifest location inside the Nx workspace. Discovery never runs a build,
 installs a toolchain or refreshes a lock. Cargo can create bookkeeping
 files in `CARGO_HOME`.
+Inferred tasks require macOS ARM64. Install Clippy for lint and rustfmt
+for format. When a task fails, inspect the reported manifest, command and
+Cargo diagnostics. For an identity mismatch, check the member name and
+refresh the Nx graph. For a skipped task, resolve its failed prerequisite
+first. A missing command, interruption or nonzero exit fails the run even
+when `VERCEL` is set.
 Use trusted checkouts and toolchain configurations. To stop discovery,
 remove the plugin registration. Native Cargo needs no Node or Nx installation.
 
@@ -227,7 +251,7 @@ remove the plugin registration. Native Cargo needs no Node or Nx installation.
 The local check targets macOS ARM64, Rust and Cargo 1.100.1, edition 2024,
 resolver 3 and Node 24.24.0. Host combinations are Nx and devkit 24.1.0
 with Yarn 4.19.0, and Nx and devkit 24.1.1 with Yarn 4.18.1.
-Other combinations are unverified.
+Other toolchain combinations are unverified.
 
 Run `yarn nx run nx-rust:test` for unit tests. Run
 `yarn nx run nx-rust:test-package` with Corepack, npm and the native tools
