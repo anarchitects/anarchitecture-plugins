@@ -8,6 +8,7 @@ import {
   mkdtempSync,
   readFileSync,
   readdirSync,
+  realpathSync,
   renameSync,
   rmSync,
   symlinkSync,
@@ -40,6 +41,15 @@ function pack() {
   const archive = join(temp, artifact.filename);
   assert.equal(artifact.name, plugin);
   const files = artifact.files.map((f) => f.path);
+  for (const file of files.filter((f) => /\.(js|d\.ts)$/.test(f))) {
+    assert.doesNotMatch(
+      execFileSync('tar', ['-xOf', archive, 'package/' + file], {
+        encoding: 'utf8',
+      }),
+      /['"](?:nx|@nx\/[^/'"]+)\/(?:dist\/)?src\//,
+      file
+    );
+  }
   assert(files.includes('dist/index.js') && files.includes('dist/index.d.ts'));
   assert(
     !files.some(
@@ -144,7 +154,7 @@ function nativeCheck() {
   const root = join(temp, 'native');
   const bin = join(temp, 'bin');
   mkdirSync(bin);
-  for (const tool of ['cargo', 'rustc']) {
+  for (const tool of ['cargo', 'rustc', 'rustdoc']) {
     symlinkSync(
       execFileSync('which', [tool], { encoding: 'utf8' }).trim(),
       join(bin, tool)
@@ -161,19 +171,20 @@ function nativeCheck() {
   for (const tool of ['node', 'nx']) {
     assert(!env.PATH.split(':').some((dir) => existsSync(join(dir, tool))));
   }
-  execFileSync(
-    'cargo',
-    [
-      'test',
-      '--lib',
-      '--workspace',
-      '--all-features',
-      '--frozen',
-      '--target-dir',
-      join(temp, 'native-target'),
-    ],
-    { cwd: root, env }
-  );
+  for (const action of ['build', 'test']) {
+    execFileSync(
+      'cargo',
+      [
+        action,
+        '--workspace',
+        '--all-features',
+        '--frozen',
+        '--target-dir',
+        join(temp, 'native-target'),
+      ],
+      { cwd: root, env }
+    );
+  }
   assert.deepEqual(snapshot(root), before);
   assert(!existsSync(join(root, 'target')));
   console.log('Native Cargo passed without Node or Nx');
@@ -226,8 +237,12 @@ function verify(archive, nx, yarn) {
   };
   const run = (cmd, args, cwd = root) =>
     execFileSync(cmd, args, { cwd, env, encoding: 'utf8' }).trim();
-  const conformance =
-    nx === '24.1.1' ? { '@nx/conformance': nx, '@nx/js': nx } : {};
+  const host = {
+    nx,
+    '@nx/devkit': nx,
+    '@nx/js': nx,
+    ...(nx === '24.1.1' ? { '@nx/conformance': nx } : {}),
+  };
   writeFileSync(
     join(root, 'package.json'),
     JSON.stringify({
@@ -235,9 +250,8 @@ function verify(archive, nx, yarn) {
       name: 'rust-consumer',
       packageManager: 'yarn@' + yarn,
       devDependencies: {
-        nx,
-        '@nx/devkit': nx,
-        ...conformance,
+        ...host,
+        typescript: '6.0.3',
         [plugin]: 'file:' + archive,
       },
     })
@@ -255,7 +269,21 @@ function verify(archive, nx, yarn) {
     npm_config_offline: 'true',
   });
   const require = createRequire(join(root, 'package.json'));
-  for (const peer of ['nx', '@nx/devkit', ...Object.keys(conformance)])
+  const installed = createRequire(require.resolve(plugin));
+  assert.equal(
+    realpathSync(require.resolve(plugin + '/package.json')),
+    join(realpathSync(root), 'node_modules', plugin, 'package.json')
+  );
+  for (const peer of ['nx', '@nx/devkit']) {
+    const file = peer + '/package.json';
+    assert.equal(installed.resolve(file), require.resolve(file));
+    assert.equal(
+      createRequire(require.resolve('@nx/devkit')).resolve(file),
+      require.resolve(file)
+    );
+  }
+  assert.equal(require('typescript/package.json').version, '6.0.3');
+  for (const peer of Object.keys(host))
     assert.equal(require(peer + '/package.json').version, nx);
   const { createNodes, createNodesV2, createDependencies } = require(plugin);
   assert.equal(typeof createDependencies, 'function');
@@ -321,6 +349,30 @@ function verify(archive, nx, yarn) {
     assert.throws(discover, /ENOENT/);
     process.env.PATH = join(temp, 'bin');
     assert.equal(discover().length, 2);
+    for (const [invalid, diagnostic] of [
+      [{ unknown: true }, /Unknown option nx-rust.unknown/],
+      [{ targetNames: { lint: 'cargo-test' } }, /maps multiple actions/],
+      [
+        {
+          members: {
+            [manifests[1]]: { projectName: 'rust-modeling-metamodel' },
+          },
+        },
+        /both claim rust-modeling-metamodel/,
+      ],
+    ]) {
+      assert.throws(
+        () => createNodes[1](manifests, invalid, context),
+        diagnostic
+      );
+    }
+    const project = join(root, core, 'project.json');
+    writeFileSync(
+      project,
+      JSON.stringify({ name: 'wrong-root', root: metamodel })
+    );
+    assert.throws(discover, /Align the project root/);
+    rmSync(project);
     const lock = join(root, 'Cargo.lock');
     renameSync(lock, lock + '.saved');
     assert.throws(discover, /missing Cargo.lock/);
@@ -374,9 +426,36 @@ try {
   process.env.CARGO_HTTP_TIMEOUT = '2';
   process.env.CARGO_NET_RETRY = '0';
   const archive = pack();
+  console.log(
+    'Candidate base',
+    execFileSync('git', ['rev-parse', 'HEAD'], {
+      cwd: repo,
+      encoding: 'utf8',
+    }).trim(),
+    process.version,
+    process.platform,
+    process.arch
+  );
+  for (const [tool, ...args] of [
+    ['rustc', '-vV'],
+    ['cargo', '-vV'],
+    ['cargo', 'clippy', '--version'],
+    ['rustfmt', '--version'],
+    ['cc', '--version'],
+    ['ld', '-version_details'],
+    ['xcrun', '--sdk', 'macosx', '--show-sdk-version'],
+    ['sw_vers', '-productVersion'],
+  ]) {
+    const info = execFileSync(tool, args, { encoding: 'utf8' }).trim();
+    console.log(
+      tool,
+      args.join(' '),
+      tool === 'ld' ? JSON.parse(info).version : info.split('\n')[0]
+    );
+  }
   nativeCheck();
-  verify(archive, '24.1.0', '4.19.0');
   verify(archive, '24.1.1', '4.18.1');
+  verify(archive, '24.1.0', '4.19.0');
   // Let any queued connections reach the listener after the synchronous hooks.
   await setImmediate();
   await setImmediate();
