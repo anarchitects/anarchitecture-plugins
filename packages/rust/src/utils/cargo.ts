@@ -12,7 +12,7 @@ export interface CargoPackage {
 
 export interface CargoMember extends CargoPackage {
   defaultMember: boolean;
-  dependencies: CargoPackage[];
+  dependencies: (CargoPackage & { devOnly: boolean })[];
 }
 
 function cargo(manifest: string, command: string, ...args: string[]): string {
@@ -169,7 +169,7 @@ function parseWorkspace(data: unknown, manifest: string): CargoMember[] {
   );
 
   const defaults = new Set(data.workspace_default_members);
-  const dependencies = new Map<string, CargoPackage[]>();
+  const dependencies = new Map<string, CargoMember['dependencies']>();
   check(
     object(data.resolve) && Array.isArray(data.resolve.nodes),
     'missing dependency resolution'
@@ -193,7 +193,10 @@ function parseWorkspace(data: unknown, manifest: string): CargoMember[] {
           dep.dep_kinds.every(supportedCondition),
         `missing or unsupported dependency conditions for ${node.id} -> ${pkg.id}`
       );
-      return pkg;
+      return {
+        ...pkg,
+        devOnly: dep.dep_kinds.every((condition) => condition.kind === 'dev'),
+      };
     });
     const ids = new Set(resolved.map((pkg) => pkg.id));
     check(

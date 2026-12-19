@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/schema",
+  "title": "Inferred Cargo task",
+  "type": "object",
+  "properties": {
+    "features": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "description": "Cargo features to activate for this package."
+    },
+    "noDefaultFeatures": {
+      "type": "boolean",
+      "description": "Disable the selected package's default features."
+    },
+    "target": {
+      "type": "string",
+      "enum": ["aarch64-apple-darwin"],
+      "description": "Native Rust target triple."
+    }
+  },
+  "additionalProperties": false
+}

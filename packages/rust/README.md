@@ -1,9 +1,9 @@
 # @anarchitects/nx-rust
 
-Discover Cargo workspace members and their local dependencies in the Nx
-project graph. Cargo resolves the workspace offline. Nx uses the resulting
-edges to select affected projects. Keep explicit targets and cross-language
-dependencies in the consumer workspace.
+Discover Cargo workspace members, local dependencies and six tasks per
+crate without generating project files. Nx selects affected projects and
+schedules tasks. Cargo resolves the workspace offline and runs native work.
+Keep binding and packaging tasks in the consumer workspace.
 
 ## Try a local archive
 
@@ -73,9 +73,75 @@ give the member an Nx name.
   Existing explicit project names take precedence. Give unnamed members
   a `projectName` or accept the `rust-` prefix. Conflicting names,
   duplicate selectors and stale mappings fail discovery.
-- The plugin validates `targetNames` at plugin and member level for the
-  [planned actions](https://github.com/anarchitects/anarchitecture-plugins/blob/main/docs/architecture/nx-rust-first-release.md#targets-and-execution).
-  No targets are inferred yet.
+
+## Run a task
+
+Run `yarn nx run rust-example:cargo-test` to test one package. To inspect
+the schedule without running Cargo tasks, use
+`yarn nx run-many -p rust-example -t cargo-test --graph=tasks.json`.
+
+| Action         | Default Nx target     | Cargo operation              | Prerequisite on each local dependency |
+| -------------- | --------------------- | ---------------------------- | ------------------------------------- |
+| `build`        | `cargo-build`         | Build with profile `dev`     | Dev build                             |
+| `buildRelease` | `cargo-build-release` | Build with profile `release` | Release build                         |
+| `check`        | `cargo-check`         | Check                        | None                                  |
+| `test`         | `cargo-test`          | Test with profile `test`     | Dev build including dev dependencies  |
+| `lint`         | `cargo-lint`          | Clippy                       | None                                  |
+| `format`       | `cargo-format`        | `fmt --check`                | None                                  |
+
+Builds skip dev-only dependencies. Tests include them. Cargo handles
+compilation within each task. Format reports differences without writing
+source files. Run native `cargo fmt` separately to apply formatting.
+
+### Choose target names and options
+
+This example renames dev builds, disables lint globally and enables it for
+one member. Replace the manifest path and feature with values from your workspace.
+
+```json
+{
+  "plugins": [
+    {
+      "plugin": "@anarchitects/nx-rust",
+      "options": {
+        "targetNames": { "build": "native-dev", "lint": false },
+        "members": {
+          "crates/example/Cargo.toml": { "targetNames": { "lint": "clippy" } }
+        }
+      }
+    }
+  ],
+  "targetDefaults": {
+    "cargo-test": {
+      "options": { "features": ["extra"], "noDefaultFeatures": true }
+    }
+  }
+}
+```
+
+Member settings override plugin settings per action. Use distinct names or
+`false` to opt out. Task prerequisites follow the producer's configured
+name. If a producer opts out, provide an explicit build with the plugin-wide
+name (or the default name when disabled globally). Otherwise enable the
+producer or take ownership of the dependent target.
+
+Nx applies workspace target defaults. All actions except format accept
+`features` (a list), `noDefaultFeatures` (a boolean) and `target` (only
+`aarch64-apple-darwin` in this preview). Omit them for the package's default
+features and native host. The plugin selects the actual Cargo package,
+manifest and profile. Scope feature options to packages that support them.
+
+Targets declared at the crate root in `project.json` or `package.json#nx.targets`
+and included package scripts take precedence. The plugin skips those names
+entirely, leaving their commands, options, inputs, outputs, ordering and cache
+policy to Nx. Keep explicit builds that stage binaries for downstream tasks.
+
+**Inferred tasks are uncached.** Their inputs cover project sources,
+dependency defaults, workspace manifest and lock, Cargo configuration,
+toolchain files and `nx.json`. They use temporary Cargo output directories
+and declare `outputs: []`. Even a successful inferred build discards its
+scratch directory. It verifies compilation without staging a distributable.
+Narrow any conflicting cache defaults to your explicit targets.
 
 ## Project ownership and moves
 
@@ -102,6 +168,9 @@ types. Move this plugin first or narrow the earlier registration with
 roots, especially when they read different files at the same root. If
 another plugin owns a crate, disable its Rust member or exclude its manifest.
 An incoming dependency still needs an Nx project at the exact crate root.
+If a later provider replaces an inferred command, rename the action, disable
+it in `targetNames` or filter the other plugin. Nx exposes the final executor
+and registered plugins, so diagnostics can list several possible owners.
 
 ## Reading the graph
 
@@ -122,7 +191,7 @@ The graph includes normal, build and dev dependencies across all features
 and target conditions. A change can affect extra projects when a feature
 is off or the current host skips a dependency. Each local pair contributes
 one implicit edge because workspace settings and locks can change resolution
-without changing a member manifest. This preview adds no task prerequisites.
+without changing a member manifest. Check the task schedule separately.
 
 Keep edges from npm or Python distributions to their input projects in
 the distribution's `implicitDependencies`. For example, an npm project can
@@ -130,7 +199,7 @@ list both private bindings. Changing one binding then selects its distribution
 and downstream applications. The plugin assigns no binding or release roles.
 When upgrading from discovery alone, compare the inferred graph with your
 explicit edges before removing any redundant Cargo links. Restore those
-links before removing the plugin.
+links and any tasks you removed before unregistering the plugin.
 
 ## Offline requirements and troubleshooting
 
@@ -147,7 +216,7 @@ command fails, repair the native workspace or provision missing dependencies
 before retrying Nx. For incomplete dependency IDs or unsupported conditions,
 check the reported member and resolution with the verified Cargo version.
 For a missing project, check registration filters and the dependency's exact
-manifest location inside the Nx workspace. The plugin never runs a build,
+manifest location inside the Nx workspace. Discovery never runs a build,
 installs a toolchain or refreshes a lock. Cargo can create bookkeeping
 files in `CARGO_HOME`.
 Use trusted checkouts and toolchain configurations. To stop discovery,
@@ -162,11 +231,14 @@ Other combinations are unverified.
 
 Run `yarn nx run nx-rust:test` for unit tests. Run
 `yarn nx run nx-rust:test-package` with Corepack, npm and the native tools
-available to verify one archive on both hosts. Yarn can access the registry
+including Clippy and rustfmt available to verify one archive on both hosts.
+Yarn can access the registry
 to provision the temporary hosts before discovery. The separate native
 check builds only in temporary storage. The packed test checks split,
 nested and relocated workspaces, the branded Cargo rename and exact
-affected sets. On Nx 24.1.1 it also compares Cargo edges with Nx before
+affected sets. It runs the six actions, checks task order, executes an
+explicitly staged probe from Node and verifies reuse of an unchanged
+project-owned sibling task. On Nx 24.1.1 it also compares Cargo edges with Nx before
 running consumer-only `@nx/conformance` checks for both dependency directions.
 
 Report problems in [Plugins issues](https://github.com/anarchitects/anarchitecture-plugins/issues)

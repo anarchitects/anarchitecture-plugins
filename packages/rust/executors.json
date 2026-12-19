@@ -1,0 +1,9 @@
+{
+  "executors": {
+    "cargo": {
+      "implementation": "./dist/executors/cargo/executor",
+      "schema": "./schemas/cargo.json",
+      "description": "Run the inferred Cargo action for a workspace member."
+    }
+  }
+}

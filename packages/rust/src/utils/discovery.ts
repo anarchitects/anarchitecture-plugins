@@ -2,7 +2,7 @@ import { readFileSync, realpathSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
 import { parse } from 'smol-toml';
 import { locateWorkspace, readWorkspace } from './cargo';
-import { inside, selectors, type RustPluginOptions } from './options';
+import { defaults, inside, selectors, type RustPluginOptions } from './options';
 
 function exclusions(manifest: string): string[] {
   let workspace;
@@ -78,9 +78,15 @@ export function discover(
       const file = candidates.get(path);
       const member = overrides.get(path);
       if (!file || member?.enabled === false) continue;
-      const dependencies = pkg.dependencies
-        .filter((dep) => dep.source === null)
-        .map((dep) => relative(root, dep.manifest_path));
+      const local = pkg.dependencies.filter((dep) => dep.source === null);
+      const dependencies = (includeDev: boolean) =>
+        [
+          ...new Set(
+            local
+              .filter((dep) => includeDev || !dep.devOnly)
+              .map((dep) => relative(root, dep.manifest_path))
+          ),
+        ].sort();
       const external = pkg.dependencies
         .filter((dep) => dep.source !== null)
         .map((dep) => `${dep.name}@${dep.version}`);
@@ -88,12 +94,18 @@ export function discover(
         file,
         root: relative(root, dirname(path)) || '.',
         projectName: member?.projectName,
+        targetNames: {
+          ...defaults,
+          ...options.targetNames,
+          ...member?.targetNames,
+        },
+        buildDependencies: dependencies(false),
         cargo: {
           packageName: pkg.name,
           packageVersion: pkg.version,
           workspaceManifest: relative(root, manifest),
           defaultMember: pkg.defaultMember,
-          localDependencies: [...new Set(dependencies)].sort(),
+          localDependencies: dependencies(true),
           externalDependencies: [...new Set(external)].sort(),
         },
       });

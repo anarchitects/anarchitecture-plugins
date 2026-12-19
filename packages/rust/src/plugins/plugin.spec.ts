@@ -123,7 +123,7 @@ it('takes one frozen snapshot per batch, deduplicates aliases and honors Cargo e
     'via-link/lib/Cargo.toml',
   ]);
   expect(projects).toHaveLength(2);
-  expect(projects[0][1].projects?.['.']).toEqual({
+  expect(projects[0][1].projects?.['.']).toMatchObject({
     name: 'rust-parent',
     metadata: {
       nxRust: { project: 'rust-parent', root: '.' },
@@ -173,6 +173,127 @@ it('takes one frozen snapshot per batch, deduplicates aliases and honors Cargo e
   expect(
     updated[0][1].projects?.['.'].metadata?.cargo.localDependencies
   ).toEqual([]);
+});
+
+it('declares all six uncached actions and their shared workspace inputs', async () => {
+  const { projects } = await graph();
+  const { targets, metadata } = projects['rust-parent'];
+  expect(metadata?.nxRust.actions).toEqual({
+    'cargo-build': 'build',
+    'cargo-build-release': 'buildRelease',
+    'cargo-check': 'check',
+    'cargo-test': 'test',
+    'cargo-lint': 'lint',
+    'cargo-format': 'format',
+  });
+  expect(Object.keys(targets ?? {})).toEqual(
+    Object.keys(metadata?.nxRust.actions)
+  );
+  for (const task of Object.values(targets ?? {})) {
+    expect(task).toMatchObject({
+      executor: name + ':cargo',
+      cache: false,
+      outputs: [],
+      inputs: expect.arrayContaining([
+        '{projectRoot}/**/*',
+        '^default',
+        '{workspaceRoot}/Cargo.toml',
+        '{workspaceRoot}/Cargo.lock',
+      ]),
+    });
+  }
+});
+
+it('rejects a merged default that enables caching for an unproven inferred task', async () => {
+  const { projects, edges } = await graph();
+  const task = projects['rust-lib'].targets?.['cargo-check'];
+  if (!task) throw new Error('Missing inferred check');
+  task.cache = true;
+  expect(edges).toThrow(
+    /rust-lib:cargo-check.*targetDefaults.*explicit target/
+  );
+});
+
+it('omits project targets, package targets and included scripts, preserving the remaining actions', async () => {
+  write(
+    'project.json',
+    JSON.stringify({ targets: { verify: { command: 'check' } } })
+  );
+  write(
+    'package.json',
+    JSON.stringify({
+      name: 'root',
+      scripts: { 'cargo-test': 'test', 'cargo-format': 'fmt' },
+      nx: {
+        includedScripts: ['cargo-test'],
+        targets: { 'cargo-build': { executor: 'other:build' } },
+      },
+    })
+  );
+  const { projects } = await graph({
+    targetNames: { check: 'verify', lint: false },
+  });
+  expect(Object.keys(projects.root.targets ?? {}).sort()).toEqual([
+    'cargo-build-release',
+    'cargo-format',
+  ]);
+});
+
+it('keeps dev-only edges for affected selection and test builds without a build cycle', async () => {
+  const snapshot = metadata();
+  const [parent, child] = snapshot.resolve.nodes;
+  output = JSON.stringify({
+    ...snapshot,
+    resolve: {
+      nodes: [
+        parent,
+        {
+          ...child,
+          dependencies: [parent.id],
+          deps: [
+            {
+              pkg: parent.id,
+              name: 'parent',
+              dep_kinds: [{ kind: 'dev', target: null }],
+            },
+          ],
+        },
+      ],
+    },
+  });
+  const { projects, edges } = await graph({
+    targetNames: { build: 'dev' },
+    members: { [nested]: { targetNames: { build: 'compile' } } },
+  });
+  expect(edges()).toHaveLength(2);
+  expect(projects['rust-parent'].targets?.dev.dependsOn).toEqual([
+    { projects: ['rust-lib'], target: 'compile' },
+  ]);
+  const targets = projects['rust-lib'].targets;
+  expect(targets?.compile.dependsOn).toEqual([]);
+  expect(targets?.['cargo-build-release'].dependsOn).toEqual([]);
+  expect(targets?.['cargo-test'].dependsOn).toEqual([
+    { projects: ['rust-parent'], target: 'dev' },
+  ]);
+});
+
+it('requires a producer for each enabled action and accepts an explicit equivalent', async () => {
+  const options = {
+    targetNames: { build: 'dev' },
+    members: { [nested]: { targetNames: { build: false } } },
+  } as const;
+  expect(() => nodes(options)).toThrow(
+    /requires rust-lib:dev.*explicit equivalent/
+  );
+  write(
+    'nested/lib/project.json',
+    JSON.stringify({ targets: { dev: { command: 'cargo build' } } })
+  );
+  const { projects } = await graph(options);
+  expect(projects['rust-lib'].targets?.dev).toBeUndefined();
+  expect(projects['rust-parent'].targets?.['cargo-test'].dependsOn).toEqual([
+    { projects: ['rust-lib'], target: 'dev' },
+  ]);
 });
 
 it('locates the parent via a filtered member and only emits selected members', async () => {
@@ -253,6 +374,7 @@ it.each([
     /multiple actions/,
   ],
   [{ targetNames: { test: '' } }, /nonempty/],
+  [{ targetNames: { test: '__proto__' } }, /different target name/],
   [{ members: { [nested]: { enabled: 0 } } }, /boolean/],
 ] as const)('rejects invalid options %j', (options, pattern) => {
   expect(() => nodes(options as RustPluginOptions)).toThrow(pattern);
@@ -358,10 +480,23 @@ it('joins opaque IDs to exact roots, deduplicates aliases and keeps external ver
 it.each(['filtered', 'disabled'])(
   'requires an exact owner for a %s path dependency',
   async (mode) => {
-    const { projects, edges } =
-      mode === 'filtered'
-        ? await graph({}, [manifest])
-        : await graph({ members: { [nested]: { enabled: false } } });
+    const options =
+      mode === 'filtered' ? {} : { members: { [nested]: { enabled: false } } };
+    const candidates = mode === 'filtered' ? [manifest] : files;
+    expect(() => nodes(options, candidates)).toThrow(
+      /rust-parent.*nested\/lib\/Cargo.toml.*exact root/
+    );
+    write(
+      'nested/lib/project.json',
+      JSON.stringify({
+        name: 'explicit',
+        targets: {
+          'cargo-build': { command: 'cargo build' },
+          'cargo-build-release': { command: 'cargo build --release' },
+        },
+      })
+    );
+    const { projects, edges } = await graph(options, candidates);
     projects.distribution = { root: 'nested' };
     expect(edges).toThrow(/rust-parent.*nested\/lib\/Cargo.toml.*exact root/);
     projects.explicit = { root: 'nested/lib' };

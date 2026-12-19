@@ -7,11 +7,17 @@ import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { discover } from '../utils/discovery';
 import { checkRegistrations, localEdges } from '../utils/graph';
-import type { RustPluginOptions } from '../utils/options';
+import {
+  name,
+  defaults,
+  inside,
+  type RustPluginOptions,
+} from '../utils/options';
+import { inferTargets, type Owner } from '../utils/targets';
 
-export const name = '@anarchitects/nx-rust';
+export { name };
 
-function explicitName(workspaceRoot: string, root: string) {
+function explicitProject(workspaceRoot: string, root: string) {
   const directory = join(workspaceRoot, root);
   const project = join(directory, 'project.json');
   const pkg = join(directory, 'package.json');
@@ -35,43 +41,84 @@ function explicitName(workspaceRoot: string, root: string) {
       `${project} claims ${projectName} and ${pkg} claims ${packageJson.nx.name}. Align the explicit Nx names or separate the roots.`
     );
   }
-  return projectName ?? packageJson?.nx?.name ?? packageJson?.name;
+  const scripts = Object.keys(packageJson?.scripts ?? {}).filter(
+    (key) => packageJson?.nx?.includedScripts?.includes(key) ?? true
+  );
+  return {
+    name: projectName ?? packageJson?.nx?.name ?? packageJson?.name,
+    explicit: new Set([
+      ...Object.keys(config?.targets ?? {}),
+      ...Object.keys(packageJson?.nx?.targets ?? {}),
+      ...scripts,
+    ]),
+  };
 }
 
 export const createNodes: CreateNodes<RustPluginOptions> = [
   '**/Cargo.toml',
   (files, options = {}, { workspaceRoot, nxJsonConfiguration }) => {
     const names = new Map<string, string>();
-    return discover(workspaceRoot, files, options).map(
-      ({ file, root, projectName, cargo }) => {
-        const owner = explicitName(workspaceRoot, root);
-        if (owner && projectName && owner !== projectName) {
-          throw new Error(
-            `${file}: configured project ${projectName} conflicts with explicit owner ${owner}. Update the member mapping.`
-          );
-        }
-        const project = owner ?? projectName ?? `rust-${cargo.packageName}`;
-        checkRegistrations(nxJsonConfiguration.plugins, name, file, project);
-        if (names.has(project))
-          throw new Error(
-            `${file} and ${names.get(
-              project
-            )} both claim ${project}. Assign unique project names.`
-          );
-        names.set(project, file);
-        return [
-          file,
-          {
-            projects: {
-              [root]: {
-                name: project,
-                metadata: { cargo, nxRust: { project, root } },
-              },
+    const members = discover(workspaceRoot, files, options);
+    const owners = new Map<string, Owner>();
+    const resolved = members.map((member) => {
+      const { file, root, projectName, cargo, targetNames } = member;
+      const { name: owner, explicit } = explicitProject(workspaceRoot, root);
+      if (owner && projectName && owner !== projectName) {
+        throw new Error(
+          `${file}: configured project ${projectName} conflicts with explicit owner ${owner}. Update the member mapping.`
+        );
+      }
+      const project = owner ?? projectName ?? `rust-${cargo.packageName}`;
+      if (names.has(project))
+        throw new Error(
+          `${file} and ${names.get(
+            project
+          )} both claim ${project}. Assign unique project names.`
+        );
+      names.set(project, file);
+      const identity = { project, explicit, targetNames };
+      owners.set(root, identity);
+      return { member, owner: identity };
+    });
+
+    function ownerAt(root: string) {
+      const owner = owners.get(root);
+      if (owner) return owner;
+      if (!inside(workspaceRoot, resolve(workspaceRoot, root))) return;
+      const { name: project, explicit } = explicitProject(workspaceRoot, root);
+      if (!project) return;
+      const external = { project, explicit };
+      owners.set(root, external);
+      return external;
+    }
+
+    return resolved.map(({ member, owner }) => {
+      const { file, root, cargo } = member;
+      const { project } = owner;
+      const { targets, actions } = inferTargets(member, owner, ownerAt, {
+        ...defaults,
+        ...options.targetNames,
+      });
+      checkRegistrations(
+        nxJsonConfiguration.plugins,
+        name,
+        file,
+        project,
+        Object.keys(targets)
+      );
+      return [
+        file,
+        {
+          projects: {
+            [root]: {
+              name: project,
+              targets,
+              metadata: { cargo, nxRust: { project, root, actions } },
             },
           },
-        ] as const;
-      }
-    );
+        },
+      ] as const;
+    });
   },
 ];
 

@@ -1,7 +1,9 @@
 import { realpathSync } from 'node:fs';
 import { basename, isAbsolute, relative, resolve, sep } from 'node:path';
 
-const defaults = {
+export const name = '@anarchitects/nx-rust';
+
+export const defaults = {
   build: 'cargo-build',
   buildRelease: 'cargo-build-release',
   check: 'cargo-check',
@@ -10,7 +12,8 @@ const defaults = {
   format: 'cargo-format',
 };
 
-type TargetNames = Partial<Record<keyof typeof defaults, string | false>>;
+export type Action = keyof typeof defaults;
+type TargetNames = Partial<Record<Action, string | false>>;
 
 export interface RustMemberOptions {
   enabled?: boolean;
@@ -40,7 +43,7 @@ function fields(value: unknown, context: string, allowed?: string[]) {
   }
 }
 
-function name(value: unknown, context: string) {
+function validateName(value: unknown, context: string) {
   if (typeof value !== 'string' || !value.trim())
     throw new Error(`${context} must be a nonempty name`);
 }
@@ -58,7 +61,9 @@ function validateTargets(
     ...targets,
   })) {
     if (target === false) continue;
-    name(target, `${context}.${action}`);
+    validateName(target, `${context}.${action}`);
+    if (target === '__proto__')
+      throw new Error(`${context}.${action} must use a different target name`);
     if (names.has(target))
       throw new Error(
         `${context} maps multiple actions to ${target}. Choose distinct target names.`
@@ -73,7 +78,7 @@ export function inside(root: string, path: string): boolean {
 }
 
 export function manifestPath(root: string, file: string): string {
-  name(file, 'Manifest path');
+  validateName(file, 'Manifest path');
   if (
     isAbsolute(file) ||
     basename(file) !== 'Cargo.toml' ||
@@ -144,7 +149,7 @@ export function selectors(
     if (member.enabled !== undefined && typeof member.enabled !== 'boolean')
       throw new Error(`${file}: enabled must be a boolean`);
     if (member.projectName !== undefined)
-      name(member.projectName, `${file} projectName`);
+      validateName(member.projectName, `${file} projectName`);
     if (member.targetNames !== undefined)
       validateTargets(`${file} targetNames`, member.targetNames, targetNames);
     overrides.set(path, member);

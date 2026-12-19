@@ -15,7 +15,8 @@ export function checkRegistrations(
   plugins: PluginConfiguration[] = [],
   provider: string,
   file: string,
-  project: string
+  project: string,
+  targets: string[]
 ) {
   const registrations = plugins.map((p) =>
     typeof p === 'string' ? { plugin: p } : p
@@ -32,7 +33,9 @@ export function checkRegistrations(
       : candidates.slice(1).find((p) => p.plugin === provider);
   if (other) {
     throw new Error(
-      `${file} (${project}): ${provider} cannot verify ownership alongside plugins[${registrations.indexOf(
+      `${file} (${project}, targets: ${targets.join(
+        ', '
+      )}): ${provider} cannot verify ownership alongside plugins[${registrations.indexOf(
         other
       )}] ${
         other.plugin
@@ -75,14 +78,14 @@ export function localEdges(
 
   const root = realpathSync(workspaceRoot);
   const selected = new Set<string>();
+  const registrations = nxJsonConfiguration.plugins?.map((p) =>
+    typeof p === 'string' ? p : p.plugin
+  );
   const members = sources.map((source) => {
     const { root: projectRoot, metadata } = projects[source];
     const expected = metadata?.nxRust;
     const file = join(projectRoot, 'Cargo.toml');
     if (expected.project !== source || expected.root !== projectRoot) {
-      const registrations = nxJsonConfiguration.plugins?.map((p) =>
-        typeof p === 'string' ? p : p.plugin
-      );
       throw new Error(
         `${provider} claims ${expected.project} at ${
           expected.root
@@ -90,6 +93,27 @@ export function localEdges(
           ', '
         )}). Align names, filter competing plugins or disable the member.`
       );
+    }
+    for (const target of Object.keys(expected.actions ?? {})) {
+      const resolved = projects[source].targets?.[target];
+      if (
+        resolved?.executor !== `${provider}:cargo` ||
+        resolved.options?.command ||
+        resolved.options?.commands
+      ) {
+        throw new Error(
+          `${file} (${source}:${target}): ${provider} conflicts with ${
+            resolved?.executor ?? 'another provider'
+          } among ${registrations?.join(
+            ', '
+          )}. Rename the target, filter competing plugins or disable the action in targetNames.`
+        );
+      }
+      if (resolved.cache) {
+        throw new Error(
+          `${source}:${target} cannot cache unverified Cargo outputs. Narrow targetDefaults or define an explicit target.`
+        );
+      }
     }
     const dependencies: unknown = metadata?.cargo?.localDependencies;
     if (
