@@ -139,14 +139,37 @@ Before requesting review:
 
 ## Commit Messages
 
-Use clear, conventional commit messages when possible:
+Use [Conventional Commits](docs/adr/adr-package-initial-release-and-nx-versioning.md).
+For package work, use the exact project name from `yarn nx show projects`.
+Use an unscoped commit for repository-wide work. Keep changes to released
+and unreleased packages separate.
 
-- `feat: add inferred targets for <plugin>`
-- `fix: correct <behavior> in <plugin>`
-- `docs: update <plugin> usage`
-- `chore: refactor internal <module>`
+Before the first release, use non-breaking `init` commits such as
+`init(nx-rust): verify the packed installation`. Only an explicit first
+release selects `0.0.1`. After publication, stop using `init` for that project.
+
+[Nx Release](nx.json) versions projects independently. For a released
+`0.x` package, features and fixes bump the patch and breaking changes bump
+the minor. Moving to `1.0.0` needs a separate owner decision. From `1.x`
+onward, features bump the minor and breaking changes bump the major.
+
+| Type                                                                                | Bump without a breaking change    |
+| ----------------------------------------------------------------------------------- | --------------------------------- |
+| `feat`                                                                              | Minor, adjusted to patch on `0.x` |
+| `fix`, `perf`, `refactor`, `revert`                                                 | Patch                             |
+| `build`, `chore`, `ci`, `docs`, `e2e`, `examples`, `init`, `style`, `test`, `types` | None                              |
+
+Examples for released projects and repository-wide work
+
+- `feat(nx-js): infer a new target`
+- `fix(nx-typeorm): preserve existing configuration`
+- `docs: update workspace prerequisites`
 
 ## Release publication and recovery
+
+For the first Rust plugin release, follow the
+[candidate checks and outstanding release gates](docs/releases/nx-rust-0.0.1.md).
+Hold dispatch and recovery for that package until those gates are met.
 
 Main CI and Publish use Nx Cloud by default. The repository Actions variable
 `NX_CLOUD_ENABLED=false` temporarily runs both workflows on GitHub runners

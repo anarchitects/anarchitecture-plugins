@@ -87,7 +87,8 @@
   "release": {
     "version": {
       "preVersionCommand": "yarn nx run-many -t build",
-      "conventionalCommits": true
+      "conventionalCommits": true,
+      "adjustSemverBumpsForZeroMajorVersion": true
     },
     "projectsRelationship": "independent",
     "changelog": {
@@ -106,7 +107,25 @@
         },
         "init": {
           "semverBump": "none",
-          "message": "init: initial commit"
+          "changelog": {
+            "title": "Initial implementation",
+            "hidden": false
+          }
+        },
+        "perf": {
+          "semverBump": "patch"
+        },
+        "revert": {
+          "semverBump": "patch"
+        },
+        "build": {
+          "semverBump": "none"
+        },
+        "types": {
+          "semverBump": "none"
+        },
+        "examples": {
+          "semverBump": "none"
         },
         "docs": {
           "semverBump": "none"

@@ -24,6 +24,9 @@ import { verifyGraph } from './rust-graph.mjs';
 const repo = resolve(import.meta.dirname, '../..');
 const temp = mkdtempSync(join(tmpdir(), 'nx-rust-'));
 const plugin = '@anarchitects/nx-rust';
+const manifest = JSON.parse(
+  readFileSync(join(repo, 'packages/rust/package.json'), 'utf8')
+);
 
 function pack() {
   const cwd = join(repo, 'packages/rust');
@@ -38,8 +41,11 @@ function pack() {
       }
     )
   );
-  const archive = join(temp, artifact.filename);
+  const archive = join(temp, 'nx-rust.tgz');
+  renameSync(join(temp, artifact.filename), archive);
   assert.equal(artifact.name, plugin);
+  assert.equal(artifact.version, manifest.version);
+  assert.equal(manifest.publishConfig.access, 'public');
   const files = artifact.files.map((f) => f.path);
   for (const file of files.filter((f) => /\.(js|d\.ts)$/.test(f))) {
     assert.doesNotMatch(
@@ -242,6 +248,7 @@ function quickStart(root, run, specifier) {
     return run('corepack', ['yarn', 'nx', ...args]);
   };
   assert(readme.includes('yarn nx add ' + specifier));
+  assert.match(readme, /^yarn nx add @anarchitects\/nx-rust@0\.0\.1$/m);
   const config = join(root, 'nx.json');
   const [registration, scoped, renamed, cached] = Array.from(
     readme.matchAll(/```json\n([\s\S]*?)\n```/g),
@@ -314,6 +321,10 @@ function verify(archive, nx, yarn) {
     NX_DAEMON: 'false',
     NX_NO_CLOUD: 'true',
     NX_ISOLATE_PLUGINS: 'true',
+    // The outer build may bypass cache. The disposable hosts must exercise
+    // their own local cache, including explicit --skipNxCache rollback runs.
+    NX_SKIP_NX_CACHE: 'false',
+    NX_DISABLE_NX_CACHE: 'false',
     YARN_ENABLE_SCRIPTS: 'false',
     YARN_ENABLE_IMMUTABLE_INSTALLS: 'false',
     CARGO_HOME: home,
@@ -375,6 +386,25 @@ function verify(archive, nx, yarn) {
   });
   const require = createRequire(join(root, 'package.json'));
   const installed = createRequire(require.resolve(plugin));
+  const installedManifest = require(plugin + '/package.json');
+  assert.equal(installedManifest.name, plugin);
+  assert.equal(installedManifest.version, manifest.version);
+  assert.equal(installedManifest.publishConfig.access, 'public');
+  const collection = require.resolve(plugin + '/executors.json');
+  const { cargo } = require(collection).executors;
+  const loadExecutor = createRequire(collection);
+  assert.equal(typeof loadExecutor(cargo.implementation).default, 'function');
+  assert.equal(loadExecutor(cargo.schema).type, 'object');
+  assert.equal(typeof require(plugin + '/fingerprint').fingerprint, 'function');
+  run(process.execPath, [
+    '--input-type=module',
+    '--eval',
+    `import assert from 'node:assert/strict';
+     import { name, createNodes, createNodesV2, createDependencies } from '${plugin}';
+     assert.equal(name, '${plugin}');
+     assert.equal(typeof createDependencies, 'function');
+     assert.equal(createNodes, createNodesV2);`,
+  ]);
   assert.equal(
     realpathSync(require.resolve(plugin + '/package.json')),
     join(realpathSync(root), 'node_modules', plugin, 'package.json')

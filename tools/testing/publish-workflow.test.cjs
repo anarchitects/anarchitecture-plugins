@@ -348,36 +348,73 @@ test('retains GitHub App release handoff, validation and npm OIDC publishing', (
   );
 });
 
-test('release inputs remain literal shell arguments and cannot supply Nx options', () => {
+function releaseArguments(projects, specifier, first = false) {
   const step = release.jobs.release.steps.find(
     (s) => s.name === 'Run Nx release'
   );
   assert.doesNotMatch(step.run, /\$\{\{\s*inputs\./);
-  const run = (specifier) =>
-    spawnSync(
-      'bash',
-      [
-        '-e',
-        '-o',
-        'pipefail',
-        '-c',
-        'yarn() { printf "arg=%s\\n" "$@"; };\n' + step.run,
-      ],
-      {
-        encoding: 'utf8',
-        env: {
-          PATH: process.env.PATH,
-          RELEASE_PROJECTS: 'nest; echo injected',
-          RELEASE_SPECIFIER: specifier,
-          RELEASE_FIRST: 'false',
-        },
-      }
-    );
-  const literal = run('$(echo injected)');
+  return spawnSync(
+    'bash',
+    [
+      '-e',
+      '-o',
+      'pipefail',
+      '-c',
+      'yarn() { printf "arg=%s\\n" "$@"; };\n' + step.run,
+    ],
+    {
+      encoding: 'utf8',
+      env: {
+        PATH: process.env.PATH,
+        RELEASE_PROJECTS: projects,
+        RELEASE_SPECIFIER: specifier,
+        RELEASE_FIRST: String(first),
+      },
+    }
+  );
+}
+
+test('release inputs remain literal shell arguments and cannot supply Nx options', () => {
+  const literal = releaseArguments('nest; echo injected', '$(echo injected)');
   assert.equal(literal.status, 0);
   assert.match(literal.stdout, /arg=--projects=nest; echo injected/);
   assert.match(literal.stdout, /arg=\$\(echo injected\)/);
-  assert.notEqual(run('--publish').status, 0);
+  assert.notEqual(releaseArguments('nx-js', '--publish').status, 0);
+});
+
+test('first release selects only nx-rust and rejects the preview at publication', () => {
+  const projectName = 'nx-rust';
+  const version = '0.0.1';
+  const result = releaseArguments(projectName, version, true);
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(result.stdout.trim().split('\n'), [
+    'arg=nx',
+    'arg=release',
+    'arg=--skip-publish',
+    'arg=--projects=nx-rust',
+    'arg=0.0.1',
+    'arg=--first-release',
+  ]);
+  const tag = resolveTag('nx-rust@0.0.1');
+  assert.equal(tag.status, 0, tag.stderr);
+  assert.deepEqual(tag.outputs, {
+    ref: 'refs/tags/nx-rust@0.0.1',
+    project: projectName,
+    version,
+  });
+  const check = (manifestVersion) =>
+    checkPublication({
+      projectName,
+      version,
+      project: {
+        name: projectName,
+        root: 'packages/rust',
+        targets: { 'nx-release-publish': {} },
+      },
+      pkg: { name: '@anarchitects/nx-rust', version: manifestVersion },
+    });
+  assert.throws(() => check('0.0.0'), /public package version/);
+  assert.equal(check(version).output, 'published=false\n');
 });
 
 for (const remoteAdvanced of [false, true]) {

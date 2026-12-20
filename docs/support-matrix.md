@@ -32,11 +32,12 @@ Nx 19.0, but use `createNodesFromFiles` / `createNodesV2`, introduced in Nx 19.2
 Their minimum is now 19.2.0. Upgrade older hosts before installing the next
 release. This requires release notes and breaking-change version treatment.
 
-## Rust preview
+## Rust release candidate
 
-[`@anarchitects/nx-rust`](../packages/rust/README.md) is unreleased. Its
-[packed consumer check](audits/nx-rust-release-readiness/README.md) runs
-separately from the general Nx compatibility matrix.
+[`@anarchitects/nx-rust`](../packages/rust/README.md) is unreleased. The
+[local 0.0.1 candidate](releases/nx-rust-0.0.1.md) uses the same two hosts as
+the [0.0.0 preview](audits/nx-rust-release-readiness/README.md). Its packed
+consumer check runs separately from the general Nx compatibility matrix.
 
 | Nx and `@nx/devkit` | Yarn (node-modules) | Node.js | TypeScript in consumer |
 | ------------------- | ------------------- | ------- | ---------------------- |
