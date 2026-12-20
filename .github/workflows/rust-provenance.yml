@@ -49,6 +49,8 @@ jobs:
         with:
           node-version: 24.24.0
           package-manager-cache: false
+      - name: Check the Rust archive packaging runtime
+        run: node tools/testing/rust-proof.cjs runtime
       - run: |
           corepack enable
           yarn install --immutable
@@ -142,7 +144,7 @@ jobs:
           assert.match(e.ARTIFACT, /^[1-9]\d*$/);
           assert.match(e.DIGEST, /^[a-f0-9]{64}$/);
           assert.match(e.TREE, /^[a-f0-9]{40}$/);
-          assert.equal(e.SHA512, '7bf593065b4b34ab3302f4def52108e259636e3cf04687e2f9ea19a21335920b6d81b87145ad91f88ee60ebd98a03199ad1fc7949f01bf79f5fba78e15b14272');
+          assert.equal(e.SHA512, 'a42c95325752647ceaa3545fef5bafe9c55f6aeed8faba841ede5634720fc5269cb446fc4f3d98c412171f084c83ae92b0ad145cd4f269ef586d0a4f84d44934');
           const npm = join(dirname(process.execPath), '../lib/node_modules/npm');
           assert.equal(require(join(npm, 'package.json')).version, '11.21.3');
           const sdk = join(npm, 'node_modules/sigstore');

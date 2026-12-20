@@ -3,14 +3,17 @@
 [First publication #731](https://github.com/anarchitects/anarchitecture-plugins/issues/731) ·
 [Consumer guide](../../packages/rust/README.md) · 20 December 2026
 
-**Local candidate only.** The source manifest stays at `0.0.0` until Nx
+**Release and upload on hold.** The source manifest stays at `0.0.0` until Nx
 versions the package. No release, tag, publication or consumer migration
 has been approved. The [preview decision](../audits/nx-rust-release-readiness/README.md)
 covers preparation only.
 
 ## Candidate identity
 
-The rehearsal used [source base 9b99159](https://github.com/anarchitects/anarchitecture-plugins/commit/9b9915927a4b892dcc458053e57ace1d657e518e)
+This section records the original local preview. For the archive used by
+the signing rehearsal, see [Rehearsal archive](#rehearsal-archive).
+
+The original preview used [source base 9b99159](https://github.com/anarchitects/anarchitecture-plugins/commit/9b9915927a4b892dcc458053e57ace1d657e518e)
 with the following local changes. Git blob IDs identify the tested inputs
 before a release commit exists.
 
@@ -103,7 +106,39 @@ ran the conformance checks. No Cargo proxy connections were observed.
 Remote cache, distributed execution and installation from npm remain
 unverified.
 
+## Rehearsal archive
+
+[Run 50677409026](https://github.com/anarchitects/anarchitecture-plugins/actions/runs/50677409026)
+stopped at inspection before signing. The original preview used Homebrew
+Node with zlib `1.2.12`. Its 48 files and the entire uncompressed tar stream
+matched the hosted artifact, but the gzip bytes differed. The run logged
+Node and npm versions without recording zlib.
+
+Two independent checkouts of [5c7a6f7](https://github.com/anarchitects/anarchitecture-plugins/commit/5c7a6f7def955f72c24a86141852d10c6b5fed99)
+reproduced the hosted archive byte for byte with the official Node.js
+24.24.0 macOS ARM64 build, zlib `1.4-02826db` and npm 11.21.3. Nx changed
+only the Rust manifest in each checkout. The rehearsal checks the following
+digests of the **compressed** `anarchitects-nx-rust-0.0.1.tgz` (30,300 bytes).
+
+- Inspection SHA-256
+  `f24144fc721b65384139292c6669a7d9dce6148b825db1e980891600990574df`.
+- Signer SHA-512
+  `a42c95325752647ceaa3545fef5bafe9c55f6aeed8faba841ede5634720fc5269cb446fc4f3d98c412171f084c83ae92b0ad145cd4f269ef586d0a4f84d44934`.
+
+Stop on a mismatch. Investigate the runtime and archive contents, then
+repeat the build in two clean checkouts. Review both pins together against
+the same bytes before changing either. Never accept a second digest or
+use a decompressed comparison to authorize signing. Keep the failed run
+and local reproductions for comparison only.
+
 ## Reproduce locally
+
+Use the [official Node.js distribution](https://nodejs.org/dist/v24.24.0/)
+for `darwin-arm64`. Verify the download against the distribution checksums,
+extract it into a temporary directory and put its `bin` directory first on
+`PATH`. Enable Yarn in that directory with the bundled `corepack enable yarn`.
+The runtime check below applies to rehearsal packaging only. It leaves the
+consumer requirements unchanged.
 
 Start in a disposable checkout of the reviewed source with full Git
 history, tags and the repository origin. Disable pushes and keep release
@@ -114,6 +149,7 @@ writes the candidate manifest in this checkout.
 
 ```sh
 export NX_DAEMON=false NX_NO_CLOUD=true NX_ISOLATE_PLUGINS=false
+node tools/testing/rust-proof.cjs runtime
 yarn install --immutable
 yarn nx release version --projects=nx-rust --first-release --dry-run
 yarn nx release 0.0.1 --projects=nx-rust --first-release --skip-publish --dry-run --verbose
@@ -128,6 +164,7 @@ yarn dlx -q -p typescript@5.9.3 tsc --project tsconfig.ts5.json --pretty false -
 shasum -a 256 tools/testing/rust-*.mjs | shasum -a 256
 npm pack ./packages/rust --ignore-scripts
 shasum -a 256 anarchitects-nx-rust-0.0.1.tgz
+shasum -a 512 anarchitects-nx-rust-0.0.1.tgz
 ```
 
 The [packed harness](../../tools/testing/rust-package.mjs) needs public
@@ -139,8 +176,9 @@ Rollback still forces fresh execution.
 ## Hosted provenance rehearsal
 
 The [Rust provenance workflow](../../.github/workflows/rust-provenance.yml)
-tests whether npm can verify a signed file for the archive above. **Release
-and upload stay on hold.** Never use this rehearsal bundle for publication.
+tests whether npm can verify a signed file for a fresh build of the
+[rehearsal archive](#rehearsal-archive). **Release and upload stay on hold.**
+Never use this rehearsal bundle for publication.
 
 Before any run, review the merged workflow and its pinned actions on protected
 `main`. Confirm that `rust-provenance.yml` has no [npm trusted publisher
@@ -151,7 +189,8 @@ Stop if the source, trust or approval changes. Only Johan may select **Rust
 provenance rehearsal** on `main` and supply the reviewed full commit SHA as
 `revision`. Only attempt 1 is eligible.
 
-1. The macOS ARM64 job runs the existing Nx preparation, package checks and
+1. The macOS ARM64 job logs and checks the packaging runtime before installing
+   dependencies. It runs the existing Nx preparation, package checks and
    consumer matrix. A clean Linux job retrieves the artifact by ID, checks
    public history and current main, reconstructs the versioned tree and
    verifies the manifest and archive against the held record. Any difference
