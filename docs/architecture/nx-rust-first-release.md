@@ -6,8 +6,9 @@ This decision covers the scope and verification matrix for
 [#712](https://github.com/anarchitects/anarchitecture-plugins/issues/712).
 The interface below is the design for
 [#695](https://github.com/anarchitects/anarchitecture-plugins/issues/695).
-Implementation entry remains separate. No plugin version or platform has
-yet passed candidate verification.
+At design time no plugin version or platform had passed verification.
+See the [preview readiness record](../audits/nx-rust-release-readiness/README.md)
+for the tested archive, results and remaining decisions.
 
 ## What the plugin replaces
 
@@ -36,8 +37,8 @@ native target `aarch64-apple-darwin`. Record the exact compiler, linker,
 SDK, Clippy and rustfmt versions used. The first row uses the
 [workspace dependencies](../../package.json) at revision `8733621` and the
 selected verification runtime. The [Node pin](../../.nvmrc) is 24.21.0.
-The [support matrix](../support-matrix.md) mentions Nx 24.0.1 for existing
-plugins. Neither value adds a tested combination here.
+The [support matrix at that revision](https://github.com/anarchitects/anarchitecture-plugins/blob/873362133a2878372c5eb05394ddf1602ef4fbce/docs/support-matrix.md)
+listed Nx 24.0.1 for existing plugins. Neither value adds a tested combination here.
 
 The [measured reference](https://github.com/anarchitects/anarchitecture-modeling/blob/6d3294166e3fefaed08419f66da5c2b2f1c94aab/docs/proofs/nx-cargo-verification.md)
 used explicit configuration on the second row. Verify the same plugin archive

@@ -1,8 +1,7 @@
 # Plugin Support Matrix
 
-This matrix describes the next release built from this branch. Development and
-primary CI use Nx **24.0.1**; older hosts are checked with packed packages in
-isolated consumer workspaces.
+This matrix describes the next release built from this branch. The workspace
+pins Nx **24.1.0**. Packed consumer checks use separate host versions.
 
 | Plugin                                | Nx / `@nx/devkit`              | TypeScript    | TypeORM |
 | ------------------------------------- | ------------------------------ | ------------- | ------- |
@@ -32,6 +31,22 @@ installing a newer devkit underneath an older Nx host.
 Nx 19.0, but use `createNodesFromFiles` / `createNodesV2`, introduced in Nx 19.2.
 Their minimum is now 19.2.0. Upgrade older hosts before installing the next
 release. This requires release notes and breaking-change version treatment.
+
+## Rust preview
+
+[`@anarchitects/nx-rust`](../packages/rust/README.md) is unreleased. Its
+[packed consumer check](audits/nx-rust-release-readiness/README.md) runs
+separately from the general Nx compatibility matrix.
+
+| Nx and `@nx/devkit` | Yarn (node-modules) | Node.js | TypeScript in consumer |
+| ------------------- | ------------------- | ------- | ---------------------- |
+| 24.1.0              | 4.19.0              | 24.24.0 | 6.0.3                  |
+| 24.1.1              | 4.18.1              | 24.24.0 | 6.0.3                  |
+
+Both use macOS ARM64, native `aarch64-apple-darwin`, Rust and Cargo
+1.100.1, edition 2024 and resolver 3. Only local execution and local
+cache restoration were checked. The workspace TypeScript 5.9.3 check
+covers plugin source. It adds no installed consumer combination.
 
 ## TypeScript 5 policy
 

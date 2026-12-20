@@ -17,7 +17,7 @@ import {
 import { createRequire } from 'node:module';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { setImmediate } from 'node:timers/promises';
 import { verifyGraph } from './rust-graph.mjs';
 
@@ -56,15 +56,25 @@ function pack() {
       (file) => file.endsWith('.tsbuildinfo') || file.startsWith('src/')
     )
   );
-  for (const file of ['LICENSE', 'NOTICE', 'README.md']) {
+  for (const file of [
+    'LICENSE',
+    'NOTICE',
+    'README.md',
+    'executors.json',
+    'schemas/cargo.json',
+  ]) {
     assert.deepEqual(
       execFileSync('tar', ['-xOf', archive, 'package/' + file]),
-      readFileSync(join(file === 'README.md' ? cwd : repo, file))
+      readFileSync(
+        join(['LICENSE', 'NOTICE'].includes(file) ? repo : cwd, file)
+      )
     );
   }
   console.log(
     artifact.filename,
-    createHash('sha256').update(readFileSync(archive)).digest('hex')
+    createHash('sha256').update(readFileSync(archive)).digest('hex'),
+    files.length,
+    'files'
   );
   return archive;
 }
@@ -221,6 +231,79 @@ function nestedCheck(root, hook, context) {
   assert(!existsSync(join(dir, 'target')));
 }
 
+function quickStart(root, run, specifier) {
+  const readme = readFileSync(
+    join(root, 'node_modules', plugin, 'README.md'),
+    'utf8'
+  );
+  // Check literal commands against the shipped guide. Never execute arbitrary Markdown.
+  const nx = (...args) => {
+    assert(readme.includes(['yarn', 'nx', ...args].join(' ')));
+    return run('corepack', ['yarn', 'nx', ...args]);
+  };
+  assert(readme.includes('yarn nx add ' + specifier));
+  const config = join(root, 'nx.json');
+  const [registration, scoped, renamed, cached] = Array.from(
+    readme.matchAll(/```json\n([\s\S]*?)\n```/g),
+    (match) => JSON.parse(match[1])
+  );
+  const register = (settings) =>
+    writeFileSync(config, JSON.stringify(settings));
+  assert.deepEqual(registration, { plugins: [plugin] });
+  register(registration);
+  const project = 'rust-modeling-core';
+  assert(nx('show', 'projects').includes(project));
+  const data = JSON.parse(nx('show', 'project', project, '--json'));
+  assert.equal(data.root, core);
+  assert.equal(data.metadata.cargo.packageName, 'modeling-core');
+  assert.equal(data.targets['cargo-check'].executor, plugin + ':cargo');
+  nx('run', project + ':cargo-check');
+  nx('run', project + ':cargo-test');
+  nx('run-many', '-p', project, '-t', 'cargo-test', '--graph=tasks.json');
+  assert(existsSync(join(root, 'tasks.json')));
+  assert.match(
+    nx(
+      'run',
+      'rust-modeling-metamodel:cargo-test',
+      '--output-style=static',
+      '--',
+      '--features=renamed',
+      '--noDefaultFeatures=true'
+    ),
+    /local_dependency .*ok/
+  );
+  assert(
+    nx(
+      'show',
+      'projects',
+      '--affected',
+      '--files=' + core + '/src/lib.rs'
+    ).includes('rust-modeling-metamodel')
+  );
+  register({ plugins: [scoped] });
+  const showCore = () =>
+    JSON.parse(nx('show', 'project', 'core-native', '--json'));
+  assert.equal(showCore().root, core);
+  register(renamed);
+  const { targets } = JSON.parse(nx('show', 'project', project, '--json'));
+  assert.equal(targets['native-dev'].executor, plugin + ':cargo');
+  assert.equal(targets.clippy.executor, plugin + ':cargo');
+  assert.equal(targets['cargo-lint'], undefined);
+  register({ plugins: [cached] });
+  const artifact =
+    'dist/nx-rust/aarch64-apple-darwin/dev/default/libmodeling_core.rlib';
+  assert.deepEqual(showCore().targets['cargo-build'].outputs, [
+    '{projectRoot}/' + artifact,
+  ]);
+  nx('run', 'core-native:cargo-build');
+  assert(readme.includes(core + '/' + artifact));
+  assert(readFileSync(join(root, core, artifact)).length);
+  rmSync(join(root, core, 'dist'), { recursive: true });
+  console.log(
+    'Verified nx add, manual registration, README commands and optional dependency'
+  );
+}
+
 function verify(archive, nx, yarn) {
   const root = join(temp, nx);
   const home = join(temp, 'cargo-' + nx);
@@ -252,7 +335,6 @@ function verify(archive, nx, yarn) {
       devDependencies: {
         ...host,
         typescript: '6.0.3',
-        [plugin]: 'file:' + archive,
       },
     })
   );
@@ -261,8 +343,31 @@ function verify(archive, nx, yarn) {
     'nodeLinker: node-modules\nnpmMinimalAgeGate: 0\n'
   );
   assert.equal(run('corepack', ['yarn', '--version']), yarn);
-  // Provision the Nx host before creating any Cargo files.
+  // Start with an installed host and an existing, locked Cargo workspace.
   run('corepack', ['yarn', 'install']);
+  const config = join(root, 'nx.json');
+  writeFileSync(config, '{}');
+  fixture(root);
+  const before = snapshot(root);
+  const specifier = plugin + '@file:' + relative(root, archive);
+  assert(!existsSync(join(root, 'node_modules', plugin)));
+  run('corepack', ['yarn', 'nx', 'add', specifier]);
+  assert.equal(readFileSync(config, 'utf8'), '{}');
+  assert.deepEqual(snapshot(root), before);
+  const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+  assert.equal(pkg.devDependencies[plugin], 'file:' + relative(root, archive));
+  const resolutions = readFileSync(join(root, 'yarn.lock'), 'utf8')
+    .split('\n')
+    .filter((line) => /^ {2}resolution: ".*@npm:/.test(line))
+    .sort();
+  assert(resolutions.length);
+  console.log(
+    'Registry resolutions',
+    nx,
+    createHash('sha256')
+      .update(resolutions.join('\n') + '\n')
+      .digest('hex')
+  );
   Object.assign(env, {
     COREPACK_ENABLE_NETWORK: '0',
     YARN_ENABLE_NETWORK: 'false',
@@ -289,6 +394,8 @@ function verify(archive, nx, yarn) {
   assert.equal(typeof createDependencies, 'function');
   assert.equal(createNodes, createNodesV2);
   assert.equal(createNodes[0], '**/Cargo.toml');
+  quickStart(root, run, specifier);
+  assert.deepEqual(snapshot(root), before);
 
   const options = {
     workspaceManifests: ['Cargo.toml'],
@@ -298,8 +405,6 @@ function verify(archive, nx, yarn) {
     join(root, 'nx.json'),
     JSON.stringify({ plugins: [{ plugin, options }] })
   );
-  fixture(root);
-  const before = snapshot(root);
   const bin = join(root, 'node_modules/nx', require('nx/package.json').bin.nx);
   const cli = (...args) =>
     JSON.parse(
@@ -420,6 +525,7 @@ const proxy = createServer((socket) => {
   socket.destroy();
 });
 try {
+  console.log('Disposable consumer root', temp);
   proxy.listen(0, '127.0.0.1');
   await once(proxy, 'listening');
   process.env.CARGO_HTTP_PROXY = 'http://127.0.0.1:' + proxy.address().port;
@@ -463,4 +569,5 @@ try {
 } finally {
   proxy.close();
   rmSync(temp, { recursive: true, force: true });
+  assert(!existsSync(temp));
 }
