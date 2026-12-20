@@ -89,6 +89,8 @@
         "cache": true,
         "inputs": [
           "{workspaceRoot}/tools/testing/publish-workflow.test.cjs",
+          "{workspaceRoot}/tools/testing/rust-provenance.test.cjs",
+          "{workspaceRoot}/tools/testing/rust-proof.cjs",
           "{workspaceRoot}/tools/release/**/*",
           "{workspaceRoot}/packages/*/package.json",
           "{workspaceRoot}/.github/workflows/ci.yml",
@@ -96,6 +98,7 @@
           "{workspaceRoot}/nx.json",
           "{workspaceRoot}/.github/workflows/publish.yml",
           "{workspaceRoot}/.github/workflows/release.yml",
+          "{workspaceRoot}/.github/workflows/rust-provenance.yml",
           "{workspaceRoot}/package.json",
           "{workspaceRoot}/yarn.lock",
           {
@@ -110,7 +113,7 @@
         ],
         "outputs": [],
         "options": {
-          "command": "node --test tools/testing/publish-workflow.test.cjs"
+          "command": "node --test tools/testing/publish-workflow.test.cjs tools/testing/rust-provenance.test.cjs"
         }
       },
       "local-registry": {

@@ -1,0 +1,219 @@
+name: Rust provenance rehearsal
+
+on:
+  workflow_dispatch:
+    inputs:
+      revision:
+        description: Reviewed main SHA for public Sigstore signing of the Rust rehearsal
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rust-provenance-rehearsal
+  cancel-in-progress: false
+
+env:
+  NX_NO_CLOUD: 'true'
+  NX_DAEMON: 'false'
+  NX_CLOUD_DISTRIBUTED_EXECUTION: 'false'
+  PROJECTS: nx-rust
+  FIRST: 'true'
+  SPECIFIER: '0.0.1'
+  REVISION: ${{ inputs.revision }}
+
+jobs:
+  prepare:
+    runs-on: macos-15
+    timeout-minutes: 50
+    outputs:
+      candidate: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - name: Require the reviewed source and operator
+        run: |
+          test "$GITHUB_REPOSITORY" = anarchitects/anarchitecture-plugins
+          test "$GITHUB_ACTOR_ID" = 5003361
+          test "$GITHUB_REF" = refs/heads/main
+          test "$GITHUB_REF_PROTECTED" = true
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$REVISION" = "$GITHUB_SHA"
+          test "$(uname -m)" = arm64
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.24.0
+          package-manager-cache: false
+      - run: |
+          corepack enable
+          yarn install --immutable
+          rustup toolchain install 1.100.1 --profile minimal --component clippy,rustfmt
+      - name: Prepare and test the held archive with Nx
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_DIR: ${{ runner.temp }}/candidate
+          RUSTUP_TOOLCHAIN: 1.100.1
+        run: node tools/release/prepare.cjs
+      - id: upload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: rust-rehearsal
+          path: |
+            ${{ runner.temp }}/candidate/record.json
+            ${{ runner.temp }}/candidate/nx-rust.json
+            ${{ runner.temp }}/candidate/anarchitects-nx-rust-0.0.1.tgz
+          if-no-files-found: error
+          retention-days: 7
+
+  inspect:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      digest: ${{ steps.review.outputs.digest }}
+      tree: ${{ steps.review.outputs.tree }}
+      sha512: ${{ steps.review.outputs.sha512 }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.24.0
+          package-manager-cache: false
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with:
+          artifact-ids: ${{ needs.prepare.outputs.candidate }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/candidate
+      - id: review
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_DIR: ${{ runner.temp }}/candidate
+          GIT_INDEX_FILE: ${{ runner.temp }}/candidate.index
+          ARTIFACT: ${{ needs.prepare.outputs.candidate }}
+        run: node tools/testing/rust-proof.cjs inspect
+
+  sign:
+    needs: [prepare, inspect]
+    if: >-
+      github.repository == 'anarchitects/anarchitecture-plugins' && github.actor_id == '5003361' &&
+      github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 &&
+      inputs.revision == github.sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      id-token: write
+    outputs:
+      bundle: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.24.0
+          package-manager-cache: false
+      # No checkout, candidate files, dependency installation or arbitrary payload.
+      - name: Sign the single inspected npm subject in the public transparency log
+        env:
+          ARTIFACT: ${{ needs.prepare.outputs.candidate }}
+          DIGEST: ${{ needs.inspect.outputs.digest }}
+          TREE: ${{ needs.inspect.outputs.tree }}
+          SHA512: ${{ needs.inspect.outputs.sha512 }}
+        shell: node {0}
+        run: |
+          const assert = require('node:assert/strict');
+          const { writeFileSync } = require('node:fs');
+          const { dirname, join } = require('node:path');
+          const e = process.env;
+          const repo = 'anarchitects/anarchitecture-plugins';
+          const source = 'https://github.com/' + repo;
+          const path = '.github/workflows/rust-provenance.yml';
+          const ref = 'refs/heads/main';
+          assert.equal(e.GITHUB_WORKFLOW_REF, repo + '/' + path + '@' + ref);
+          assert.equal(e.GITHUB_WORKFLOW_SHA, e.GITHUB_SHA);
+          assert.equal(e.GITHUB_EVENT_NAME, 'workflow_dispatch');
+          assert.equal(e.RUNNER_ENVIRONMENT, 'github-hosted');
+          assert.match(e.ARTIFACT, /^[1-9]\d*$/);
+          assert.match(e.DIGEST, /^[a-f0-9]{64}$/);
+          assert.match(e.TREE, /^[a-f0-9]{40}$/);
+          assert.equal(e.SHA512, '7bf593065b4b34ab3302f4def52108e259636e3cf04687e2f9ea19a21335920b6d81b87145ad91f88ee60ebd98a03199ad1fc7949f01bf79f5fba78e15b14272');
+          const npm = join(dirname(process.execPath), '../lib/node_modules/npm');
+          assert.equal(require(join(npm, 'package.json')).version, '11.21.3');
+          const sdk = join(npm, 'node_modules/sigstore');
+          assert.equal(require(join(sdk, 'package.json')).version, '4.1.1');
+          const statement = {
+            _type: 'https://in-toto.io/Statement/v1',
+            predicateType: 'https://slsa.dev/provenance/v1',
+            subject: [{
+              name: 'pkg:npm/%40anarchitects/nx-rust@0.0.1',
+              digest: { sha512: e.SHA512 }
+            }],
+            predicate: {
+              buildDefinition: {
+                buildType: 'https://slsa-framework.github.io/github-actions-buildtypes/workflow/v1',
+                externalParameters: { workflow: { repository: source, path, ref } },
+                internalParameters: { github: {
+                  event_name: e.GITHUB_EVENT_NAME,
+                  repository_id: e.GITHUB_REPOSITORY_ID,
+                  repository_owner_id: e.GITHUB_REPOSITORY_OWNER_ID,
+                }},
+                resolvedDependencies: [{ uri: 'git+' + source + '@' + ref, digest: { gitCommit: e.GITHUB_SHA } }],
+              },
+              runDetails: {
+                builder: { id: 'https://github.com/actions/runner/github-hosted' },
+                metadata: { invocationId: source + '/actions/runs/' + e.GITHUB_RUN_ID + '/attempts/1' },
+                byproducts: [
+                  { name: 'record.json', digest: { sha256: e.DIGEST } },
+                  { name: 'versioned tree', digest: { gitTree: e.TREE } },
+                  { name: 'rehearsal', uri: source + '/actions/runs/' + e.GITHUB_RUN_ID + '/artifacts/' + e.ARTIFACT },
+                ],
+              },
+            },
+          };
+          require(sdk).attest(Buffer.from(JSON.stringify(statement)), 'application/vnd.in-toto+json', { retry: 0 })
+            .then(bundle => writeFileSync('rust.sigstore.json', JSON.stringify(bundle), { flag: 'wx' }));
+      - id: upload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: rust-rehearsal-signature
+          path: rust.sigstore.json
+          if-no-files-found: error
+          retention-days: 7
+
+  verify:
+    needs: [prepare, sign]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.24.0
+          package-manager-cache: false
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with:
+          artifact-ids: ${{ needs.prepare.outputs.candidate }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/candidate
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with:
+          artifact-ids: ${{ needs.sign.outputs.bundle }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/signature
+      - name: Recompute the candidate and verify the identity, statement and npm handoff
+        env:
+          RELEASE_DIR: ${{ runner.temp }}/candidate
+          GIT_INDEX_FILE: ${{ runner.temp }}/candidate.index
+          ARTIFACT: ${{ needs.prepare.outputs.candidate }}
+          BUNDLE: ${{ runner.temp }}/signature/rust.sigstore.json
+        run: node tools/testing/rust-proof.cjs verify
