@@ -17,10 +17,29 @@ const source = 'https://github.com/' + repo;
 const path = '.github/workflows/rust-provenance.yml';
 const ref = 'refs/heads/main';
 const intent = { projects: 'nx-rust', first: 'true', specifier: '0.0.1' };
-const archive =
-  '4d05e54971d272737301266257731c5e6fa377e9d468785ea88a50f235ff7ec6';
 const sha512 = (p) =>
   Buffer.from(p.integrity.slice(7), 'base64').toString('hex');
+
+// Node builds with the same version can compress the same tar stream differently.
+function checkPackagingRuntime(runtime) {
+  assert.deepEqual(runtime, {
+    platform: 'darwin',
+    arch: 'arm64',
+    node: '24.24.0',
+    zlib: '1.4-02826db',
+    npm: '11.21.3',
+  });
+}
+
+function checkRehearsalItem(p) {
+  assert.equal(p.root, 'packages/rust');
+  assert.equal(p.name, '@anarchitects/nx-rust');
+  assert.equal(
+    p.sha256,
+    'f24144fc721b65384139292c6669a7d9dce6148b825db1e980891600990574df',
+    'Archive differs from the reviewed rehearsal'
+  );
+}
 
 function candidate(env) {
   assert.match(env.ARTIFACT, /^[1-9]\d*$/);
@@ -34,14 +53,7 @@ function candidate(env) {
     runId: env.GITHUB_RUN_ID,
     intent,
   });
-  const [p] = result.record.items;
-  assert.equal(p.root, 'packages/rust');
-  assert.equal(p.name, '@anarchitects/nx-rust');
-  assert.equal(
-    p.sha256,
-    archive,
-    'Archive differs from the reviewed rehearsal'
-  );
+  checkRehearsalItem(result.record.items[0]);
   return result;
 }
 
@@ -139,6 +151,18 @@ async function verifyProof(
 }
 
 async function main(mode, env) {
+  if (mode === 'runtime') {
+    const runtime = {
+      platform: process.platform,
+      arch: process.arch,
+      node: process.versions.node,
+      zlib: process.versions.zlib,
+      npm: run('npm', ['--version']),
+    };
+    console.log('Rust archive packaging runtime', runtime);
+    checkPackagingRuntime(runtime);
+    return;
+  }
   assert.equal(npmModule('../package.json').version, '11.21.3');
   assert.equal(npmModule('sigstore/package.json').version, '4.1.1');
   const result = candidate(env);
@@ -192,5 +216,11 @@ async function main(mode, env) {
   );
 }
 
-module.exports = { candidate, certificate, verifyProof };
+module.exports = {
+  candidate,
+  certificate,
+  checkPackagingRuntime,
+  checkRehearsalItem,
+  verifyProof,
+};
 if (require.main === module) main(process.argv[2], process.env);

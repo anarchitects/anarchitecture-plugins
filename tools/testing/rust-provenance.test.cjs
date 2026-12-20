@@ -6,7 +6,11 @@ const { tmpdir } = require('node:os');
 const { runInNewContext } = require('node:vm');
 const { parse } = require('yaml');
 const { repo, json, hash } = require('../release/policy.cjs');
-const { verifyProof } = require('./rust-proof.cjs');
+const {
+  checkPackagingRuntime,
+  checkRehearsalItem,
+  verifyProof,
+} = require('./rust-proof.cjs');
 const { provenance } = require('../release/verify.cjs');
 
 const path = '.github/workflows/rust-provenance.yml';
@@ -14,11 +18,13 @@ const yaml = readFileSync(path, 'utf8');
 const { jobs, permissions, on } = parse(yaml);
 const ref = repo + '/' + path + '@refs/heads/main';
 const item = {
+  root: 'packages/rust',
   name: '@anarchitects/nx-rust',
   version: '0.0.1',
   tag: 'nx-rust@0.0.1',
+  sha256: 'f24144fc721b65384139292c6669a7d9dce6148b825db1e980891600990574df',
   integrity:
-    'sha512-e/WTBltLNKszAvTe9SEI4lljbjzwRofi+eoZohM1kgttgbhxRa2R+I7mDr2YoDGZrR/HlJ8Bv3n1+6eOFbFCcg==',
+    'sha512-pCyVMldSZHzqo1Rf71uv6cVfau7Y+rqEHt5WNHIPxSactEb8Tz2YxBIXHwhMg66SsK0UXNTyae9YbQpPhNRJNA==',
 };
 const record = {
   base: 'a'.repeat(40),
@@ -28,6 +34,43 @@ const record = {
 };
 const candidate = { record, digest: 'c'.repeat(64) };
 const artifact = '456';
+
+test('preparation checks the compression runtime before installing dependencies or packing', () => {
+  const { steps } = jobs.prepare;
+  const setup = steps.findIndex((s) =>
+    s.uses?.startsWith('actions/setup-node@')
+  );
+  const check = steps.findIndex(
+    (s) => s.run === 'node tools/testing/rust-proof.cjs runtime'
+  );
+  const install = steps.findIndex((s) => s.run?.includes('yarn install'));
+  const prepare = steps.findIndex(
+    (s) => s.run === 'node tools/release/prepare.cjs'
+  );
+  assert(setup >= 0 && setup < check && check < install && install < prepare);
+  assert.equal(steps[check].if, undefined);
+  assert.equal(steps[check]['continue-on-error'], undefined);
+  const runtime = {
+    platform: 'darwin',
+    arch: 'arm64',
+    node: steps[setup].with['node-version'],
+    zlib: '1.4-02826db',
+    npm: '11.21.3',
+  };
+  checkPackagingRuntime(runtime);
+  for (const change of [
+    { platform: 'linux' },
+    { arch: 'x64' },
+    { node: '24.21.0' },
+    { zlib: '1.2.12' },
+    { npm: '11.21.2' },
+  ]) {
+    assert.throws(
+      () => checkPackagingRuntime({ ...runtime, ...change }),
+      assert.AssertionError
+    );
+  }
+});
 
 test('only the isolated rehearsal signer has OIDC and receives no checkout or candidate files', () => {
   assert.deepEqual(Object.keys(on), ['workflow_dispatch']);
@@ -39,7 +82,6 @@ test('only the isolated rehearsal signer has OIDC and receives no checkout or ca
     /secrets\.|environment:|npm publish|release\.cjs apply/
   );
   assert.match(jobs.prepare.steps[0].run, /test "\$REVISION" = "\$GITHUB_SHA"/);
-  assert.match(yaml, /node tools\/release\/prepare\.cjs/);
   for (const [name, job] of Object.entries(jobs)) {
     if (name !== 'sign') assert.equal(job.permissions, undefined);
     for (const step of job.steps) {
@@ -144,6 +186,26 @@ function fixture(t) {
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   return join(dir, 'rust.sigstore.json');
 }
+
+test('inspection and signing reject the old gzip bytes even though the tar stream matched', async () => {
+  checkRehearsalItem(item);
+  assert.throws(
+    () =>
+      checkRehearsalItem({
+        ...item,
+        sha256:
+          '4d05e54971d272737301266257731c5e6fa377e9d468785ea88a50f235ff7ec6',
+      }),
+    /Archive differs/
+  );
+  await assert.rejects(
+    simulate({
+      SHA512:
+        '7bf593065b4b34ab3302f4def52108e259636e3cf04687e2f9ea19a21335920b6d81b87145ad91f88ee60ebd98a03199ad1fc7949f01bf79f5fba78e15b14272',
+    }),
+    assert.AssertionError
+  );
+});
 
 test('the signer accepts only main workflow metadata and fixed-format identifiers', async () => {
   for (const patch of [
