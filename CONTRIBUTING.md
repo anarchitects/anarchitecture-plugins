@@ -167,99 +167,134 @@ Examples for released projects and repository-wide work
 
 ## Release publication and recovery
 
-For the first Rust plugin release, follow the
-[candidate checks and outstanding release gates](docs/releases/nx-rust-0.0.1.md).
-Hold dispatch and recovery for that package until those gates are met.
+### Before enabling the workflows
 
-Main CI and Publish use Nx Cloud by default. The repository Actions variable
-`NX_CLOUD_ENABLED=false` temporarily runs both workflows on GitHub runners
-without Nx Cloud while Nx reviews the Anarchitects OSS request and partner
-allowance. The maintainer can set it to `true` when Nx confirms usable access.
-After restoring access, verify the checked-out commit and author in Nx Cloud
-for a Main CI pull request and for Publish from a release tag. Required checks
-and release approval still apply in both modes.
+Johan owns release approval. A merged PR or successful run grants no publication authority.
+The [Rust candidate](docs/releases/nx-rust-0.0.1.md) remains on hold. The
+[first upload proposal](docs/adr/adr-npm-archive-handoff.md) needs separate
+acceptance, a supported provenance path and a reviewed activation change.
 
-Release jobs require Johan's approval through `shared-bot-release`, execute only
-the immutable dispatch revision on `main`, and reject reruns. Dispatch a fresh
-run for a new approval. Configure reviewer `vrxj81` (`5003361`), self-review
-allowed, administrator approval bypass disabled and only branch `main` (no tag
-policy). Put `ANARCHITECTS_BOT_APP_ID` and the replacement
-`ANARCHITECTS_BOT_PRIVATE_KEY` in that environment only.
+- Protect main and the package tag patterns. Allow only the approved App to
+  create release tags. Prevent changes and deletions. Verify that the App can
+  perform the atomic main and tag push under the actual repository rules.
+- Keep environment `shared-bot-release` restricted to branch `main` only,
+  reviewer `vrxj81` (5003361), self-review allowed, administrator bypass
+  disabled. Keep `ANARCHITECTS_BOT_APP_ID` and `ANARCHITECTS_BOT_PRIVATE_KEY`
+  there only. Check the [coordinated cutover](https://github.com/anarchitects/anarchitecture-community/issues/722)
+  before revoking old keys or changing organization allocations. The App is
+  shared. Retain the protected recovery copy and stop on failed cutover.
+- Preconfigure `npm-publish` without administrator bypass and with only the
+  approved release tag patterns. An absent, unrestricted or branch-accessible
+  environment stops the existing-package path. Bind the package's
+  [npm trusted publisher](https://docs.npmjs.com/trusted-publishers/) to
+  `anarchitects/anarchitecture-plugins`, `publish.yml` and this environment.
+  Confirm the actual OIDC and provenance behavior on the next authorized release.
+  No npm secret is required. Review this configuration when changing the
+  controller, App scope, approved tag patterns or package ownership.
+- Confirm the run budget and evidence retention for the supported package line.
+  Keep the approved record, archive, run links, owner decision, attempt summaries
+  and receipts with the release evidence throughout support and recovery.
+  Archive expiring run evidence before deletion. Keep sensitive data private.
 
-The release checkout attaches local `main` to the approved dispatch SHA and sets
-`origin/main` as its upstream for Nx's normal push. Tracking the remote does not
-advance the approved checkout. If remote `main` advances incompatibly before the
-push, the release fails without force-pushing; review and dispatch a fresh run.
+### Prepare and approve
 
-The coordinated credential cutover is tracked in [Community #722](https://github.com/anarchitects/anarchitecture-community/issues/722).
-Merge and verify the protected route before removing organization key allocations
-and revoking the old App keys. Johan retains a protected recovery copy. Failed
-cutover stops releases; do not restore an unguarded credential. No publication or
-tag is created merely for verification, and Community stays paused pending its
-remaining controls and owner acceptance.
+Run **Release (Manual)** on the approved `main` revision. Select exact Nx project
+names separated by commas. An empty selection considers existing packages.
+Leave the specifier empty for those releases. Nx derives independent versions,
+dependent releases and project notes. Initial preparation requires one new
+project, exactly `0.0.1` and `first_release=true`. No prerelease, staging
+version or arbitrary override is allowed. Split mixed lifecycle changes.
+PR CI validates the squash title against the Nx graph. Preparation checks
+the actual commits and compares Git tags, GitHub Releases and public npm
+history. Stop on contradictory or unavailable evidence.
 
-The shared App still spans four repositories. Approval must cover the full
-reviewed release job, dependencies and requested release intent. Delayed token
-creation and credential-free checkout reduce exposure but do not isolate the
-runner from installation hooks. This is not Community's artifact-only execution
-controller. The release job disables Nx Cloud and requests no publication OIDC;
-the separate publication workflow retains its existing validation and trust.
+Preparation runs without release credentials. It runs Nx versioning, builds,
+lint, typechecks, tests, package checks where configured and npm packing.
+Release and Publish disable Nx Cloud. Main CI continues to honor
+`NX_CLOUD_ENABLED=false`. A separate runner reconstructs the proposed
+Git tree from the approved base and versioned manifests and checks the
+archive contents. Review the **candidate** artifact, the linked checks,
+the actual packaged README, consumer guidance, licenses, notices and target
+channel before approval. Validate package-specific compatibility and
+consumer checks independently where required.
 
-The **Release (Manual)** workflow uses Nx to version packages and create GitHub
-Releases with the Anarchitects GitHub App token. Each `release: published` event
-starts **Publish** for that release's tag. Keep the App token for release creation:
-events created with the workflow's default `GITHUB_TOKEN` do not trigger another
-workflow. Tag pushes alone do not publish packages. This avoids GitHub's suppression
-of push events when more than three tags are pushed together and follows the
-[Community publishing workflow](https://github.com/anarchitects/anarchitecture-community/blob/main/.github/workflows/publish.yml).
+Format 1 of `record.json` identifies the run, controller source, proposed
+tree, request, projects, versions, tags, notes, mode, registry, channel,
+checks and archive digests. Review every dependent release. Approve only
+the exact digest shown by the inspection job and the protected release job.
+The approval covers creation of the release commit, annotated tags, GitHub
+Releases and subsequent OIDC publication of the indicated archives on public
+npm under `latest`. A new candidate, changed intent or stale revision requires
+a new dispatch and approval. Release rejects reruns.
 
-After this workflow change is merged, recover an existing authorized release
-without creating a new version:
+The protected job checks the same record again, applies only the approved
+tree and atomically pushes main and the tags. The App creates a GitHub Release
+for each tag, with Nx notes, the record and that project's tarball.
+Each published event starts **Publish**. The commit records the digest and
+originating run. Preserve this App handoff and event trigger for multi-package
+releases. The default workflow token cannot replace the App here.
 
-1. Open **Actions → Publish → Run workflow** and select `main` for the workflow.
-2. Enter the exact existing tag, for example `nx-js@0.2.0`, in **tag**. The CLI
-   equivalent is:
+### First npm upload
 
-   ```bash
-   gh workflow run publish.yml --ref main -f tag=nx-js@0.2.0
-   ```
+Initial preparation currently ends with **manual-hold** before any release
+write. Download the candidate for review only. The intended procedure once
+explicitly approved keeps the release commit, tag, notes and GitHub Release
+automated. Only the initial npm upload is manual.
 
-3. Inspect the run. It checks out `refs/tags/<tag>` even when dispatched from
-   `main`, validates the Nx project and package version, and queries npm for that
-   exact version. A missing tag, invalid version, unknown/private project or
-   registry error fails the run. An already-published version succeeds without
-   publishing again or moving npm dist-tags such as `latest`.
-4. For an unpublished version, the existing build, typecheck and test gates run
-   before Nx publishes through npm trusted publishing. Confirm the package version
-   on npm and the successful Publish run. Repeat for each missing package in a
-   multi-package release batch.
+1. Establish scope ownership and public access. Verify the supported signed
+   npm provenance bundle against the source, trusted workflow, tag, package,
+   version and approved SHA-512. Resolve any exception and obtain explicit
+   authorization for that exact upload. Stop if evidence is missing.
+2. Johan independently checks the downloaded archive's SHA-256 against the
+   approved record. Use an authenticated npm CLI with interactive 2FA in
+   a clean directory, the original tarball, verified provenance file,
+   public access and `latest`. Do not rebuild, stage, publish a placeholder,
+   exchange a temporary workflow token or put a one-time code in a command.
+3. Run **Publish** on `main` with that exact tag for verification only.
+   Configure trusted publishing once the package exists. Future releases use
+   Nx with OIDC. A failed lookup or missing trust never selects manual upload.
 
-Automatic publication and manual recovery use the same per-tag concurrency group.
-The workflow does not create, delete or move Git tags and does not run versioning.
-Keep the npm trusted publisher configured for this repository's `publish.yml`;
-recovery uses the same OIDC identity and requires no npm token. Release authority
-and existing owner approval remain required; recovery executes that release intent.
-Tags created before this fix use manual dispatch from `main` to pick up the updated
-workflow while building the original tagged source.
+### Verification and recovery
 
-Run the offline regression suite with:
+The published event and verification dispatch share a per-tag concurrency
+group. Verification reads the release assets, resolves the full tag ref,
+checks the approved commit and tree, then fetches the public package,
+`latest`, registry integrity, downloadable bytes and signed provenance.
+Check the attempt summary for the original digest, source, tag, release,
+archive and signing run. Verify the distributed documentation and repeat
+the relevant consumer checks from npm. Record the results and any partial
+failure before marking publication complete.
 
-```bash
-yarn nx run @anarchitecture-plugins/source:test-release-workflows
-```
+- Before an atomic push, correct the cause and prepare again. If the push
+  succeeded and a GitHub Release is missing, keep the same main commit
+  and tags. Dispatch **Release (Manual)** with the original inputs and
+  `resume` set to the original run ID. Review and approve the remaining work.
+  Recovery requires the original candidate artifact. Matching releases are
+  left untouched. A conflicting draft, asset or advanced main stops recovery.
+- After an upload or uncertain outcome, run **Publish** on `main` with the
+  exact existing `tag`. This dispatch can only verify. A matching version
+  alone is insufficient. A verified match leaves all dist-tags unchanged.
+- For a confirmed missing subsequent upload, obtain recovery authorization
+  and rerun **all jobs of the original published event** so the original
+  tag identity is preserved. The workflow rechecks approval and registry
+  state before publishing. The protected runner uses isolated Nx tooling
+  and the [archive adapter](tools/release/npm-archive.cjs) described in the
+  [decision proposal](docs/adr/adr-npm-archive-handoff.md).
+- Stop on unavailable or changed inputs, expired evidence, mismatched
+  provenance, missing publisher trust or legacy releases without an approved
+  record. Preserve history and request a scoped recovery decision. Never
+  recreate a tag, move `latest` or publish an alternative archive as a retry.
 
-It exercises six release tags, manual tag resolution, version/project rejection,
-registry failures and already-published recovery using the workflow's own scripts.
-It runs in both PR CI workflows. The deterministic tests are cached; npm queries
-and publication run fresh in Publish. Live acceptance requires observing one
-Publish run per GitHub Release in the next authorized multi-package release and
-manually replaying an existing published tag. Offline fixtures do not establish
-GitHub event delivery or npm OIDC success.
+Run the offline checks with `yarn nx run @anarchitecture-plugins/source:test-release-workflows`.
+They exercise release policy, candidate reconstruction, credential separation,
+archive selection, signed statement matching and recovery with local fixtures.
+Live checks run fresh. The tests do not establish App permissions, event
+delivery, publisher configuration or a successful registry upload.
 
 For `nx-typeorm`, keep the package's `LICENSE` and `NOTICE` in sync with the
 repository copies. Run `yarn nx run nx-typeorm:test-package` to build and pack
 the plugin and verify the files in the resulting archive. The TypeORM test
-target requires this check, so it runs in CI and in the Publish workflow before
+target requires this check, so it runs in CI and during release preparation before
 publication.
 
 Run `yarn nx run nx-typeorm:test-inferred-consumer` for fresh packed Nest ESM

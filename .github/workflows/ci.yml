@@ -1,6 +1,7 @@
 name: Feature CI
 env:
   NX_CLOUD_ACCESS_TOKEN: ${{ secrets.NX_CLOUD_ACCESS_TOKEN }}
+  NX_COMMIT_SHA: ${{ github.sha }}
 
 on:
   pull_request:
@@ -36,6 +37,8 @@ jobs:
       - run: yarn dlx nx start-ci-run --distribute-on="3 linux-medium-js-workspace-node" --stop-agents-after="build"
 
       - run: yarn install --immutable
+      - name: Validate squash intent against the Nx graph
+        run: node tools/release/prepare.cjs pr
       - uses: nrwl/nx-set-shas@v5
 
       - run: yarn nx-cloud record -- yarn nx format:check

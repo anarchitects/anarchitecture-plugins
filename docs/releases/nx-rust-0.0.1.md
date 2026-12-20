@@ -149,14 +149,14 @@ Rollback still forces fresh execution.
    rejects unknown commit types, invalid Nx scopes, breaking `init` commits
    and conflicting first versions against current registry and tag history.
    The mappings and local tests alone do not enforce these rules.
-2. Hold [Release](../../.github/workflows/release.yml) and
-   [Publish](../../.github/workflows/publish.yml) for this candidate.
-   Release currently builds with the App identity available and Publish
-   grants OIDC to the job that installs and rebuilds the tag. Isolate
-   preparation from privileged operations and bind the approved source,
-   scope, archive digest and checks to the publishing job. Verify existing
-   bytes before treating a retry as successful. The current version-only
-   check cannot establish that match.
+2. Hold dispatch for this candidate. [#733](https://github.com/anarchitects/anarchitecture-plugins/issues/733)
+   separates preparation from App and OIDC jobs. Validate those controls
+   and the [first-upload proposal](../adr/adr-npm-archive-handoff.md)
+   before activation. Initial preparation ends at a manual hold. Once
+   authorized and enabled, only the first npm upload is manual. Johan must
+   verify the exact archive and signed provenance before interactive npm
+   authentication and 2FA. Use the [verification-only dispatch](../../CONTRIBUTING.md#verification-and-recovery)
+   after upload. Establish package trust for later Nx releases.
 3. Repeat verification on the final main revision. Record Johan's explicit
    approval for the exact revision, package, version, tag, channel and
    publication intent before dispatch. Retain the approval, candidate,

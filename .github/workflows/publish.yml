@@ -6,129 +6,119 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing release tag to publish, for example nx-js@0.2.0
+        description: Verify an existing release tag without publishing
         required: true
         type: string
 
 env:
-  NX_NO_CLOUD: ${{ vars.NX_CLOUD_ENABLED == 'false' && 'true' || 'false' }}
-  NX_CLOUD_ACCESS_TOKEN: ${{ vars.NX_CLOUD_ENABLED != 'false' && secrets.NX_CLOUD_ACCESS_TOKEN || '' }}
+  NX_NO_CLOUD: 'true'
+  RELEASE_TAG: ${{ inputs.tag || github.event.release.tag_name }}
 
 permissions:
   contents: read
-  id-token: write
+  actions: read
 
 concurrency:
   group: publish-${{ inputs.tag || github.event.release.tag_name }}
   cancel-in-progress: false
 
 jobs:
-  publish:
+  inspect:
+    if: github.event_name == 'release' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-
+    outputs:
+      action: ${{ steps.check.outputs.action }}
+      digest: ${{ steps.check.outputs.digest }}
+      controller: ${{ steps.controller.outputs.commit }}
     steps:
-      - name: Resolve release tag
-        id: tag
-        shell: bash
-        env:
-          RELEASE_TAG: ${{ inputs.tag || github.event.release.tag_name }}
-        run: |
-          project="${RELEASE_TAG%@*}"
-          version="${RELEASE_TAG##*@}"
-
-          if [[ "$RELEASE_TAG" != "$project@$version" ]] ||
-             [[ ! "$project" =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]*$ ]] ||
-             [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$ ]]; then
-            echo "Invalid release tag"
-            echo "Expected format: <nx-project-name>@<version>"
-            exit 1
-          fi
-
-          echo "ref=refs/tags/$RELEASE_TAG" >> "$GITHUB_OUTPUT"
-          echo "project=$project" >> "$GITHUB_OUTPUT"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-
-          echo "Publishing project: $project"
-          echo "Version: $version"
-
-      - name: Checkout repository
-        uses: actions/checkout@v6
+      - uses: actions/checkout@v6
         with:
-          ref: ${{ steps.tag.outputs.ref }}
+          ref: refs/heads/main
           fetch-depth: 0
-          filter: tree:0
-
-      - name: Set Nx Cloud commit SHA from release tag
-        if: env.NX_NO_CLOUD != 'true'
-        shell: bash
-        run: |
-          source_sha="$(git rev-parse HEAD)"
-          echo "NX_COMMIT_SHA=$source_sha" >> "$GITHUB_ENV"
-
-      - name: Enable Corepack
-        run: corepack enable
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v6
+          persist-credentials: false
+      - id: controller
+        run: echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v6
         with:
-          node-version: 24
-          cache: 'yarn'
-          registry-url: 'https://registry.npmjs.org/'
-
-      - name: Install dependencies
-        run: yarn install --immutable
-
-      # Inline so recovery also works for tags predating this workflow change.
-      - name: Validate release and check npm publication
-        id: publication
-        shell: bash
+          node-version: 24.24.0
+          package-manager-cache: false
+      - id: check
         env:
-          RELEASE_PROJECT: ${{ steps.tag.outputs.project }}
-          RELEASE_VERSION: ${{ steps.tag.outputs.version }}
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_DIR: ${{ runner.temp }}/release
+        run: node tools/release/publish.cjs inspect
+
+  # Resolve tools on a clean runner from a fixed, reviewed lock independently
+  # of the candidate. Never restore an Actions cache or transfer project files.
+  tools:
+    needs: inspect
+    if: github.event_name == 'release' && needs.inspect.outputs.action == 'publish'
+    runs-on: ubuntu-latest
+    outputs:
+      sha256: ${{ steps.tools.outputs.sha256 }}
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: f1a9a461e3baa31a4aced7e9c3c1bfa82371856e
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+          package-manager-cache: false
+      - id: tools
         run: |
-          node <<'NODE'
-          const { execFileSync, spawnSync } = require('node:child_process');
-          const { readFileSync, appendFileSync } = require('node:fs');
-          const { join } = require('node:path');
-          const { valid } = require('semver');
-          const projectName = process.env.RELEASE_PROJECT;
-          const version = process.env.RELEASE_VERSION;
-          if (!valid(version)) throw new Error('Release tag must contain a valid SemVer');
-          const project = JSON.parse(execFileSync('yarn', ['nx', 'show', 'project', projectName, '--json'], { encoding: 'utf8' }));
-          if (project.name !== projectName || !project.targets?.['nx-release-publish']) {
-            throw new Error('Release tag must identify a publishable Nx project');
-          }
-          const pkg = JSON.parse(readFileSync(join(project.root, 'package.json'), 'utf8'));
-          if (!pkg.name || pkg.private || pkg.version !== version) {
-            throw new Error('Release tag must match a public package version');
-          }
-          const result = spawnSync('npm', ['view', `${pkg.name}@${version}`, 'version', '--json', '--registry=https://registry.npmjs.org/'], { encoding: 'utf8' });
-          if (result.error || result.signal) throw result.error || new Error(`npm view terminated: ${result.signal}`);
-          const metadata = JSON.parse(result.stdout || '{}');
-          if (result.status === 0 && metadata === version) {
-            appendFileSync(process.env.GITHUB_OUTPUT, 'published=true\n');
-            console.log(`${pkg.name}@${version} is already published; leaving npm dist-tags unchanged.`);
-          } else if (result.status !== 0 && metadata.error?.code === 'E404') {
-            appendFileSync(process.env.GITHUB_OUTPUT, 'published=false\n');
-          } else {
-            throw new Error(`Unable to verify npm publication: ${result.stderr || result.stdout}`);
-          }
-          NODE
+          corepack enable
+          yarn install --immutable --mode=skip-build
+          test "$(node -p "require('nx/package.json').version")" = 24.1.0
+          test "$(node -p "require('@nx/js/package.json').version")" = 24.1.0
+          tar --exclude='node_modules/@anarchitects' --exclude='node_modules/.cache' -czf "$RUNNER_TEMP/tools.tgz" node_modules
+          echo "sha256=$(sha256sum "$RUNNER_TEMP/tools.tgz" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - id: upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: publisher-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/tools.tgz
+          compression-level: 0
+          retention-days: 1
 
-      - name: Build project
-        if: steps.publication.outputs.published == 'false'
-        run: yarn nx build "${{ steps.tag.outputs.project }}"
-
-      - name: Typecheck project
-        if: steps.publication.outputs.published == 'false'
-        run: yarn nx typecheck "${{ steps.tag.outputs.project }}"
-
-      - name: Test project
-        if: steps.publication.outputs.published == 'false'
-        run: yarn nx test "${{ steps.tag.outputs.project }}"
-
-      - name: Publish project
-        if: steps.publication.outputs.published == 'false'
-        run: yarn nx release publish --projects "${{ steps.tag.outputs.project }}" --yes
+  publish:
+    name: Publish ${{ needs.inspect.outputs.digest }}
+    needs: [inspect, tools]
+    if: github.event_name == 'release' && needs.inspect.outputs.action == 'publish'
+    environment: npm-publish
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.inspect.outputs.controller }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+          package-manager-cache: false
+      - uses: actions/download-artifact@v5
+        with:
+          artifact-ids: ${{ needs.tools.outputs.artifact }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/publisher-tools
+      - name: Verify the isolated publisher
         env:
-          NPM_CONFIG_PROVENANCE: true
+          TOOL_DIGEST: ${{ needs.tools.outputs.sha256 }}
+        run: |
+          cd "$RUNNER_TEMP/publisher-tools"
+          echo "$TOOL_DIGEST  tools.tgz" | sha256sum --check
+          mkdir "$RUNNER_TEMP/publisher"
+          tar -xzf tools.tgz -C "$RUNNER_TEMP/publisher"
+      - name: Recheck authorization, publish through Nx and verify npm
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DIGEST: ${{ needs.inspect.outputs.digest }}
+          RELEASE_DIR: ${{ runner.temp }}/release
+        run: node tools/release/publish.cjs upload
