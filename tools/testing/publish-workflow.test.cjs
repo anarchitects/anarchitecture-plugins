@@ -1,225 +1,173 @@
 const assert = require('node:assert/strict');
-const { spawnSync } = require('node:child_process');
-const { mkdtempSync, readFileSync, rmSync } = require('node:fs');
-const { tmpdir } = require('node:os');
-const { join } = require('node:path');
 const { test } = require('node:test');
-const { runInNewContext } = require('node:vm');
+const {
+  readFileSync,
+  writeFileSync,
+  mkdtempSync,
+  mkdirSync,
+  rmSync,
+  readdirSync,
+} = require('node:fs');
+const { join } = require('node:path');
+const { tmpdir } = require('node:os');
 const { parse } = require('yaml');
+const {
+  tagParts,
+  selection,
+  checkVersion,
+  checkManifest,
+  commit,
+  history,
+  metadata,
+  json,
+  registry,
+  repo,
+  integrity,
+  hash,
+  npmModule,
+  git,
+} = require('../release/policy.cjs');
+const { route } = require('../release/verify.cjs');
+const { archiveArgs } = require('../release/npm-archive.cjs');
+const {
+  authorization,
+  assertRelease,
+  checkPublisher,
+  checkApproval,
+  needsRelease,
+} = require('../release/release.cjs');
+const { inspect } = require('../release/candidate.cjs');
+const workflow = (name) =>
+  parse(readFileSync('.github/workflows/' + name + '.yml', 'utf8'));
+const release = workflow('release');
+const publish = workflow('publish');
+const types = json('nx.json').release.conventionalCommits.types;
+const intent = { projects: 'nx-rust', first: 'true', specifier: '0.0.1' };
+const projects = ['nx-js', 'nx-nest', 'nx-rust'];
+const sha = 'a'.repeat(40);
+const bytes = Buffer.from('approved archive');
+const item = {
+  project: 'nx-nest',
+  name: '@anarchitects/nest',
+  previous: '0.2.0',
+  version: '0.2.1',
+  tag: 'nx-nest@0.2.1',
+  archive: 'anarchitects-nest-0.2.1.tgz',
+  sha256: hash(bytes),
+  integrity: integrity(bytes),
+};
+const initial = {
+  ...item,
+  name: '@anarchitects/nx-rust',
+  project: 'nx-rust',
+  previous: '0.0.0',
+  version: '0.0.1',
+  tag: 'nx-rust@0.0.1',
+};
+const existing = { mode: 'oidc' };
+const held = { mode: 'manual-hold' };
+const response = (body, status = 200) => ({
+  status,
+  json: async () => body,
+  arrayBuffer: async () => body,
+});
 
-const workflow = parse(readFileSync('.github/workflows/publish.yml', 'utf8'));
-const release = parse(readFileSync('.github/workflows/release.yml', 'utf8'));
-const steps = workflow.jobs.publish.steps;
-const resolve = steps.find((step) => step.id === 'tag');
-const validate = steps.find((step) => step.id === 'publication');
-const tagExpression = '${{ inputs.tag || github.event.release.tag_name }}';
-
-function resolveTag(tag) {
-  const directory = mkdtempSync(join(tmpdir(), 'publish-workflow-'));
-  const output = join(directory, 'output');
-  try {
-    const result = spawnSync(
-      'bash',
-      ['-e', '-o', 'pipefail', '-c', resolve.run],
-      {
-        env: {
-          ...process.env,
-          GITHUB_REF_NAME: 'main',
-          RELEASE_TAG: tag,
-          GITHUB_OUTPUT: output,
-        },
-        encoding: 'utf8',
-      }
-    );
-    return {
-      ...result,
-      outputs:
-        result.status === 0
-          ? Object.fromEntries(
-              readFileSync(output, 'utf8')
-                .trim()
-                .split('\n')
-                .map((line) => line.split('='))
-            )
-          : {},
-    };
-  } finally {
-    rmSync(directory, { recursive: true, force: true });
-  }
-}
-
-// Execute the workflow's actual validation body with local project/registry
-// fixtures. No GitHub release or registry is mutated by these tests.
-function checkPublication({
-  projectName = 'nx-js',
-  version = '0.2.0',
-  pkg = { name: '@anarchitects/nx-js', version: '0.2.0' },
-  project = {
-    name: projectName,
-    root: 'packages/js',
-    targets: { 'nx-release-publish': {} },
-  },
-  registry = { status: 1, stdout: '{"error":{"code":"E404"}}' },
-} = {}) {
-  let output = '';
-  const calls = [];
-  const script = validate.run.match(/^node <<'NODE'\n([\s\S]*)\nNODE\s*$/)[1];
-  const modules = {
-    'node:child_process': {
-      execFileSync(command, args) {
-        calls.push([command, ...args]);
-        if (project instanceof Error) throw project;
-        return JSON.stringify(project);
-      },
-      spawnSync(command, args) {
-        calls.push([command, ...args]);
-        return registry;
-      },
-    },
-    'node:fs': {
-      readFileSync(path) {
-        assert.equal(path, join(project.root, 'package.json'));
-        return JSON.stringify(pkg);
-      },
-      appendFileSync(path, text) {
-        assert.equal(path, 'test-output');
-        output += text;
-      },
-    },
-  };
-  runInNewContext(script, {
-    require: (name) => modules[name] || require(name),
-    process: {
-      env: {
-        RELEASE_PROJECT: projectName,
-        RELEASE_VERSION: version,
-        GITHUB_OUTPUT: 'test-output',
-      },
-    },
-    console: {
-      log() {
-        // Keep fixture output separate from the Node test report.
-      },
-    },
-  });
-  return { output, calls };
-}
-
-test('published releases and manual recovery share the tag and concurrency key', () => {
-  assert.deepEqual(workflow.on.release.types, ['published']);
-  assert.equal(workflow.on.push, undefined);
-  assert.deepEqual(workflow.on.workflow_dispatch.inputs.tag, {
-    description: 'Existing release tag to publish, for example nx-js@0.2.0',
-    required: true,
-    type: 'string',
-  });
-  assert.equal(resolve.env.RELEASE_TAG, tagExpression);
-  assert.equal(workflow.concurrency.group, `publish-${tagExpression}`);
-  assert.equal(workflow.concurrency['cancel-in-progress'], false);
-  assert.equal(
-    steps.find((step) => step.uses?.startsWith('actions/checkout@')).with.ref,
-    '${{ steps.tag.outputs.ref }}'
+test('release credentials and candidate execution run on separate runners', () => {
+  const { prepare, inspect, release: apply } = release.jobs;
+  assert.equal(apply.environment, 'shared-bot-release');
+  assert.equal(apply.needs, 'inspect');
+  assert.equal(inspect.needs, 'prepare');
+  assert.match(apply.if, /outputs.mode == 'oidc'/);
+  assert.match(apply.name, /inspect.outputs.digest/);
+  assert.match(apply.if, /refs\/heads\/main.*github.run_attempt == 1/);
+  assert.equal(release.permissions.contents, 'read');
+  assert.equal(release.permissions['id-token'], undefined);
+  assert.doesNotMatch(
+    JSON.stringify([prepare, inspect]),
+    /private-key|secrets\.|id-token|shared-bot-release/
   );
+  assert.match(JSON.stringify(prepare), /yarn install --immutable/);
+  assert.match(JSON.stringify(prepare), /upload-artifact/);
+  assert.match(JSON.stringify(apply), /create-github-app-token/);
+  for (const job of [apply, inspect, publish.jobs.publish]) {
+    const checkout = job.steps.find((s) =>
+      s.uses?.startsWith('actions/checkout')
+    );
+    assert.equal(checkout.with['persist-credentials'], false);
+    assert.doesNotMatch(
+      JSON.stringify(job),
+      /yarn install|npm ci|actions\/cache|nx build|pull_request_target/
+    );
+  }
+  for (const name of ['ci', 'main'])
+    assert.match(JSON.stringify(workflow(name)), /prepare.cjs pr/);
 });
 
-test('six release events resolve six distinct projects, versions and tag refs', () => {
-  const tags = [
-    'governance-extension-nx@0.2.0',
-    'governance-adapter-nx@0.3.0',
-    'nx-governance@0.13.0',
-    'nx-typeorm@0.6.0',
-    'nx-nest@0.1.0',
-    'nx-js@0.2.0',
-  ];
-  for (const tag of tags) {
-    const result = resolveTag(tag);
-    assert.equal(result.status, 0, result.stderr);
-    const [project, version] = tag.split('@');
-    assert.deepEqual(result.outputs, {
-      ref: `refs/tags/${tag}`,
+test('manual dispatch can only verify and tag pushes never trigger publication', () => {
+  assert.deepEqual(publish.on.release.types, ['published']);
+  assert.deepEqual(Object.keys(publish.on.workflow_dispatch.inputs), ['tag']);
+  assert.equal(publish.on.push, undefined);
+  assert.equal(publish.concurrency['cancel-in-progress'], false);
+  assert.match(
+    publish.concurrency.group,
+    /inputs.tag \|\| github.event.release.tag_name/
+  );
+  assert.equal(publish.permissions['id-token'], undefined);
+  for (const [name, job] of Object.entries(publish.jobs)) {
+    if (name !== 'publish')
+      assert.equal(job.permissions?.['id-token'], undefined);
+  }
+  const job = publish.jobs.publish;
+  assert.equal(job.permissions['id-token'], 'write');
+  assert.equal(job.environment, 'npm-publish');
+  assert.match(job.if, /github.event_name == 'release'.*action == 'publish'/);
+  assert.match(JSON.stringify(publish.jobs.tools), /ref":"[a-f0-9]{40}"/);
+});
+
+test('resolve all seven actual public project names separately from their npm names', () => {
+  const names = [];
+  for (const dir of readdirSync('packages', { withFileTypes: true }).filter(
+    (d) => d.isDirectory()
+  )) {
+    const pkg = json('packages/' + dir.name + '/package.json');
+    if (pkg.private) continue;
+    const project = pkg.nx.name;
+    checkManifest(pkg, { project, name: pkg.name, version: pkg.version });
+    assert.deepEqual(tagParts(project + '@' + pkg.version), {
       project,
-      version,
+      version: pkg.version,
     });
-    assert.equal(
-      checkPublication({
-        projectName: project,
-        version,
-        pkg: { name: `@anarchitects/${project}`, version },
-      }).output,
-      'published=false\n'
+    names.push(project);
+  }
+  assert.deepEqual(names.sort(), [
+    'governance-adapter-nx',
+    'governance-extension-nx',
+    'nx-governance',
+    'nx-js',
+    'nx-nest',
+    'nx-rust',
+    'nx-typeorm',
+  ]);
+  assert.equal(json('packages/nest/package.json').name, item.name);
+  for (const change of [
+    { private: true },
+    { version: '0.0.0' },
+    { name: '@anarchitects/other' },
+    { publishConfig: { access: 'public', registry: 'elsewhere' } },
+    { scripts: { prepare: 'run' } },
+  ]) {
+    assert.throws(() =>
+      checkManifest(
+        {
+          ...json('packages/nest/package.json'),
+          version: item.version,
+          ...change,
+        },
+        item
+      )
     );
   }
 });
-
-test('manual recovery checks out the tagged revision instead of the dispatch branch', () => {
-  const directory = mkdtempSync(join(tmpdir(), 'publish-checkout-'));
-  function git(...args) {
-    const result = spawnSync('git', args, {
-      cwd: directory,
-      encoding: 'utf8',
-      env: {
-        ...process.env,
-        GIT_AUTHOR_NAME: 'Workflow test',
-        GIT_AUTHOR_EMAIL: 'workflow@example.invalid',
-        GIT_COMMITTER_NAME: 'Workflow test',
-        GIT_COMMITTER_EMAIL: 'workflow@example.invalid',
-      },
-    });
-    assert.equal(result.status, 0, result.stderr);
-    return result.stdout.trim();
-  }
-  try {
-    git('init', '--initial-branch=main');
-    git(
-      '-c',
-      'commit.gpgsign=false',
-      'commit',
-      '--allow-empty',
-      '-m',
-      'Release'
-    );
-    const released = git('rev-parse', 'HEAD');
-    git('-c', 'tag.gpgsign=false', 'tag', '-a', 'nx-js@0.2.0', '-m', 'Release');
-    git(
-      '-c',
-      'commit.gpgsign=false',
-      'commit',
-      '--allow-empty',
-      '-m',
-      'Later main'
-    );
-    assert.notEqual(git('rev-parse', 'HEAD'), released);
-    // A similarly named branch must not shadow the release tag.
-    git('branch', 'nx-js@0.2.0');
-    git('checkout', '--detach', resolveTag('nx-js@0.2.0').outputs.ref);
-    assert.equal(git('rev-parse', 'HEAD'), released);
-    const missing = spawnSync(
-      'git',
-      ['checkout', '--detach', 'refs/tags/missing@1.0.0'],
-      {
-        cwd: directory,
-        encoding: 'utf8',
-      }
-    );
-    assert.notEqual(missing.status, 0);
-  } finally {
-    rmSync(directory, { recursive: true, force: true });
-  }
-});
-
-test('accepts SemVer prereleases and build metadata without changing the tag', () => {
-  for (const version of ['1.2.3-beta.1', '1.2.3+build.1']) {
-    assert.equal(resolveTag(`nx-js@${version}`).outputs.version, version);
-    assert.equal(
-      checkPublication({
-        version,
-        pkg: { name: '@anarchitects/nx-js', version },
-      }).output,
-      'published=false\n'
-    );
-  }
-});
-
 for (const tag of [
   '',
   'main',
@@ -232,256 +180,484 @@ for (const tag of [
   '--all@1.2.3',
   'nx-*@1.2.3',
   'nx-js,nx-nest@1.2.3',
+  'nx-js@01.2.3',
 ]) {
-  test(`rejects malformed tag ${JSON.stringify(tag)}`, () => {
-    assert.notEqual(resolveTag(tag).status, 0);
-  });
+  test('reject tag ' + JSON.stringify(tag), () =>
+    assert.throws(() => tagParts(tag))
+  );
 }
-
-test('rejects invalid SemVer, missing projects, private packages and version mismatches', () => {
-  assert.throws(() => checkPublication({ version: '01.2.3' }), /valid SemVer/);
-  assert.throws(
-    () => checkPublication({ project: new Error('Unknown project') }),
-    /Unknown project/
-  );
-  assert.throws(
-    () => checkPublication({ project: { name: 'other' } }),
-    /publishable Nx project/
-  );
-  assert.throws(
-    () => checkPublication({ project: { name: 'nx-js', targets: {} } }),
-    /publishable Nx project/
-  );
-  for (const pkg of [
-    { name: '@anarchitects/nx-js', version: '0.1.0' },
-    { name: '@anarchitects/nx-js', version: '0.2.0', private: true },
-  ]) {
-    assert.throws(() => checkPublication({ pkg }), /public package version/);
-  }
-});
-
-test('already-published recovery only reads npm and skips publication without moving dist-tags', () => {
-  const result = checkPublication({
-    registry: { status: 0, stdout: '"0.2.0"' },
-  });
-  assert.equal(result.output, 'published=true\n');
-  assert.deepEqual(
-    result.calls.map((args) => Array.from(args)),
-    [
-      ['yarn', 'nx', 'show', 'project', 'nx-js', '--json'],
-      [
-        'npm',
-        'view',
-        '@anarchitects/nx-js@0.2.0',
-        'version',
-        '--json',
-        '--registry=https://registry.npmjs.org/',
-      ],
-    ]
-  );
-  for (const name of [
-    'Build project',
-    'Typecheck project',
-    'Test project',
-    'Publish project',
-  ]) {
-    assert.equal(
-      steps.find((step) => step.name === name).if,
-      "steps.publication.outputs.published == 'false'"
+test('parse historical prereleases and metadata without authorizing new initial prereleases', () => {
+  for (const version of ['1.2.3-beta.1', '1.2.3+build.1'])
+    assert.equal(tagParts('nx-js@' + version).version, version);
+  for (const version of ['0.0.1-beta.0', '0.0.0', '0.1.0', '1.0.0'])
+    assert.throws(() =>
+      checkVersion({ ...initial, version, tag: 'nx-rust@' + version }, true)
     );
-  }
+  assert.throws(() =>
+    checkVersion({ ...item, version: '1.0.0', tag: 'nx-nest@1.0.0' }, false)
+  );
+  checkVersion(item, false);
+  checkVersion(initial, true);
 });
-
-test('registry failures and unexpected metadata do not authorize publication', () => {
-  for (const registry of [
-    { status: 1, stdout: '{"error":{"code":"E401"}}' },
-    { status: 1, stdout: '{"error":{"code":"E503"}}' },
-    { status: 1, stdout: '', stderr: 'network error' },
-    { status: 0, stdout: '"0.3.0"' },
-    { status: 0, stdout: '' },
-    { status: 0, stdout: 'not json' },
-    { status: null, signal: 'SIGTERM', stdout: '{"error":{"code":"E404"}}' },
-    { error: new Error('npm unavailable') },
-  ]) {
-    assert.throws(() => checkPublication({ registry }));
-  }
-});
-
-test('retains GitHub App release handoff, validation and npm OIDC publishing', () => {
-  const job = release.jobs.release;
-  assert.equal(job.environment, 'shared-bot-release');
-  assert.equal(
-    job.if,
-    "github.ref == 'refs/heads/main' && github.run_attempt == 1"
-  );
-  assert.deepEqual(release.permissions, { contents: 'read' });
-  const checkout = job.steps.find((s) =>
-    s.uses?.startsWith('actions/checkout@')
-  );
-  assert.equal(checkout.with.ref, '${{ github.sha }}');
-  assert.equal(checkout.with['persist-credentials'], false);
-  assert.equal(checkout.with.token, undefined);
-  assert.ok(
-    job.steps.findIndex((s) => s.id === 'app-token') >
-      job.steps.findIndex((s) => s.name === 'Install dependencies')
-  );
-  assert.equal(release.env.NX_NO_CLOUD, 'true');
-  const releaseStep = release.jobs.release.steps.find(
-    (step) => step.name === 'Run Nx release'
-  );
-  assert.equal(
-    releaseStep.env.GITHUB_TOKEN,
-    '${{ steps.app-token.outputs.token }}'
-  );
-  assert.match(releaseStep.run, /--skip-publish/);
-  assert.equal(workflow.permissions['id-token'], 'write');
-  assert.equal(workflow.permissions.contents, 'read');
-  const publish = steps.find((step) => step.name === 'Publish project');
-  assert.equal(
-    publish.run,
-    'yarn nx release publish --projects "${{ steps.tag.outputs.project }}" --yes'
-  );
-  assert.equal(publish.env.NPM_CONFIG_PROVENANCE, true);
-  assert.equal(
-    steps.find((step) => step.name === 'Install dependencies').run,
-    'yarn install --immutable'
+test('reject overrides, option injection and contradictory scopes', () => {
+  assert.deepEqual(selection(intent, projects), {
+    projects: ['nx-rust'],
+    first: true,
+  });
+  for (const change of [
+    { projects: '' },
+    { projects: 'nx-js,nx-rust' },
+    { projects: '--all' },
+    { projects: 'rust' },
+    { specifier: 'minor' },
+    { specifier: '--yes' },
+    { specifier: '' },
+    { first: 'false' },
+  ])
+    assert.throws(() => selection({ ...intent, ...change }, projects));
+  assert.deepEqual(
+    selection(
+      { first: 'false', projects: 'nx-js,nx-nest', specifier: '' },
+      projects
+    ).projects,
+    ['nx-js', 'nx-nest']
   );
 });
+test('exact scopes, explicit types and separate initialization for mixed histories', () => {
+  const check = (message, touched = []) =>
+    commit(message, projects, ['nx-rust'], touched, types);
+  check('docs: repository changes');
+  check('init(nx-rust): introduce', ['nx-rust']);
+  check('fix(nx-nest)!: changed interface', ['nx-nest']);
+  for (const message of [
+    'unknown: new',
+    'fix(nest): wrong',
+    'fix(@anarchitects/nest): wrong',
+    'init(nx-js): released',
+    'init: unscoped',
+    'init(nx-rust)!: breaking',
+    'init(nx-rust): new\n\nBREAKING CHANGE: no',
+    'init(nx-rust): new\nBREAKING-CHANGE: no',
+  ])
+    assert.throws(() => check(message));
+  assert.throws(() => check('feat(nx-rust): new', ['nx-rust']));
+  assert.throws(() => check('init(nx-rust): both', ['nx-js', 'nx-rust']));
+  assert.throws(() => check('fix(nx-js): other', ['nx-nest']));
+});
+test('first-release history requires all three sources to agree', () => {
+  const check = (tags = [], releases = [], npm = null) =>
+    history('nx-rust', '0.0.0', true, tags, releases, npm);
+  check(['nx-js@1.2.3']);
+  assert.throws(() => check([initial.tag]));
+  assert.throws(() => check([], [{ tag_name: initial.tag, draft: true }]));
+  assert.throws(() => check([], [], {}));
+  const tag = 'nx-nest@0.2.0';
+  const normal = (tags, releases, npm) =>
+    history('nx-nest', '0.2.0', false, tags, releases, npm);
+  normal([tag], [{ tag_name: tag }], prior());
+  assert.throws(() => normal([tag], [{ tag_name: tag }], null));
+  assert.throws(() => normal([tag, item.tag], [{ tag_name: tag }], prior()));
+  assert.throws(() => normal([tag], [], prior()));
+  assert.throws(() => normal([], [{ tag_name: tag }], prior()));
+});
 
-function releaseArguments(projects, specifier, first = false) {
-  const step = release.jobs.release.steps.find(
-    (s) => s.name === 'Run Nx release'
+function prior() {
+  return {
+    name: item.name,
+    versions: { '0.2.0': { version: '0.2.0' } },
+    'dist-tags': { latest: '0.2.0' },
+  };
+}
+const absent = async () => response({ error: 'Not found' }, 404);
+test('registry and transport failures never select a publication path', async () => {
+  for (const request of [
+    async () => response({}, 401),
+    async () => response({}, 503),
+    async () => response({}, 404),
+    async () => response({}),
+    async () => {
+      throw new Error('timeout');
+    },
+    async () => response({ ...prior(), name: 'unrelated' }),
+  ])
+    await assert.rejects(metadata(item.name, request));
+  await assert.rejects(route(existing, item, sha, true, { request: absent }));
+});
+test('initial release stays held on duplicate events and recovery, existing upload requires event intent', async () => {
+  for (const allow of [true, true, false])
+    assert.equal(
+      (await route(held, initial, sha, allow, { request: absent })).action,
+      'manual-hold'
+    );
+  const request = async () => response(prior());
+  await assert.rejects(route(existing, item, sha, false, { request }));
+  assert.equal(
+    (await route(existing, item, sha, true, { request })).action,
+    'publish'
   );
-  assert.doesNotMatch(step.run, /\$\{\{\s*inputs\./);
-  return spawnSync(
-    'bash',
-    [
-      '-e',
-      '-o',
-      'pipefail',
-      '-c',
-      'yarn() { printf "arg=%s\\n" "$@"; };\n' + step.run,
+  await assert.rejects(route(existing, initial, sha, true, { request }));
+});
+
+function published(p = item) {
+  const repository = 'https://github.com/' + repo;
+  const ref = 'refs/tags/' + p.tag;
+  const path = '.github/workflows/publish.yml';
+  const predicateType = 'https://slsa.dev/provenance/v1';
+  const tarball =
+    registry + p.name + '/-/' + p.name.split('/')[1] + '-' + p.version + '.tgz';
+  const url =
+    registry +
+    '-/npm/v1/attestations/' +
+    p.name.replace('/', '%2f') +
+    '@' +
+    p.version;
+  const version = {
+    name: p.name,
+    version: p.version,
+    dist: { tarball, integrity: p.integrity, attestations: { url } },
+  };
+  const data = {
+    name: p.name,
+    versions: { [p.version]: version },
+    'dist-tags': { latest: p.version },
+  };
+  const statement = {
+    _type: 'https://in-toto.io/Statement/v1',
+    predicateType,
+    subject: [
+      {
+        name: 'pkg:npm/%40' + p.name.slice(1) + '@' + p.version,
+        digest: { sha512: hash(bytes, 'sha512', 'hex') },
+      },
     ],
-    {
-      encoding: 'utf8',
-      env: {
-        PATH: process.env.PATH,
-        RELEASE_PROJECTS: projects,
-        RELEASE_SPECIFIER: specifier,
-        RELEASE_FIRST: String(first),
+    predicate: {
+      buildDefinition: {
+        buildType:
+          'https://slsa-framework.github.io/github-actions-buildtypes/workflow/v1',
+        externalParameters: { workflow: { ref, repository, path } },
+        internalParameters: { github: { event_name: 'release' } },
+        resolvedDependencies: [
+          { uri: 'git+' + repository + '@' + ref, digest: { gitCommit: sha } },
+        ],
       },
-    }
-  );
-}
-
-test('release inputs remain literal shell arguments and cannot supply Nx options', () => {
-  const literal = releaseArguments('nest; echo injected', '$(echo injected)');
-  assert.equal(literal.status, 0);
-  assert.match(literal.stdout, /arg=--projects=nest; echo injected/);
-  assert.match(literal.stdout, /arg=\$\(echo injected\)/);
-  assert.notEqual(releaseArguments('nx-js', '--publish').status, 0);
-});
-
-test('first release selects only nx-rust and rejects the preview at publication', () => {
-  const projectName = 'nx-rust';
-  const version = '0.0.1';
-  const result = releaseArguments(projectName, version, true);
-  assert.equal(result.status, 0, result.stderr);
-  assert.deepEqual(result.stdout.trim().split('\n'), [
-    'arg=nx',
-    'arg=release',
-    'arg=--skip-publish',
-    'arg=--projects=nx-rust',
-    'arg=0.0.1',
-    'arg=--first-release',
-  ]);
-  const tag = resolveTag('nx-rust@0.0.1');
-  assert.equal(tag.status, 0, tag.stderr);
-  assert.deepEqual(tag.outputs, {
-    ref: 'refs/tags/nx-rust@0.0.1',
-    project: projectName,
+      runDetails: {
+        builder: { id: 'https://github.com/actions/runner/github-hosted' },
+        metadata: { invocationId: repository + '/actions/runs/10/attempts/1' },
+      },
+    },
+  };
+  const fixture = {
     version,
-  });
-  const check = (manifestVersion) =>
-    checkPublication({
-      projectName,
-      version,
-      project: {
-        name: projectName,
-        root: 'packages/rust',
-        targets: { 'nx-release-publish': {} },
-      },
-      pkg: { name: '@anarchitects/nx-rust', version: manifestVersion },
-    });
-  assert.throws(() => check('0.0.0'), /public package version/);
-  assert.equal(check(version).output, 'published=false\n');
+    data,
+    statement,
+    bytes,
+    verify: async (bundle, policy) => {
+      assert.equal(
+        policy.certificateIssuer,
+        'https://token.actions.githubusercontent.com'
+      );
+      const re = new RegExp(policy.certificateIdentityURI);
+      assert(re.test(repository + '/' + path + '@' + ref));
+      assert(!re.test(repository + '/' + path + '@' + ref + '-other'));
+    },
+    request: async (address) => {
+      if (address === registry + p.name.replace('/', '%2f'))
+        return response(data);
+      if (address === tarball) return response(fixture.bytes);
+      assert.equal(address, url);
+      const bundle = {
+        dsseEnvelope: {
+          payloadType: 'application/vnd.in-toto+json',
+          payload: Buffer.from(JSON.stringify(statement)).toString('base64'),
+        },
+      };
+      return response({ attestations: [{ predicateType, bundle }] });
+    },
+  };
+  return fixture;
+}
+test('verify existing bytes for upload retries and the manual handoff without moving latest', async () => {
+  for (const [record, p] of [
+    [existing, item],
+    [held, initial],
+  ]) {
+    for (const allow of [false, true])
+      assert.equal(
+        (await route(record, p, sha, allow, published(p))).action,
+        'verified'
+      );
+  }
+});
+test('fail on changes to public bytes, channel, signature, subject, source or workflow', async () => {
+  for (const change of [
+    (f) => (f.bytes = Buffer.from('changed')),
+    (f) => (f.version.dist.integrity = 'bad'),
+    (f) => (f.data['dist-tags'].latest = '0.2.0'),
+    (f) => (f.version.dist.attestations = null),
+    (f) => (f.version.dist.tarball = 'https://unexpected.invalid/'),
+    (f) =>
+      (f.verify = async () => {
+        throw new Error('bad signature');
+      }),
+    (f) => f.statement.subject.push({}),
+    (f) => (f.statement.subject[0].digest.sha512 = 'bad'),
+    (f) =>
+      (f.statement.predicate.buildDefinition.resolvedDependencies[0].digest.gitCommit =
+        'wrong'),
+    (f) =>
+      (f.statement.predicate.buildDefinition.externalParameters.workflow.path =
+        'other.yml'),
+    (f) =>
+      (f.statement.predicate.buildDefinition.externalParameters.workflow.ref =
+        'refs/heads/main'),
+  ]) {
+    const fixture = published();
+    change(fixture);
+    await assert.rejects(route(existing, item, sha, true, fixture));
+  }
 });
 
-for (const remoteAdvanced of [false, true]) {
-  test(`Nx release tracks main without replacing the approved SHA (remote advanced: ${remoteAdvanced})`, () => {
-    const directory = mkdtempSync(join(tmpdir(), 'release-approved-sha-'));
-    const env = {
-      ...process.env,
-      GIT_CONFIG_GLOBAL: '/dev/null',
-      GIT_CONFIG_SYSTEM: '/dev/null',
-    };
-    const git = (...args) => {
-      const result = spawnSync('git', args, {
-        cwd: directory,
-        env,
-        encoding: 'utf8',
-      });
-      assert.equal(result.status, 0, result.stderr);
-      return result.stdout.trim();
-    };
-    try {
-      git('init', '--initial-branch=main');
-      git('config', 'user.name', 'Release fixture');
-      git('config', 'user.email', 'fixture@example.invalid');
-      git('commit', '--allow-empty', '-m', 'chore: approved');
-      const approved = git('rev-parse', 'HEAD');
-      git('init', '--bare', join(directory, 'origin.git'));
-      git('remote', 'add', 'origin', join(directory, 'origin.git'));
-      git('push', 'origin', 'main');
-      if (remoteAdvanced) {
-        git('commit', '--allow-empty', '-m', 'chore: later main');
-        git('push', 'origin', 'main');
-      }
-      const remoteBefore = git('rev-parse', 'origin/main');
-      git('checkout', '--detach', approved);
-      const step = release.jobs.release.steps.find(
-        (s) => s.name === 'Attach approved revision to local main'
-      );
-      const result = spawnSync('bash', ['-e', '-c', step.run], {
-        cwd: directory,
-        env: { ...env, GITHUB_SHA: approved },
-        encoding: 'utf8',
-      });
-      assert.equal(result.status, 0, result.stderr);
-      assert.equal(git('branch', '--show-current'), 'main');
-      assert.equal(git('rev-parse', 'HEAD'), approved);
-      assert.equal(
-        git('rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{upstream}'),
-        'origin/main'
-      );
-      git('commit', '--allow-empty', '-m', 'chore: release version');
-      const push = spawnSync('git', ['push'], {
-        cwd: directory,
-        env,
-        encoding: 'utf8',
-      });
-      if (remoteAdvanced) {
-        assert.notEqual(push.status, 0);
-        assert.match(push.stderr, /non-fast-forward|fetch first/);
-      } else {
-        assert.equal(push.status, 0, push.stderr);
-      }
-      assert.equal(
-        git('ls-remote', 'origin', 'refs/heads/main').split(/\s+/)[0],
-        remoteAdvanced ? remoteBefore : git('rev-parse', 'HEAD')
-      );
-    } finally {
-      rmSync(directory, { recursive: true, force: true });
-    }
+test('Nx receives an archive-only npm adapter even for manifests disabling provenance', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'publish-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const file = join(root, item.archive);
+  writeFileSync(file, bytes);
+  const call = (args) => archiveArgs(args, root, item, file);
+  const args = [
+    'publish',
+    join(root, 'selected'),
+    '--json',
+    '--@anarchitects:registry=' + registry,
+    '--tag=latest',
+    '--access=public',
+  ];
+  const command = call(args);
+  assert.equal(command[1], file);
+  assert(
+    command.includes('--ignore-scripts') && command.includes('--provenance')
+  );
+  assert.throws(() => call(['dist-tag', 'add', item.name, 'latest']));
+  assert.throws(() => call([...args, '--force']));
+  writeFileSync(file, 'changed');
+  assert.throws(() => call(args));
+});
+
+test('GitHub Release recovery needs the bot, exact tag and both approved assets', () => {
+  const release = {
+    author: { login: 'anarchitects-bot[bot]' },
+    tag_name: item.tag,
+    assets: [
+      {
+        name: item.archive,
+        state: 'uploaded',
+        digest: 'sha256:' + item.sha256,
+      },
+      { name: 'record.json', state: 'uploaded', digest: 'sha256:abc' },
+    ],
+  };
+  assertRelease(release, item, 'abc');
+  for (const patch of [
+    { draft: true },
+    { tag_name: 'other' },
+    { author: { login: 'other' } },
+    { assets: [] },
+  ])
+    assert.throws(() => assertRelease({ ...release, ...patch }, item, 'abc'));
+  assert.throws(() => assertRelease(release, item, 'different'));
+});
+
+test('reconstruct the approved tree, bind the record to the tag and reject a stale or altered candidate', (t) => {
+  const cwd = process.cwd();
+  const temp = mkdtempSync(join(tmpdir(), 'candidate-'));
+  const index = process.env.GIT_INDEX_FILE;
+  const manifest = json('packages/rust/package.json');
+  const dir = join(temp, 'artifacts');
+  const root = 'packages/rust';
+  const file = root + '/package.json';
+  t.after(() => {
+    process.chdir(cwd);
+    if (index) process.env.GIT_INDEX_FILE = index;
+    else delete process.env.GIT_INDEX_FILE;
+    rmSync(temp, { recursive: true, force: true });
   });
-}
+  process.chdir(temp);
+  process.env.GIT_INDEX_FILE = join(temp, 'fixture.index');
+  git('init', '--initial-branch=main');
+  git('config', 'user.name', 'Local fixture');
+  git('config', 'user.email', 'fixture@example.invalid');
+  git('config', 'commit.gpgsign', 'false');
+  git('config', 'tag.gpgsign', 'false');
+  git('config', 'core.hooksPath', '/dev/null');
+  mkdirSync(root, { recursive: true });
+  mkdirSync(join(dir, 'package'), { recursive: true });
+  writeFileSync(file, JSON.stringify({ ...manifest, version: '0.0.0' }));
+  git('add', file);
+  git('commit', '-m', 'init(nx-rust): sample');
+  const base = git('rev-parse', 'HEAD');
+  const runId = '123';
+  const expected = { base, runId, intent };
+  const proposed = JSON.stringify({ ...manifest, version: '0.0.1' });
+  writeFileSync(file, proposed);
+  git('add', file);
+  const tree = git('write-tree');
+  writeFileSync(join(dir, 'nx-rust.json'), proposed);
+  writeFileSync(join(dir, 'package/package.json'), proposed);
+  writeFileSync(join(dir, 'package/README.md'), 'Installation');
+  const archive = 'anarchitects-nx-rust-0.0.1.tgz';
+  const path = join(dir, archive);
+  npmModule('tar').create({ file: path, cwd: dir, sync: true, gzip: true }, [
+    'package/package.json',
+    'package/README.md',
+  ]);
+  const data = readFileSync(path);
+  const checks = [
+    'build',
+    'lint',
+    'typecheck',
+    'test',
+    'test-release-workflows',
+    'pack',
+    'test-package',
+  ];
+  const p = {
+    ...initial,
+    root,
+    notes: 'Initial release',
+    archive,
+    checks,
+    sha256: hash(data),
+    integrity: integrity(data),
+  };
+  const record = {
+    format: 1,
+    repo,
+    registry,
+    ...expected,
+    selected: ['nx-rust'],
+    channel: 'latest',
+    mode: 'manual-hold',
+    tree,
+    items: [p],
+  };
+  const save = (r) =>
+    writeFileSync(join(dir, 'record.json'), JSON.stringify(r));
+  save(record);
+  const { digest } = inspect(dir, expected);
+  assert.throws(() => authorization(base));
+  assert.throws(() => inspect(dir, { ...expected, base: sha }));
+  assert.throws(() => inspect(dir, { ...expected, runId: '321' }));
+  for (const patch of [
+    { channel: 'next' },
+    { mode: 'oidc' },
+    { tree: sha },
+    { items: [{ ...p, checks: [] }] },
+  ]) {
+    save({ ...record, ...patch });
+    assert.throws(() => inspect(dir, expected));
+  }
+  save({ ...record, items: [{ ...p, notes: 'new' }] });
+  assert.throws(() => inspect(dir, { ...expected, digest }), /Changed record/);
+  save(record);
+  writeFileSync(
+    join(dir, 'nx-rust.json'),
+    JSON.stringify({ ...manifest, version: '0.0.1', private: true })
+  );
+  assert.throws(() => inspect(dir, expected), /manifest edit/);
+  writeFileSync(join(dir, 'nx-rust.json'), proposed);
+  inspect(dir, { ...expected, digest });
+  git(
+    'commit',
+    '-m',
+    'chore: publish\n\nRelease-Record: ' + digest + '\nRelease-Run: ' + runId
+  );
+  git('tag', '-a', p.tag, '-m', p.tag);
+  const released = git('rev-parse', 'HEAD');
+  git('commit', '--allow-empty', '-m', 'docs: later main');
+  git('branch', p.tag);
+  const tagged = git('rev-parse', 'refs/tags/' + p.tag + '^{commit}');
+  assert.equal(tagged, released);
+  assert.deepEqual(authorization(tagged), { base, runId, digest });
+  const existingRelease = {
+    tag_name: p.tag,
+    author: { login: 'anarchitects-bot[bot]' },
+    assets: [
+      { name: p.archive, state: 'uploaded', digest: 'sha256:' + p.sha256 },
+      { name: 'record.json', state: 'uploaded', digest: 'sha256:' + digest },
+    ],
+  };
+  assert.equal(needsRelease(p, undefined, runId, tagged, digest), true);
+  assert.equal(needsRelease(p, existingRelease, runId, tagged, digest), false);
+  assert.throws(() =>
+    needsRelease(p, existingRelease, runId, tagged, 'changed')
+  );
+  assert.throws(
+    () => needsRelease(p, undefined, runId, base, digest),
+    /Wrong recovery commit/
+  );
+  assert.throws(
+    () => needsRelease(p, existingRelease, '', base, digest),
+    /already exists/
+  );
+  writeFileSync(path, 'other');
+  assert.throws(() => inspect(dir, { ...expected, digest }), /Changed archive/);
+});
+
+test('the release run, approval, branch, candidate digest and reviewer must match', () => {
+  const run = {
+    path: '.github/workflows/release.yml',
+    event: 'workflow_dispatch',
+    head_branch: 'main',
+    head_sha: sha,
+    run_attempt: 1,
+  };
+  const job = {
+    head_sha: sha,
+    status: 'in_progress',
+    name: 'Approve release ' + item.sha256,
+  };
+  const review = {
+    user: { id: 5003361 },
+    state: 'approved',
+    environments: [{ name: 'shared-bot-release' }],
+  };
+  const check = (r = run, reviews = [review], jobs = [job]) =>
+    checkApproval(r, reviews, jobs, sha, item.sha256);
+  check();
+  assert.throws(() => check({ ...run, head_sha: 'changed' }));
+  assert.throws(() => check({ ...run, head_branch: 'other' }));
+  assert.throws(() => check({ ...run, run_attempt: 2 }));
+  assert.throws(() => check(run, []));
+  assert.throws(() => check(run, [{ ...review, user: { id: 2 } }]));
+  assert.throws(() => check(run, [{ ...review, state: 'rejected' }]));
+  assert.throws(() =>
+    check(run, [review], [{ ...job, name: 'Approve release other' }])
+  );
+});
+
+test('missing or branch-accessible publishing environments cannot receive publication credentials', () => {
+  const check = (type, bypass = false) =>
+    checkPublisher((path) =>
+      path.endsWith('branch-policies')
+        ? { total_count: 1, branch_policies: [{ type }] }
+        : {
+            can_admins_bypass: bypass,
+            deployment_branch_policy: { custom_branch_policies: true },
+          }
+    );
+  check('tag');
+  assert.throws(() => check('branch'));
+  assert.throws(() => check('tag', true));
+  assert.throws(() =>
+    checkPublisher(() => {
+      throw new Error('not found');
+    })
+  );
+});
+
+test('a later version on a different channel stops a stale upload', async () => {
+  const state = prior();
+  state.versions['0.3.0'] = { version: '0.3.0' };
+  await assert.rejects(
+    route(existing, item, sha, true, { request: async () => response(state) })
+  );
+});

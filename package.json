@@ -89,6 +89,11 @@
         "cache": true,
         "inputs": [
           "{workspaceRoot}/tools/testing/publish-workflow.test.cjs",
+          "{workspaceRoot}/tools/release/**/*",
+          "{workspaceRoot}/packages/*/package.json",
+          "{workspaceRoot}/.github/workflows/ci.yml",
+          "{workspaceRoot}/.github/workflows/main.yml",
+          "{workspaceRoot}/nx.json",
           "{workspaceRoot}/.github/workflows/publish.yml",
           "{workspaceRoot}/.github/workflows/release.yml",
           "{workspaceRoot}/package.json",
@@ -98,6 +103,9 @@
           },
           {
             "runtime": "git --version"
+          },
+          {
+            "runtime": "npm --version"
           }
         ],
         "outputs": [],

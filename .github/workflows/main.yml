@@ -50,6 +50,8 @@ jobs:
         run: yarn dlx nx-cloud start-ci-run --distribute-on="3 linux-medium-js-workspace-node" --stop-agents-after="lint,test,build,typecheck,e2e-ci"
 
       - run: yarn install --immutable
+      - name: Validate squash intent against the Nx graph
+        run: node tools/release/prepare.cjs pr
       - uses: nrwl/nx-set-shas@v5
       - name: Select affected E2E jobs
         id: e2e

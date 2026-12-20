@@ -1,108 +1,149 @@
 name: Release (Manual)
 
-env:
-  NX_NO_CLOUD: 'true'
-  NX_CLOUD_DISTRIBUTED_EXECUTION: 'false'
-
 on:
   workflow_dispatch:
     inputs:
       projects:
-        description: Optional Nx projects argument, for example nest-angular-ssr or better-auth-typeorm-adapter
-        required: false
+        description: Comma-separated Nx project names (empty selects existing packages)
         type: string
       specifier:
-        description: Optional Nx release specifier, for example patch, minor, prerelease, or an exact version like 0.0.1
-        required: false
+        description: Only 0.0.1 for a first release. Leave empty otherwise.
         type: string
       first_release:
-        description: Treat the selected release as a first release
-        required: false
-        default: false
+        description: Prepare a held first publication for one new package
         type: boolean
+        default: false
+      resume:
+        description: Original run ID to recover missing GitHub Releases after an atomic push
+        type: string
 
 permissions:
   contents: read
-
+  actions: read
 concurrency:
   group: release-manual
   cancel-in-progress: false
 
+env:
+  NX_NO_CLOUD: 'true'
+  NX_DAEMON: 'false'
+  NX_CLOUD_DISTRIBUTED_EXECUTION: 'false'
+  PROJECTS: ${{ inputs.projects }}
+  FIRST: ${{ inputs.first_release }}
+  SPECIFIER: ${{ inputs.specifier }}
+  RESUME: ${{ inputs.resume }}
+
 jobs:
-  release:
-    if: github.ref == 'refs/heads/main' && github.run_attempt == 1
-    environment: shared-bot-release
-    runs-on: ubuntu-latest
-
+  prepare:
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && !inputs.resume
+    runs-on: ${{ inputs.projects == 'nx-rust' && 'macos-15' || 'ubuntu-latest' }}
+    timeout-minutes: 50
     steps:
-      - name: Ensure workflow runs from main
-        if: github.ref != 'refs/heads/main'
-        run: |
-          echo 'This workflow must run from main.'
-          exit 1
-
-      - name: Checkout repository
-        uses: actions/checkout@v6
+      - uses: actions/checkout@v6
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
           fetch-depth: 0
-          filter: tree:0
-
-      - name: Attach approved revision to local main
-        run: |
-          git switch --force-create main "$GITHUB_SHA"
-          git branch --set-upstream-to=origin/main main
-
-      - name: Enable Corepack
-        run: corepack enable
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v6
+      - uses: actions/setup-node@v6
         with:
-          node-version: 22
-          cache: 'yarn'
+          node-version: 24.24.0
+          package-manager-cache: false
+      - run: corepack enable
+      - run: yarn install --immutable
+      - if: inputs.projects == 'nx-rust'
+        run: |
+          test "$(uname -m)" = arm64
+          rustup toolchain install 1.100.1 --profile minimal --component clippy,rustfmt
+          echo RUSTUP_TOOLCHAIN=1.100.1 >> "$GITHUB_ENV"
+      - name: Derive versions and notes with Nx and check packed candidates
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_DIR: ${{ runner.temp }}/candidate
+        run: node tools/release/prepare.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: candidate
+          path: ${{ runner.temp }}/candidate/
+          if-no-files-found: error
 
-      - name: Install dependencies
-        run: yarn install --immutable
+  inspect:
+    needs: prepare
+    if: >-
+      always() && !cancelled() && github.ref == 'refs/heads/main' && github.run_attempt == 1 &&
+      (needs.prepare.result == 'success' || (inputs.resume && needs.prepare.result == 'skipped'))
+    runs-on: ubuntu-latest
+    outputs:
+      digest: ${{ steps.review.outputs.digest }}
+      mode: ${{ steps.review.outputs.mode }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+          package-manager-cache: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: candidate
+          path: ${{ runner.temp }}/candidate
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.resume || github.run_id }}
+      - id: review
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_DIR: ${{ runner.temp }}/candidate
+          GIT_INDEX_FILE: ${{ runner.temp }}/candidate.index
+        run: node tools/release/release.cjs inspect
 
-      - name: Generate GitHub App token
-        id: app-token
+  release:
+    name: Approve release ${{ needs.inspect.outputs.digest }}
+    needs: inspect
+    if: >-
+      always() && !cancelled() && github.ref == 'refs/heads/main' && github.run_attempt == 1 &&
+      needs.inspect.result == 'success' && needs.inspect.outputs.mode == 'oidc'
+    environment: shared-bot-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+          package-manager-cache: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: candidate
+          path: ${{ runner.temp }}/candidate
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.resume || github.run_id }}
+      - name: Confirm owner approval for the record before minting the App token
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DIGEST: ${{ needs.inspect.outputs.digest }}
+        run: node tools/release/release.cjs authorize
+      - id: app-token
         uses: actions/create-github-app-token@v3
         with:
           app-id: ${{ secrets.ANARCHITECTS_BOT_APP_ID }}
           private-key: ${{ secrets.ANARCHITECTS_BOT_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
           permission-contents: write
-
-      - name: Configure git author for release commits
+      - name: Recheck the approved tree and apply only missing release operations
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          DIGEST: ${{ needs.inspect.outputs.digest }}
+          RELEASE_DIR: ${{ runner.temp }}/candidate
+          GIT_INDEX_FILE: ${{ runner.temp }}/candidate.index
         run: |
           gh auth setup-git
           git config user.name "anarchitects-bot[bot]"
           git config user.email "anarchitects-bot[bot]@users.noreply.github.com"
-
-      - name: Run Nx release
-        run: |
-          args=(--skip-publish)
-
-          if [ -n "$RELEASE_PROJECTS" ]; then
-            args+=("--projects=$RELEASE_PROJECTS")
-          fi
-
-          if [ -n "$RELEASE_SPECIFIER" ]; then
-            [[ "$RELEASE_SPECIFIER" != -* ]] || { echo 'Specifier must not be an option'; exit 1; }
-            args+=("$RELEASE_SPECIFIER")
-          fi
-
-          if [ "$RELEASE_FIRST" = "true" ]; then
-            args+=(--first-release)
-          fi
-
-          yarn nx release "${args[@]}"
-        env:
-          RELEASE_PROJECTS: ${{ inputs.projects }}
-          RELEASE_SPECIFIER: ${{ inputs.specifier }}
-          RELEASE_FIRST: ${{ inputs.first_release }}
-          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          node tools/release/release.cjs apply
