@@ -1,6 +1,9 @@
 {
   "name": "@anarchitects/nx-rust",
   "version": "0.0.0",
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "commonjs",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

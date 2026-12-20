@@ -5,9 +5,10 @@ The plugin discovers workspace members and local dependencies and infers
 six targets per crate. Cargo owns dependency resolution, compilation and
 testing. You keep control of binding, packaging and release tasks.
 
-**Unreleased preview (0.0.0).** Use a local archive for evaluation.
-An unqualified `nx add @anarchitects/nx-rust` requests a registry version
-that is unavailable. This preview provides no generators or migrations.
+This guide covers the first release, `0.0.1`. Check
+[npm](https://www.npmjs.com/package/@anarchitects/nx-rust) for availability.
+Before publication, use the local archive instructions below.
+The plugin has no generators or migrations.
 
 ## Prerequisites
 
@@ -34,16 +35,23 @@ Start in a disposable copy of an existing Nx workspace with `package.json`,
 Nx root and a library named `modeling-core` at `crates/modeling-core`
 with `Cargo.toml` and `src/lib.rs`. Substitute your own member name and path.
 
-Use the archive supplied for review or [prepare it from source](https://github.com/anarchitects/anarchitecture-plugins/tree/main/docs/audits/nx-rust-release-readiness#reproduce).
-Place it one directory above the workspace. From the Nx root run
+Choose one installation method from the Nx root. Once version `0.0.1` is
+available on npm, install that exact version.
 
 ```sh
-yarn nx add @anarchitects/nx-rust@file:../anarchitects-nx-rust-0.0.0.tgz
+yarn nx add @anarchitects/nx-rust@0.0.1
+```
+
+For local evaluation, save the reviewed archive as `nx-rust.tgz` one
+directory above the workspace. Keep it there for reinstalls.
+
+```sh
+yarn nx add @anarchitects/nx-rust@file:../nx-rust.tgz
 ```
 
 Nx uses Yarn to add a development dependency, updating `package.json`,
-`yarn.lock` and the installation. Yarn may need registry access. Keep the
-archive available at that path for reinstalls. There is no `init` generator,
+`yarn.lock` and the installation. Yarn may need registry access even for
+a local archive. There is no `init` generator,
 so register the plugin manually. Add it **once**, first in the existing
 `plugins` array in `nx.json`. Preserve the other entries and settings.
 
@@ -152,7 +160,7 @@ producer or take ownership of the dependent target.
 Nx applies `targetDefaults` to inferred targets. Invocation options override
 those defaults for ordinary tasks. All actions except format accept
 `features` (a list), `noDefaultFeatures` (a boolean) and `target` (only
-`aarch64-apple-darwin` in this preview). Omit them for the package's default
+`aarch64-apple-darwin` in this release). Omit them for the package's default
 features and native host. The plugin selects the actual Cargo package,
 manifest and profile. Scope feature options to packages that support them.
 
