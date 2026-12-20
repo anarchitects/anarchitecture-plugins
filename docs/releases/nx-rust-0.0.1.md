@@ -136,6 +136,50 @@ archive to `nx-rust.tgz` for the guide. It isolates the consumers' local
 cache settings from the outer cache bypass so replay can be measured.
 Rollback still forces fresh execution.
 
+## Hosted provenance rehearsal
+
+The [Rust provenance workflow](../../.github/workflows/rust-provenance.yml)
+tests whether npm can verify a signed file for the archive above. **Release
+and upload stay on hold.** Never use this rehearsal bundle for publication.
+
+Before any run, review the merged workflow and its pinned actions on protected
+`main`. Confirm that `rust-provenance.yml` has no [npm trusted publisher
+binding](https://docs.npmjs.com/trusted-publishers/). Obtain explicit approval
+for the exact revision, hosted execution, OIDC signing and permanent
+[public transparency log](https://docs.sigstore.dev/logging/overview/) entry.
+Stop if the source, trust or approval changes. Only Johan may select **Rust
+provenance rehearsal** on `main` and supply the reviewed full commit SHA as
+`revision`. Only attempt 1 is eligible.
+
+1. The macOS ARM64 job runs the existing Nx preparation, package checks and
+   consumer matrix. A clean Linux job retrieves the artifact by ID, checks
+   public history and current main, reconstructs the versioned tree and
+   verifies the manifest and archive against the held record. Any difference
+   from the reviewed archive requires investigation.
+2. Only the signing job can request OIDC. It runs without a checkout, package
+   installation or artifact download. It checks the inspected SHA-512 against
+   the fixed Rust subject and signs the actual dispatch identity, source,
+   record digest, versioned tree and artifact link with npm's bundled Sigstore.
+3. A fresh job retrieves both artifacts by ID. The [verifier](../../tools/testing/rust-proof.cjs)
+   repeats inspection and checks the certificate, invocation and complete
+   signed statement. It also runs npm 11.21.3's
+   [supplied provenance file](https://docs.npmjs.com/cli/v11/commands/npm-publish/#provenance-file)
+   verifier. Recheck that internal API and Sigstore 4.1.1 before any toolchain
+   change. Only a separate, authorized upload can establish registry acceptance.
+4. Preserve both artifacts, their IDs, the job summaries and run link with the
+   review record before the seven-day artifact retention ends. On failure,
+   check for an existing public log entry and preserve partial evidence.
+   Do not retry automatically.
+
+The [production verifier](../../tools/release/verify.cjs) requires
+`publish.yml`, a release event and the final tag and commit. It rejects this
+manual rehearsal. A separately reviewed activation must bind the actual signed
+build to the approved release record and run, verify the release commit's
+parent and tree against the source and versioned tree, and verify that the
+protected annotated tag resolves to that commit. Require the exact same
+archive through GitHub Release and registry verification. Keep the existing
+production identity checks for routine releases.
+
 ## Outstanding release gates
 
 1. On 20 December, public npm lookup returned 404 and no matching GitHub
