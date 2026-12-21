@@ -100,12 +100,14 @@ __metadata:
   resolution: "@anarchitects/nx-rust@workspace:packages/rust"
   dependencies:
     "@nx/devkit": "npm:24.1.0"
+    "@types/semver": "npm:^7.7.0"
     nx: "npm:24.1.0"
+    semver: "npm:7.8.5"
     smol-toml: "npm:1.9.0"
     tslib: "npm:^2.8.1"
   peerDependencies:
-    "@nx/devkit": 24.1.0 || 24.1.1
-    nx: 24.1.0 || 24.1.1
+    "@nx/devkit": ">=24.1.0 <25"
+    nx: ">=24.1.0 <25"
   languageName: unknown
   linkType: soft
 

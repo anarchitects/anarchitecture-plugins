@@ -5,16 +5,29 @@ The plugin discovers workspace members and local dependencies and infers
 six targets per crate. Cargo owns dependency resolution, compilation and
 testing. You keep control of binding, packaging and release tasks.
 
-This guide covers the first release, `0.0.1`. Check
-[npm](https://www.npmjs.com/package/@anarchitects/nx-rust) for availability.
-Before publication, use the local archive instructions below.
 The plugin has no generators or migrations.
 
-## Prerequisites
+## Compatibility
 
-Use macOS ARM64 (`aarch64-apple-darwin`), Node.js 24.24.0 and one of these
-combinations. Install matching `nx` and `@nx/devkit` peers in the consumer
-and align any other first-party Nx packages. Use Yarn's `node-modules` linker.
+Install `nx` and `@nx/devkit` in your workspace at the same stable version.
+Keep other first-party Nx packages aligned. Check which plugin you have
+before upgrading Nx.
+
+| Plugin                                                                         | Accepted versions of both peers |
+| ------------------------------------------------------------------------------ | ------------------------------- |
+| [Published 0.0.1](https://www.npmjs.com/package/@anarchitects/nx-rust/v/0.0.1) | `24.1.0` or `24.1.1`            |
+| Source build with updated peers                                                | `>=24.1.0 <25`                  |
+
+The wider range applies only when the package's `peerDependencies` declare
+it. If you have 0.0.1, keep Nx on one of its two supported versions until
+you install a compatible plugin update. Moving to the wider range requires
+no changes to `nx.json` or Cargo files. See the
+[0.0.1 release notes](https://github.com/anarchitects/anarchitecture-plugins/releases/tag/nx-rust%400.0.1)
+and [versioned guide](https://github.com/anarchitects/anarchitecture-plugins/blob/nx-rust%400.0.1/packages/rust/README.md).
+
+The following combinations were tested on macOS ARM64
+(`aarch64-apple-darwin`) with Node.js 24.24.0 and Yarn's `node-modules`
+linker. The plugin does not require a specific Yarn version.
 
 | Nx and devkit | Yarn   |
 | ------------- | ------ |
@@ -25,25 +38,33 @@ Have Rust and Cargo 1.100.1 on `PATH`, edition 2024, resolver 3, a native
 linker and the macOS SDK. Install Clippy for lint and rustfmt for format.
 Each Cargo workspace needs a current `Cargo.lock` and locally available
 dependencies for **all** features and target conditions before registration.
-Other hosts, cross-compilation, package managers and version combinations
-are unverified.
+Coverage is limited to the combinations above. Other hosts, cross-compilation
+and other package managers are unverified.
 
 ## Install and check a crate
 
-Start in a disposable copy of an existing Nx workspace with `package.json`,
-`yarn.lock` and `nx.json`. This example uses a virtual `Cargo.toml` at the
-Nx root and a library named `modeling-core` at `crates/modeling-core`
-with `Cargo.toml` and `src/lib.rs`. Substitute your own member name and path.
+Start at the root of an existing Nx workspace with `package.json`,
+`yarn.lock` and `nx.json`. Use a trusted checkout. Nx can invoke Cargo
+during project discovery, even for an unrelated task.
 
-Choose one installation method from the Nx root. Once version `0.0.1` is
-available on npm, install that exact version.
+This example assumes a virtual Cargo workspace with a current `Cargo.lock`.
+The root `Cargo.toml` lists `crates/modeling-core` as a member. Its
+`Cargo.toml` names the package `modeling-core`, and `src/lib.rs` contains
+the library. The crate has no existing Nx project name. Substitute your
+own member path and name if they differ.
+
+### Choose one installation method
+
+If the latest [npm release](https://www.npmjs.com/package/@anarchitects/nx-rust)
+supports your Nx version, install it from the Nx root.
 
 ```sh
-yarn nx add @anarchitects/nx-rust@0.0.1
+yarn nx add @anarchitects/nx-rust
 ```
 
-For local evaluation, save the reviewed archive as `nx-rust.tgz` one
-directory above the workspace. Keep it there for reinstalls.
+If you already have a compatible package archive, you can install it
+instead. Save it as `nx-rust.tgz` one directory above the workspace and
+keep it there for reinstalls.
 
 ```sh
 yarn nx add @anarchitects/nx-rust@file:../nx-rust.tgz
@@ -51,9 +72,15 @@ yarn nx add @anarchitects/nx-rust@file:../nx-rust.tgz
 
 Nx uses Yarn to add a development dependency, updating `package.json`,
 `yarn.lock` and the installation. Yarn may need registry access even for
-a local archive. There is no `init` generator,
-so register the plugin manually. Add it **once**, first in the existing
+a local archive. If Yarn reports an unmet Nx peer, check both workspace
+versions against the installed plugin's `peerDependencies` before proceeding.
+
+### Register and verify
+
+There is no `init` generator. Add the plugin **once**, first in the
 `plugins` array in `nx.json`. Preserve the other entries and settings.
+If it is already registered, reuse that entry. Discovery leaves your
+project configuration and Cargo manifests in place.
 
 ```json
 {
@@ -390,9 +417,12 @@ and `RustMemberOptions` types. Nx loads the Cargo executor through
 its project metadata. The `/package.json` subpath exposes the manifest
 and `/fingerprint` supports Nx's local build cache input.
 
-Report problems in [Plugins issues](https://github.com/anarchitects/anarchitecture-plugins/issues)
+Security updates cover the latest release. Report problems in
+[Plugins issues](https://github.com/anarchitects/anarchitecture-plugins/issues)
 with the relevant versions, a minimal workspace and sanitized diagnostics.
 Report vulnerabilities privately using the
 [security policy](https://github.com/anarchitects/anarchitecture-plugins/blob/main/.github/SECURITY.md).
 
-Licensed under [Apache-2.0](./LICENSE). See [NOTICE](./NOTICE).
+The package includes `LICENSE` and `NOTICE` alongside this README.
+You can also read the [Apache-2.0 license](https://github.com/anarchitects/anarchitecture-plugins/blob/main/packages/rust/LICENSE)
+and [notices](https://github.com/anarchitects/anarchitecture-plugins/blob/main/packages/rust/NOTICE) online.

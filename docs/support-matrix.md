@@ -10,6 +10,7 @@ pins Nx **24.1.0**. Packed consumer checks use separate host versions.
 | `@anarchitects/governance-adapter-nx` | `>=19 <25`                     | 5.9.x and 6.x | n/a     |
 | `@anarchitects/nx-js`                 | `>=21.6.4 <25` (also `@nx/js`) | 5.9.x and 6.x | n/a     |
 | `@anarchitects/nest`                  | `>=23.2.0 <25`                 | `>=6.0.0 <7`  | n/a     |
+| `@anarchitects/nx-rust`               | `>=24.1.0 <25`                 | 6.0.3 tested  | n/a     |
 
 `@anarchitects/governance-extension-nx` has no direct Nx peer; its packed consumer
 coverage follows the adapter. Neutral governance packages do not acquire an Nx
@@ -32,12 +33,21 @@ Nx 19.0, but use `createNodesFromFiles` / `createNodesV2`, introduced in Nx 19.2
 Their minimum is now 19.2.0. Upgrade older hosts before installing the next
 release. This requires release notes and breaking-change version treatment.
 
-## Rust release candidate
+## Rust plugin
 
-[`@anarchitects/nx-rust`](../packages/rust/README.md) is unreleased. The
-[local 0.0.1 candidate](releases/nx-rust-0.0.1.md) uses the same two hosts as
-the [0.0.0 preview](audits/nx-rust-release-readiness/README.md). Its packed
-consumer check runs separately from the general Nx compatibility matrix.
+If you use [`@anarchitects/nx-rust` 0.0.1](https://github.com/anarchitects/anarchitecture-plugins/releases/tag/nx-rust%400.0.1),
+its [published manifest](https://registry.npmjs.org/@anarchitects/nx-rust/0.0.1)
+accepts only Nx and devkit 24.1.0 or 24.1.1. Use the same version of both
+packages in your workspace so the plugin shares your Nx installation.
+
+The [source build](../packages/rust/README.md#compatibility) accepts stable
+versions from 24.1.0, the earliest verified host, up to but excluding Nx 25.
+Install a plugin version that declares the wider range before upgrading
+beyond 24.1.1. Your existing registration and Cargo configuration still work.
+
+These tested combinations cover the minimum and latest stable Nx 24
+versions available on 21 December 2026. The plugin has no Yarn version
+requirement.
 
 | Nx and `@nx/devkit` | Yarn (node-modules) | Node.js | TypeScript in consumer |
 | ------------------- | ------------------- | ------- | ---------------------- |
@@ -46,8 +56,8 @@ consumer check runs separately from the general Nx compatibility matrix.
 
 Both use macOS ARM64, native `aarch64-apple-darwin`, Rust and Cargo
 1.100.1, edition 2024 and resolver 3. Only local execution and local
-cache restoration were checked. The workspace TypeScript 5.9.3 check
-covers plugin source. It adds no installed consumer combination.
+cache restoration were checked. TypeScript 6.0.3 was present in these
+workspaces. The plugin does not require a TypeScript peer.
 
 ## TypeScript 5 policy
 
