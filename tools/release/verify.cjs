@@ -13,6 +13,29 @@ const predicate = 'https://slsa.dev/provenance/v1';
 const source = 'https://github.com/' + repo;
 const workflow = '.github/workflows/publish.yml';
 
+// npm serializes two omitted protobuf defaults on the first Rust release.
+// Compare against the verified original without modifying either bundle.
+function rustBundleForComparison(bundle, original) {
+  const copy = structuredClone(bundle);
+  const signature = copy.dsseEnvelope?.signatures?.[0];
+  if (
+    signature?.keyid === '' &&
+    !Object.hasOwn(original.dsseEnvelope.signatures[0], 'keyid')
+  )
+    delete signature.keyid;
+  const timestamps = copy.verificationMaterial?.timestampVerificationData;
+  if (
+    Array.isArray(timestamps?.rfc3161Timestamps) &&
+    timestamps.rfc3161Timestamps.length === 0 &&
+    !Object.hasOwn(
+      original.verificationMaterial.timestampVerificationData,
+      'rfc3161Timestamps'
+    )
+  )
+    delete timestamps.rfc3161Timestamps;
+  return copy;
+}
+
 async function provenance(bundles, p, sha, verify, proof) {
   const matches = bundles.attestations.filter(
     (a) => a.predicateType === predicate
@@ -21,10 +44,9 @@ async function provenance(bundles, p, sha, verify, proof) {
   const { bundle } = matches[0];
   if (p.tag === rust.tag) {
     // The independently verified Release asset must be the published bundle.
-    // Compare the entire JSON object, allowing only key ordering/whitespace.
     assert(proof, 'Missing verified Rust handoff');
     assert.deepEqual(
-      bundle,
+      rustBundleForComparison(bundle, proof.bundle),
       proof.bundle,
       'Published Rust provenance mismatch'
     );

@@ -27,7 +27,8 @@ const {
   npmModule,
   git,
 } = require('../release/policy.cjs');
-const { route } = require('../release/verify.cjs');
+const { route, provenance } = require('../release/verify.cjs');
+const { checkController } = require('../release/publish.cjs');
 const { archiveArgs } = require('../release/npm-archive.cjs');
 const {
   authorization,
@@ -402,6 +403,110 @@ test('verify existing bytes for upload retries and the manual handoff without mo
       );
   }
 });
+test('only the pinned read-only verifier can differ from the first Rust tag', () => {
+  const released = 'b8cbb11ad53be2f64841fb7374eaaff49748ba46';
+  const paths = 'tools/release/publish.cjs\ntools/release/verify.cjs';
+  const pin = readFileSync(
+    '.github/nx-rust-0.0.1-verifier.tree',
+    'utf8'
+  ).trim();
+  const read =
+    (changes = paths, tree = pin) =>
+    (command, ...args) => {
+      if (command === 'diff') {
+        assert.deepEqual(args.slice(-2), [
+          'tools/release',
+          '.github/workflows/publish.yml',
+        ]);
+        return changes;
+      }
+      if (command === 'show') {
+        assert.equal(args[0], 'HEAD:.github/nx-rust-0.0.1-verifier.tree');
+        return pin;
+      }
+      assert.deepEqual([command, ...args], ['rev-parse', 'HEAD:tools/release']);
+      return tree;
+    };
+  const dispatch = 'workflow_dispatch';
+  checkController(item.tag, sha, 'upload', 'release', read(''));
+  checkController(initial.tag, released, 'inspect', dispatch, read());
+  checkController(initial.tag, released, 'verify-rust', undefined, read());
+  for (const args of [
+    [item.tag, released, 'inspect', dispatch, read()],
+    [initial.tag, sha, 'inspect', dispatch, read()],
+    [initial.tag, released, 'inspect', 'release', read()],
+    [initial.tag, released, 'upload', dispatch, read()],
+    [initial.tag, released, 'verify-rust', 'release', read()],
+    [
+      initial.tag,
+      released,
+      'inspect',
+      dispatch,
+      read(paths + '\n.github/workflows/publish.yml'),
+    ],
+    [initial.tag, released, 'inspect', dispatch, read(paths, sha)],
+  ])
+    assert.throws(
+      () => checkController(...args),
+      /Changed publishing controller|Unreviewed Rust verifier/
+    );
+});
+
+test('Rust permits only the two empty npm defaults missing from the signed original', async () => {
+  const proof = {
+    invocationId: 'approved invocation',
+    bundle: {
+      dsseEnvelope: { signatures: [{ sig: 'signed' }], payload: 'original' },
+      verificationMaterial: {
+        timestampVerificationData: {},
+        certificate: { rawBytes: 'certificate' },
+        tlogEntries: [{ logIndex: '1' }],
+      },
+    },
+  };
+  const original = structuredClone(proof.bundle);
+  const check = (bundle) =>
+    provenance(
+      {
+        attestations: [
+          { predicateType: 'https://slsa.dev/provenance/v1', bundle },
+        ],
+      },
+      initial,
+      sha,
+      undefined,
+      proof
+    );
+  const published = structuredClone(original);
+  published.dsseEnvelope.signatures[0].keyid = '';
+  published.verificationMaterial.timestampVerificationData.rfc3161Timestamps =
+    [];
+  const snapshot = structuredClone(published);
+  assert.equal(await check(published), proof.invocationId);
+  assert.deepEqual(published, snapshot);
+  assert.deepEqual(proof.bundle, original);
+  for (const change of [
+    (b) => (b.dsseEnvelope.signatures[0].keyid = 'different'),
+    (b) => (b.dsseEnvelope.signatures[0].keyid = null),
+    (b) => (b.dsseEnvelope.signatures[0].sig = 'changed'),
+    (b) => b.dsseEnvelope.signatures.push({ sig: 'extra' }),
+    (b) => (b.dsseEnvelope.payload = 'changed'),
+    (b) =>
+      (b.verificationMaterial.timestampVerificationData.rfc3161Timestamps = ''),
+    (b) =>
+      b.verificationMaterial.timestampVerificationData.rfc3161Timestamps.push(
+        {}
+      ),
+    (b) => (b.verificationMaterial.certificate.rawBytes = 'changed'),
+    (b) => (b.verificationMaterial.tlogEntries[0].logIndex = '2'),
+    (b) => (b.extra = []),
+  ]) {
+    const changed = structuredClone(published);
+    change(changed);
+    await assert.rejects(check(changed), /provenance mismatch/);
+  }
+});
+
 test('Rust requires the same verified release bundle on duplicate events and verification dispatch', async () => {
   const f = published(initial);
   const url = f.version.dist.attestations.url;
