@@ -128,6 +128,10 @@ Before merge:
 - README updated for user-facing changes
 - No unrelated refactors bundled with feature work
 
+During release preparation, follow [the release runbook](../CONTRIBUTING.md#prepare-and-approve).
+Reuse matching CI and compatibility evidence. Validate the retained archive
+and run the additional checks needed for changed contracts or missing coverage.
+
 ## Suggested Delivery Sequence
 
 1. Define target UX and conventions.

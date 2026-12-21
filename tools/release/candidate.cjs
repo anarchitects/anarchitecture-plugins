@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const { readFileSync, appendFileSync } = require('node:fs');
 const { join } = require('node:path');
+const { checkCI, sourceOnly, rustCheck } = require('./checks.cjs');
 const {
   repo,
   registry,
@@ -73,6 +74,16 @@ function inspect(dir, expected) {
   assert.equal(base, expected.base, 'Stale approval');
   assert.equal(runId, expected.runId);
   assert.deepEqual(intent, expected.intent);
+  if (record.ci) {
+    const { runId: id } = record.ci;
+    assert.match(id, /^[1-9]\d*$/);
+    if (!expected.digest) {
+      const result = JSON.parse(
+        run('gh', ['api', 'repos/' + repo + '/actions/runs/' + id])
+      );
+      assert.deepEqual(record.ci, checkCI(base, result), 'Changed CI evidence');
+    }
+  }
   const { first } = selection(intent, selected);
   assert(
     Array.isArray(selected) &&
@@ -133,6 +144,21 @@ function inspect(dir, expected) {
     ];
     if (original.nx.targets?.['test-package']) checks.push('test-package');
     assert.deepEqual(p.checks, checks);
+    if (p.sourceChecks !== undefined) {
+      assert(
+        record.ci && p.sourceChecks === 'ci' && sourceOnly(original, manifest),
+        'Invalid CI reuse'
+      );
+    }
+    if (['nx-rust', 'nx-typeorm'].includes(p.project))
+      assert(checks.includes('test-package'));
+    if (p.project === 'nx-rust' && !first) {
+      assert.equal(
+        p.consumer,
+        rustCheck(p, base, manifest),
+        'Missing required Rust coverage'
+      );
+    }
     archive(join(dir, p.archive), p, manifest);
     const blob = run('git', ['hash-object', '-w', '--stdin'], {
       input: manifestBytes,
@@ -170,6 +196,16 @@ function report({ record, digest }) {
     record.mode + ' · ' + record.registry + ' · ' + record.channel,
     '',
   ];
+  if (record.ci)
+    lines.push(
+      'Workflow checks passed in https://github.com/' +
+        repo +
+        '/actions/runs/' +
+        record.ci.runId +
+        '/attempts/' +
+        record.ci.attempt,
+      ''
+    );
   for (const p of record.items)
     lines.push(
       '- ' +
@@ -181,12 +217,14 @@ function report({ record, digest }) {
         ' · ' +
         p.integrity +
         ' · ' +
-        p.checks.join(', ')
+        p.checks.join(', ') +
+        (p.sourceChecks ? ' · lint, typecheck and test from Main CI' : '') +
+        (p.consumer ? ' · Rust consumer ' + p.consumer : '')
     );
   if (record.mode === 'manual-hold')
     lines.push(
       '',
-      '**Hold npm.** Only the verified initial Rust candidate can proceed to protected approval for GitHub writes. The first upload requires separate authorization.'
+      '**Hold npm.** Initial candidates cannot proceed to release or upload through this workflow.'
     );
   appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
   appendFileSync(

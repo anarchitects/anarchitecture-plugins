@@ -49,7 +49,9 @@ checkout because native debug information can include paths.
 Use the same Nx, devkit and `@nx/js` patch within each host. Only the
 24.1.1 consumer installs `@nx/conformance`, also at 24.1.1. The direct host
 versions are pinned. A new registry resolution may change transitive inputs.
-Recheck both lanes and record the new digest whenever the archive changes.
+The original comparison used both lanes for each archive. For current
+releases, follow the [Rust consumer checks](../../../CONTRIBUTING.md#rust-consumer-checks)
+and record the digest of the archive actually tested.
 
 ## What the comparison measures
 

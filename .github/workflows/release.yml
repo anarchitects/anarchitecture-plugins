@@ -13,9 +13,6 @@ on:
         description: Prepare a held first publication for one new package
         type: boolean
         default: false
-      revision:
-        description: Reviewed main SHA for the initial Rust release and public Sigstore signing
-        type: string
       resume:
         description: Original run ID to recover missing GitHub Releases after an atomic push
         type: string
@@ -31,7 +28,6 @@ env:
   NX_NO_CLOUD: 'true'
   NX_DAEMON: 'false'
   NX_CLOUD_DISTRIBUTED_EXECUTION: 'false'
-  REVISION: ${{ inputs.revision }}
   PROJECTS: ${{ inputs.projects }}
   FIRST: ${{ inputs.first_release }}
   SPECIFIER: ${{ inputs.specifier }}
@@ -39,11 +35,9 @@ env:
 
 jobs:
   prepare:
-    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && !inputs.resume
-    runs-on: ${{ inputs.projects == 'nx-rust' && 'macos-15' || 'ubuntu-latest' }}
+    if: github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && !inputs.resume
+    runs-on: ${{ (!inputs.projects || contains(inputs.projects, 'nx-rust')) && 'macos-15' || 'ubuntu-latest' }}
     timeout-minutes: 50
-    outputs:
-      candidate: ${{ steps.upload.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -54,11 +48,9 @@ jobs:
         with:
           node-version: 24.24.0
           package-manager-cache: false
-      - if: inputs.first_release && inputs.projects == 'nx-rust'
-        run: node tools/release/rust-proof.cjs runtime
       - run: corepack enable
       - run: yarn install --immutable
-      - if: inputs.projects == 'nx-rust'
+      - if: runner.os == 'macOS'
         run: |
           test "$(uname -m)" = arm64
           rustup toolchain install 1.100.1 --profile minimal --component clippy,rustfmt
@@ -68,8 +60,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_DIR: ${{ runner.temp }}/candidate
         run: node tools/release/prepare.cjs
-      - id: upload
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: candidate
           path: ${{ runner.temp }}/candidate/
@@ -78,16 +69,12 @@ jobs:
   inspect:
     needs: prepare
     if: >-
-      always() && !cancelled() && github.ref == 'refs/heads/main' && github.run_attempt == 1 &&
+      always() && !cancelled() && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 &&
       (needs.prepare.result == 'success' || (inputs.resume && needs.prepare.result == 'skipped'))
     runs-on: ubuntu-latest
     outputs:
       digest: ${{ steps.review.outputs.digest }}
       mode: ${{ steps.review.outputs.mode }}
-      tree: ${{ steps.review.outputs.tree }}
-      sha512: ${{ steps.review.outputs.sha512 }}
-      candidate: ${{ steps.review.outputs.candidate }}
-      signature: ${{ steps.review.outputs.signature }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -107,153 +94,17 @@ jobs:
       - id: review
         env:
           GH_TOKEN: ${{ github.token }}
-          ARTIFACT: ${{ needs.prepare.outputs.candidate }}
           RELEASE_DIR: ${{ runner.temp }}/candidate
           GIT_INDEX_FILE: ${{ runner.temp }}/candidate.index
         run: node tools/release/release.cjs inspect
 
-  sign:
-    needs: [prepare, inspect]
-    if: >-
-      github.repository == 'anarchitects/anarchitecture-plugins' && github.actor_id == '5003361' &&
-      github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 &&
-      inputs.revision == github.sha && !inputs.resume && inputs.first_release &&
-      inputs.projects == 'nx-rust' && inputs.specifier == '0.0.1' &&
-      needs.inspect.outputs.mode == 'manual-hold'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      id-token: write
-    outputs:
-      bundle: ${{ steps.upload.outputs.artifact-id }}
-    steps:
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version: 24.24.0
-          package-manager-cache: false
-      # No checkout, candidate files, dependency installation or arbitrary payload.
-      - name: Sign the single inspected npm subject in the public transparency log
-        env:
-          ARTIFACT: ${{ needs.prepare.outputs.candidate }}
-          DIGEST: ${{ needs.inspect.outputs.digest }}
-          TREE: ${{ needs.inspect.outputs.tree }}
-          SHA512: ${{ needs.inspect.outputs.sha512 }}
-        shell: node {0}
-        run: |
-          const assert = require('node:assert/strict');
-          const { writeFileSync } = require('node:fs');
-          const { dirname, join } = require('node:path');
-          const e = process.env;
-          const repo = 'anarchitects/anarchitecture-plugins';
-          const source = 'https://github.com/' + repo;
-          const path = '.github/workflows/release.yml';
-          const ref = 'refs/heads/main';
-          assert.equal(e.GITHUB_WORKFLOW_REF, repo + '/' + path + '@' + ref);
-          assert.equal(e.GITHUB_WORKFLOW_SHA, e.GITHUB_SHA);
-          assert.equal(e.GITHUB_EVENT_NAME, 'workflow_dispatch');
-          assert.equal(e.RUNNER_ENVIRONMENT, 'github-hosted');
-          assert(Date.now() < Date.parse('2026-12-27T18:15:42Z'), 'First upload exception expired');
-          assert.match(e.ARTIFACT, /^[1-9]\d*$/);
-          assert.match(e.DIGEST, /^[a-f0-9]{64}$/);
-          assert.match(e.TREE, /^[a-f0-9]{40}$/);
-          assert.equal(e.SHA512, 'a42c95325752647ceaa3545fef5bafe9c55f6aeed8faba841ede5634720fc5269cb446fc4f3d98c412171f084c83ae92b0ad145cd4f269ef586d0a4f84d44934');
-          const npm = join(dirname(process.execPath), '../lib/node_modules/npm');
-          assert.equal(require(join(npm, 'package.json')).version, '11.21.3');
-          const sdk = join(npm, 'node_modules/sigstore');
-          assert.equal(require(join(sdk, 'package.json')).version, '4.1.1');
-          const statement = {
-            _type: 'https://in-toto.io/Statement/v1',
-            predicateType: 'https://slsa.dev/provenance/v1',
-            subject: [{
-              name: 'pkg:npm/%40anarchitects/nx-rust@0.0.1',
-              digest: { sha512: e.SHA512 }
-            }],
-            predicate: {
-              buildDefinition: {
-                buildType: 'https://slsa-framework.github.io/github-actions-buildtypes/workflow/v1',
-                externalParameters: { workflow: { repository: source, path, ref } },
-                internalParameters: { github: {
-                  event_name: e.GITHUB_EVENT_NAME,
-                  repository_id: e.GITHUB_REPOSITORY_ID,
-                  repository_owner_id: e.GITHUB_REPOSITORY_OWNER_ID,
-                }},
-                resolvedDependencies: [{ uri: 'git+' + source + '@' + ref, digest: { gitCommit: e.GITHUB_SHA } }],
-              },
-              runDetails: {
-                builder: { id: 'https://github.com/actions/runner/github-hosted' },
-                metadata: { invocationId: source + '/actions/runs/' + e.GITHUB_RUN_ID + '/attempts/1' },
-                byproducts: [
-                  { name: 'record.json', digest: { sha256: e.DIGEST } },
-                  { name: 'versioned tree', digest: { gitTree: e.TREE } },
-                  { name: 'candidate', uri: source + '/actions/runs/' + e.GITHUB_RUN_ID + '/artifacts/' + e.ARTIFACT },
-                ],
-              },
-            },
-          };
-          require(sdk).attest(Buffer.from(JSON.stringify(statement)), 'application/vnd.in-toto+json', { retry: 0 })
-            .then(bundle => writeFileSync('rust.sigstore.json', JSON.stringify(bundle), { flag: 'wx' }));
-      - id: upload
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: rust-signature
-          path: rust.sigstore.json
-          if-no-files-found: error
-          retention-days: 7
-
-  verify:
-    needs: [inspect, sign]
-    if: >-
-      always() && !cancelled() && needs.inspect.result == 'success' &&
-      needs.inspect.outputs.mode == 'manual-hold' && inputs.projects == 'nx-rust' &&
-      ((needs.sign.result == 'success' && !inputs.resume) ||
-       (inputs.resume && needs.sign.result == 'skipped' && needs.inspect.outputs.signature))
-    outputs:
-      sha256: ${{ steps.verify.outputs.sha256 }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
-          fetch-depth: 0
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version: 24.24.0
-          package-manager-cache: false
-      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
-        with:
-          artifact-ids: ${{ needs.inspect.outputs.candidate }}
-          github-token: ${{ github.token }}
-          run-id: ${{ inputs.resume || github.run_id }}
-          merge-multiple: true
-          path: ${{ runner.temp }}/candidate
-      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
-        with:
-          artifact-ids: ${{ needs.sign.outputs.bundle || needs.inspect.outputs.signature }}
-          github-token: ${{ github.token }}
-          run-id: ${{ inputs.resume || github.run_id }}
-          merge-multiple: true
-          path: ${{ runner.temp }}/signature
-      - id: verify
-        name: Recompute the candidate and verify the identity, statement and npm handoff
-        env:
-          RELEASE_DIR: ${{ runner.temp }}/candidate
-          GIT_INDEX_FILE: ${{ runner.temp }}/candidate.index
-          GH_TOKEN: ${{ github.token }}
-          DIGEST: ${{ needs.inspect.outputs.digest }}
-          ARTIFACT: ${{ needs.inspect.outputs.candidate }}
-          BUNDLE: ${{ runner.temp }}/signature/rust.sigstore.json
-        run: node tools/release/release.cjs verify
-
   release:
     name: Approve release ${{ needs.inspect.outputs.digest }}
-    needs: [inspect, sign, verify]
+    needs: inspect
     if: >-
-      always() && !cancelled() && github.ref == 'refs/heads/main' && github.run_attempt == 1 &&
+      always() && !cancelled() && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 &&
       needs.inspect.result == 'success' &&
-      ((needs.inspect.outputs.mode == 'oidc' && needs.sign.result == 'skipped' && needs.verify.result == 'skipped') ||
-       (needs.inspect.outputs.mode == 'manual-hold' && needs.verify.result == 'success' && needs.verify.outputs.sha256))
+      needs.inspect.outputs.mode == 'oidc'
     environment: shared-bot-release
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -273,14 +124,6 @@ jobs:
           path: ${{ runner.temp }}/candidate
           github-token: ${{ github.token }}
           run-id: ${{ inputs.resume || github.run_id }}
-      - if: needs.verify.result == 'success'
-        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
-        with:
-          artifact-ids: ${{ needs.sign.outputs.bundle || needs.inspect.outputs.signature }}
-          merge-multiple: true
-          path: ${{ runner.temp }}/signature
-          github-token: ${{ github.token }}
-          run-id: ${{ inputs.resume || github.run_id }}
       - name: Confirm owner approval for the record before minting the App token
         env:
           GH_TOKEN: ${{ github.token }}
@@ -297,9 +140,6 @@ jobs:
       - name: Recheck the approved tree and apply only missing release operations
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          ARTIFACT: ${{ needs.inspect.outputs.candidate }}
-          BUNDLE_SHA256: ${{ needs.verify.outputs.sha256 }}
-          BUNDLE: ${{ runner.temp }}/signature/rust.sigstore.json
           DIGEST: ${{ needs.inspect.outputs.digest }}
           RELEASE_DIR: ${{ runner.temp }}/candidate
           GIT_INDEX_FILE: ${{ runner.temp }}/candidate.index

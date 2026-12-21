@@ -110,14 +110,17 @@ function checkController(tag, sha, command, eventName, readGit = git) {
   );
   if (!changes) return;
 
-  // The tag predates npm's observed serialization. Pin the entire corrected
-  // controller on protected main, only for read-only checks of this release.
+  // Keep the entire reviewed controller pinned for read-only historical
+  // verification. Preparation changes never authorize a different publisher.
   assert(
     tag === rust.tag &&
       sha === 'b8cbb11ad53be2f64841fb7374eaaff49748ba46' &&
       ((command === 'verify-rust' && !eventName) ||
         (command === 'inspect' && eventName === 'workflow_dispatch')) &&
-      changes === 'tools/release/publish.cjs\ntools/release/verify.cjs',
+      changes ===
+        ['candidate', 'checks', 'prepare', 'publish', 'release', 'verify']
+          .map((name) => 'tools/release/' + name + '.cjs')
+          .join('\n'),
     'Changed publishing controller'
   );
   const pin = readGit('show', 'HEAD:.github/nx-rust-0.0.1-verifier.tree');
@@ -212,7 +215,7 @@ async function main() {
   const write = process.argv[2] === 'upload';
   let proof;
   if (tag === rust.tag) {
-    assert(!write, 'Initial Rust upload is manual only');
+    assert(!write, 'The first Rust release is verification only');
     rust.checkTag(git, api('git/ref/tags/' + tag).object, sha, record);
     verifyApproval(runId, base, digest);
     const artifact = rust.artifactId(release.body);
@@ -222,7 +225,13 @@ async function main() {
     assertRelease(release, item, digest, proof.bundleSha256);
     proof.bundle = json(bundle);
   }
-  let result = await route(record, item, sha, event, { proof });
+  const historical = !!proof && !event && !write;
+  let result = await route(record, item, sha, event, { proof, historical });
+  assert.notEqual(
+    result.action,
+    'manual-hold',
+    'Missing initial publication. Stop for recovery.'
+  );
   if (result.action === 'publish') {
     checkPublisher();
     assert(
@@ -269,15 +278,6 @@ async function main() {
     env.GITHUB_OUTPUT,
     'action=' + result.action + '\ndigest=' + digest + '\n'
   );
-  if (result.action === 'manual-hold') {
-    appendFileSync(
-      env.GITHUB_STEP_SUMMARY,
-      'Hold the first upload. Verify provenance and obtain separate owner authorization for ' +
-        item.archive +
-        '.\n'
-    );
-    assert(event, 'Manual upload has not been verified');
-  }
 }
 module.exports = { publish, checkController };
 if (require.main === module)

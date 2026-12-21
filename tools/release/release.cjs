@@ -1,10 +1,9 @@
 const assert = require('node:assert/strict');
 const { join } = require('node:path');
 const rust = require('./rust-proof.cjs');
-const { appendFileSync, readFileSync } = require('node:fs');
+const { appendFileSync } = require('node:fs');
 const {
   git,
-  hash,
   run,
   repo,
   history,
@@ -129,27 +128,11 @@ function verifyApproval(runId, base, digest) {
   );
 }
 
-function originalArtifact(artifacts, name) {
-  const matches = artifacts.filter((a) => a.name === name);
-  assert.equal(matches.length, 1, 'Expected one original ' + name);
-  assert.equal(matches[0].expired, false);
-  const id = String(matches[0].id);
-  assert.match(id, /^[1-9]\d*$/);
-  return id;
-}
-
-function checkBundle(file, digest) {
-  assert.match(digest, /^[a-f0-9]{64}$/);
-  assert.equal(hash(readFileSync(file)), digest, 'Changed signature asset');
-}
-
 async function main() {
   const resume = env.RESUME;
   const phase = process.argv[2];
-  assert(['authorize', 'inspect', 'verify', 'apply'].includes(phase));
+  assert(['authorize', 'inspect', 'apply'].includes(phase));
   const apply = phase === 'apply';
-  const firstRust = env.FIRST === 'true' && env.PROJECTS === 'nx-rust';
-  if (firstRust) rust.checkDispatch(env);
   assert.equal(env.GITHUB_REPOSITORY, repo);
   assert(
     env.GITHUB_REF === 'refs/heads/main' && env.GITHUB_RUN_ATTEMPT === '1'
@@ -169,7 +152,7 @@ async function main() {
     projects: env.PROJECTS,
     specifier: env.SPECIFIER,
   };
-  if (apply || phase === 'verify') {
+  if (apply) {
     assert.match(env.DIGEST, /^[a-f0-9]{64}$/);
     if (resume) assert.equal(expected.digest, env.DIGEST);
     expected.digest = env.DIGEST;
@@ -178,82 +161,13 @@ async function main() {
   const { record, digest } = candidate;
   const { items, mode, tree, runId } = record;
   if (resume) assert.equal(git('rev-parse', current + '^{tree}'), tree);
-  if (firstRust) {
-    rust.checkRecord(record);
-    assert.equal(git('rev-parse', 'HEAD'), current);
-    if (!apply)
-      assert.equal(
-        api('git/ref/heads/main').object.sha,
-        current,
-        'Main advanced'
-      );
-    if (phase === 'verify') {
-      rust.checkVerifier();
-      const proof = await rust.verifyProof(candidate, env.ARTIFACT, env.BUNDLE);
-      appendFileSync(env.GITHUB_OUTPUT, 'sha256=' + proof.bundleSha256 + '\n');
-      appendFileSync(
-        env.GITHUB_STEP_SUMMARY,
-        'Verified GitHub-hosted production signature and npm supplied file\n\n' +
-          JSON.stringify(proof) +
-          '\n\nApprove GitHub writes only. npm stays on hold.\n'
-      );
-      return;
-    }
-    if (resume) {
-      rust.checkTag(
-        git,
-        api('git/ref/tags/' + rust.tag).object,
-        current,
-        record
-      );
-    }
-    if (apply) {
-      assert.match(env.ARTIFACT, /^[1-9]\d*$/);
-      checkBundle(env.BUNDLE, env.BUNDLE_SHA256);
-    } else {
-      let artifact = env.ARTIFACT;
-      let signature = '';
-      if (resume) {
-        verifyApproval(runId, record.base, digest);
-        const original = api('actions/runs/' + runId + '/artifacts');
-        assert.equal(original.total_count, original.artifacts.length);
-        artifact = originalArtifact(original.artifacts, 'candidate');
-        signature = originalArtifact(original.artifacts, 'rust-signature');
-      }
-      assert.match(artifact, /^[1-9]\d*$/);
-      appendFileSync(
-        env.GITHUB_OUTPUT,
-        [
-          'tree=' + tree,
-          'sha512=' + rust.sha512(items[0]),
-          'candidate=' + artifact,
-          'signature=' + signature,
-          '',
-        ].join('\n')
-      );
-    }
-  } else {
-    assert.notEqual(phase, 'verify');
-  }
+  if (resume && !apply) verifyApproval(runId, record.base, digest);
   const releases = githubReleases();
   const tags = git('tag', '--list').split('\n');
   const missing = [];
   for (const p of items) {
     const existing = releases.find((r) => r.tag_name === p.tag);
-    if (!needsRelease(p, existing, resume, current, digest)) {
-      if (firstRust) {
-        if (apply) {
-          assert.equal(rust.artifactId(existing.body), env.ARTIFACT);
-          assertRelease(existing, p, digest, env.BUNDLE_SHA256);
-        } else
-          assert(
-            existing.assets.some(
-              (a) => a.name === rust.asset && a.state === 'uploaded'
-            )
-          );
-      }
-      continue;
-    }
+    if (!needsRelease(p, existing, resume, current, digest)) continue;
     history(
       p.project,
       p.previous,
@@ -266,10 +180,10 @@ async function main() {
   }
   if (!apply) {
     report(candidate);
-    if (mode === 'oidc' || firstRust) checkPublisher();
+    if (mode === 'oidc') checkPublisher();
     return;
   }
-  assert(mode === 'oidc' || firstRust, 'Manual first release on hold');
+  assert(mode === 'oidc', 'Manual first release on hold');
   assert.equal(api('git/ref/heads/main').object.sha, current, 'Main advanced');
   const scope = JSON.parse(gh('api', 'installation/repositories'));
   assert(
@@ -289,7 +203,6 @@ async function main() {
       git('tag', '-a', p.tag, commit, '-m', p.tag);
       return 'refs/tags/' + p.tag;
     });
-    if (firstRust) rust.checkDispatch(env);
     git('push', '--atomic', 'origin', commit + ':refs/heads/main', ...refs);
   }
   const target = resume
@@ -317,17 +230,7 @@ async function main() {
       '/actions/runs/' +
       runId +
       ') · SHA-256 ' +
-      digest +
-      (firstRust ? '\n\nCandidate artifact ' + env.ARTIFACT : '');
-    if (firstRust) {
-      rust.checkTag(
-        git,
-        api('git/ref/tags/' + rust.tag).object,
-        target,
-        record
-      );
-      rust.checkDispatch(env);
-    }
+      digest;
     gh(
       'release',
       'create',
@@ -338,17 +241,10 @@ async function main() {
       '--notes',
       body,
       join(dir, 'record.json'),
-      join(dir, p.archive),
-      ...(firstRust ? [env.BUNDLE] : [])
+      join(dir, p.archive)
     );
     const created = api('releases/tags/' + p.tag);
-    if (firstRust) assert.equal(rust.artifactId(created.body), env.ARTIFACT);
-    assertRelease(
-      created,
-      p,
-      digest,
-      firstRust ? env.BUNDLE_SHA256 : undefined
-    );
+    assertRelease(created, p, digest);
     appendFileSync(
       env.GITHUB_STEP_SUMMARY,
       'Created ' + p.tag + ' at ' + target + ' for ' + digest + '\n'
@@ -356,8 +252,6 @@ async function main() {
   }
 }
 module.exports = {
-  originalArtifact,
-  checkBundle,
   authorization,
   assertRelease,
   needsRelease,

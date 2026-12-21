@@ -11,6 +11,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { packageArchive } from './package-archive.mjs';
 import { verifyTypeormAstDependencies } from './typeorm-ast-dependencies.mjs';
 
 const workspaceRoot = resolve(import.meta.dirname, '../..');
@@ -18,29 +19,8 @@ const packageRoot = join(workspaceRoot, 'packages/typeorm');
 const temporary = mkdtempSync(join(tmpdir(), 'nx-typeorm-package-'));
 
 try {
-  const [artifact] = JSON.parse(
-    execFileSync('npm', ['pack', '--json', '--pack-destination', temporary], {
-      cwd: packageRoot,
-      encoding: 'utf8',
-      env: { ...process.env, npm_config_cache: join(temporary, 'npm-cache') },
-    })
-  );
-  const archive = join(temporary, artifact.filename);
-  const packedPaths = new Set(artifact.files.map(({ path }) => path));
-  const manifest = JSON.parse(
-    readFileSync(join(packageRoot, 'package.json'), 'utf8')
-  );
-  const packedManifest = JSON.parse(
-    execFileSync('tar', ['-xOf', archive, 'package/package.json'], {
-      encoding: 'utf8',
-    })
-  );
-  assert.deepEqual(packedManifest.dependencies, manifest.dependencies);
-  assert.deepEqual(packedManifest.peerDependencies, manifest.peerDependencies);
-  console.log(
-    `Packed candidate ${artifact.name}@${artifact.version}: ${artifact.integrity}`
-  );
-  assert.equal(artifact.name, manifest.name);
+  const { archive, files, manifest } = packageArchive(packageRoot, temporary);
+  const packedPaths = new Set(files);
   assert(
     packedPaths.has(manifest.main),
     `Missing built entry: ${manifest.main}`
@@ -53,7 +33,7 @@ try {
   ]) {
     assert(
       packedPaths.has(name),
-      `Missing package/${name} in ${artifact.filename}`
+      `Missing package/${name} in ${manifest.name}`
     );
     const packed = execFileSync('tar', ['-xOf', archive, `package/${name}`]);
     assert.deepEqual(
@@ -62,9 +42,7 @@ try {
       `Packed ${name} differs from its source`
     );
   }
-  console.log(
-    `Verified LICENSE, NOTICE, and README.md in ${artifact.filename}`
-  );
+  console.log(`Verified LICENSE, NOTICE, and README.md in ${manifest.name}`);
   verifyScaffoldPreview(archive, temporary);
 } finally {
   rmSync(temporary, { recursive: true, force: true });

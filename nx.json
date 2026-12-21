@@ -86,7 +86,6 @@
   ],
   "release": {
     "version": {
-      "preVersionCommand": "yarn nx run-many -t build",
       "conventionalCommits": true,
       "adjustSemverBumpsForZeroMajorVersion": true
     },
