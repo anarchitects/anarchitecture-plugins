@@ -98,6 +98,37 @@ function publish(root, item, file) {
   );
 }
 
+function checkController(tag, sha, command, eventName, readGit = git) {
+  const changes = readGit(
+    'diff',
+    '--name-only',
+    sha,
+    'HEAD',
+    '--',
+    'tools/release',
+    '.github/workflows/publish.yml'
+  );
+  if (!changes) return;
+
+  // The tag predates npm's observed serialization. Pin the entire corrected
+  // controller on protected main, only for read-only checks of this release.
+  assert(
+    tag === rust.tag &&
+      sha === 'b8cbb11ad53be2f64841fb7374eaaff49748ba46' &&
+      ((command === 'verify-rust' && !eventName) ||
+        (command === 'inspect' && eventName === 'workflow_dispatch')) &&
+      changes === 'tools/release/publish.cjs\ntools/release/verify.cjs',
+    'Changed publishing controller'
+  );
+  const pin = readGit('show', 'HEAD:.github/nx-rust-0.0.1-verifier.tree');
+  assert.match(pin, /^[a-f0-9]{40}$/);
+  assert.equal(
+    readGit('rev-parse', 'HEAD:tools/release'),
+    pin,
+    'Unreviewed Rust verifier'
+  );
+}
+
 async function main() {
   const env = process.env;
   const local = process.argv[2] === 'verify-rust';
@@ -120,19 +151,7 @@ async function main() {
   const sha = git('rev-parse', ref + '^{commit}');
   if (event) assert.equal(sha, env.GITHUB_SHA);
   git('merge-base', '--is-ancestor', sha, 'refs/remotes/origin/main');
-  assert.equal(
-    git(
-      'diff',
-      '--name-only',
-      sha,
-      'HEAD',
-      '--',
-      'tools/release',
-      '.github/workflows/publish.yml'
-    ),
-    '',
-    'Changed publishing controller'
-  );
+  checkController(tag, sha, process.argv[2], env.GITHUB_EVENT_NAME);
   const { digest, base, runId } = authorization(sha);
   if (local)
     assert.equal(digest, env.DIGEST, 'Unexpected release authorization');
@@ -260,7 +279,7 @@ async function main() {
     assert(event, 'Manual upload has not been verified');
   }
 }
-module.exports = { publish };
+module.exports = { publish, checkController };
 if (require.main === module)
   main().catch((e) => {
     console.error(e);
