@@ -1,7 +1,7 @@
 # Rust plugin 0.0.1 candidate
 
 [First publication #731](https://github.com/anarchitects/anarchitecture-plugins/issues/731) ·
-[Consumer guide](../../packages/rust/README.md) · 20 December 2026
+[Consumer guide](../../packages/rust/README.md) · 21 December 2026
 
 **Release and upload on hold.** The source manifest stays at `0.0.0` until Nx
 versions the package. No release, tag, publication or consumer migration
@@ -137,7 +137,7 @@ Use the [official Node.js distribution](https://nodejs.org/dist/v24.24.0/)
 for `darwin-arm64`. Verify the download against the distribution checksums,
 extract it into a temporary directory and put its `bin` directory first on
 `PATH`. Enable Yarn in that directory with the bundled `corepack enable yarn`.
-The runtime check below applies to rehearsal packaging only. It leaves the
+The runtime check below applies to Rust archive packaging only. It leaves the
 consumer requirements unchanged.
 
 Start in a disposable checkout of the reviewed source with full Git
@@ -149,7 +149,7 @@ writes the candidate manifest in this checkout.
 
 ```sh
 export NX_DAEMON=false NX_NO_CLOUD=true NX_ISOLATE_PLUGINS=false
-node tools/testing/rust-proof.cjs runtime
+node tools/release/rust-proof.cjs runtime
 yarn install --immutable
 yarn nx release version --projects=nx-rust --first-release --dry-run
 yarn nx release 0.0.1 --projects=nx-rust --first-release --skip-publish --dry-run --verbose
@@ -175,80 +175,68 @@ Rollback still forces fresh execution.
 
 ## Hosted provenance rehearsal
 
-The [Rust provenance workflow](../../.github/workflows/rust-provenance.yml)
-tests whether npm can verify a signed file for a fresh build of the
-[rehearsal archive](#rehearsal-archive). **Release and upload stay on hold.**
-Never use this rehearsal bundle for publication.
+The [rehearsal workflow at the reviewed revision](https://github.com/anarchitects/anarchitecture-plugins/blob/1347e31d13a640495d4f162c97c1f3228cae4cb3/.github/workflows/rust-provenance.yml)
+has been retired. Its bundle is ineligible for publication.
 
-Before any run, review the merged workflow and its pinned actions on protected
-`main`. Confirm that `rust-provenance.yml` has no [npm trusted publisher
-binding](https://docs.npmjs.com/trusted-publishers/). Obtain explicit approval
-for the exact revision, hosted execution, OIDC signing and permanent
-[public transparency log](https://docs.sigstore.dev/logging/overview/) entry.
-Stop if the source, trust or approval changes. Only Johan may select **Rust
-provenance rehearsal** on `main` and supply the reviewed full commit SHA as
-`revision`. Only attempt 1 is eligible.
+[Run 50688441971](https://github.com/anarchitects/anarchitecture-plugins/actions/runs/50688441971/attempts/1)
+passed preparation, inspection, signing and supplied-file verification.
+Reuse that result for the signing mechanism. The release needs its own
+archive and signature from the final reviewed source. Registry acceptance
+can only be checked after upload.
 
-1. The macOS ARM64 job logs and checks the packaging runtime before installing
-   dependencies. It runs the existing Nx preparation, package checks and
-   consumer matrix. A clean Linux job retrieves the artifact by ID, checks
-   public history and current main, reconstructs the versioned tree and
-   verifies the manifest and archive against the held record. Any difference
-   from the reviewed archive requires investigation.
-2. Only the signing job can request OIDC. It runs without a checkout, package
-   installation or artifact download. It checks the inspected SHA-512 against
-   the fixed Rust subject and signs the actual dispatch identity, source,
-   record digest, versioned tree and artifact link with npm's bundled Sigstore.
-3. A fresh job retrieves both artifacts by ID. The [verifier](../../tools/testing/rust-proof.cjs)
-   repeats inspection and checks the certificate, invocation and complete
-   signed statement. It also runs npm 11.21.3's
-   [supplied provenance file](https://docs.npmjs.com/cli/v11/commands/npm-publish/#provenance-file)
-   verifier. Recheck that internal API and Sigstore 4.1.1 before any toolchain
-   change. Only a separate, authorized upload can establish registry acceptance.
-4. Preserve both artifacts, their IDs, the job summaries and run link with the
-   review record before the seven-day artifact retention ends. On failure,
-   check for an existing public log entry and preserve partial evidence.
-   Do not retry automatically.
+## Production handoff
 
-The [production verifier](../../tools/release/verify.cjs) requires
-`publish.yml`, a release event and the final tag and commit. It rejects this
-manual rehearsal. A separately reviewed activation must bind the actual signed
-build to the approved release record and run, verify the release commit's
-parent and tree against the source and versioned tree, and verify that the
-protected annotated tag resolves to that commit. Require the exact same
-archive through GitHub Release and registry verification. Keep the existing
-production identity checks for routine releases.
+Follow the [first-upload runbook](../../CONTRIBUTING.md#first-npm-upload)
+and [expiry conditions](../adr/adr-npm-archive-handoff.md). Reuse accepted
+implementation, consumer, rollback and reproducibility evidence while
+inputs remain unchanged. Before dispatch confirm the protected revision,
+App grant, environments, tag rules, npm scope and independent absence of
+[trusted publisher](https://docs.npmjs.com/trusted-publishers/) grants
+to `release.yml` for direct publication or staging. Check absence of a Rust
+tag, GitHub Release and npm package. Stop on any uncertainty.
 
-## Outstanding release gates
+[Release](../../.github/workflows/release.yml) prepares and checks the
+versioned archive on the reviewed main revision. A separate runner
+reconstructs the proposed tree and checks the compressed digest. Only
+the isolated signer can request OIDC in this workflow. The [verifier](../../tools/release/rust-proof.cjs)
+requires the exact hosted dispatch, attempt 1, workflow and source SHA,
+artifact ID, record digest, tree, single package and SHA-512 subject.
+It verifies the signature and npm 11.21.3 supplied-file handoff before
+protected approval. Recheck that API and Sigstore 4.1.1 on upgrades.
 
-1. On 20 December, public npm lookup returned 404 and no matching GitHub
-   release or Git tag was found. Recheck all three before dispatch.
-   Confirm that the organization controls the package name and permits
-   public access. Verify a supported first-publication method and the
-   [npm trusted publisher](https://docs.npmjs.com/trusted-publishers/)
-   for `anarchitects/anarchitecture-plugins`, `publish.yml` and the intended
-   environment and action. Package-level configuration for a new name is
-   unverified. Do not publish a placeholder. Check that release validation
-   rejects unknown commit types, invalid Nx scopes, breaking `init` commits
-   and conflicting first versions against current registry and tag history.
-   The mappings and local tests alone do not enforce these rules.
-2. Hold dispatch for this candidate. [#733](https://github.com/anarchitects/anarchitecture-plugins/issues/733)
-   separates preparation from App and OIDC jobs. Validate those controls
-   and the [first-upload proposal](../adr/adr-npm-archive-handoff.md)
-   before activation. Initial preparation ends at a manual hold. Once
-   authorized and enabled, only the first npm upload is manual. Johan must
-   verify the exact archive and signed provenance before interactive npm
-   authentication and 2FA. Use the [verification-only dispatch](../../CONTRIBUTING.md#verification-and-recovery)
-   after upload. Establish package trust for later Nx releases.
-3. Repeat verification on the final main revision. Record Johan's explicit
-   approval for the exact revision, package, version, tag, channel and
-   publication intent before dispatch. Retain the approval, candidate,
-   run links and results for recovery. On partial failure, preserve history,
-   compare the tag and registry artifact with that record and stop on
-   mismatch. Recover only the missing authorized operation.
-4. After publication verify public visibility, dist-tag, registry integrity,
-   provenance source and workflow, and the downloaded archive against the
-   approved candidate. Repeat the guide from npm without a local archive on
-   both hosts. Record project discovery and an inferred Cargo run before
-   handing off to #730 and [Modeling #103](https://github.com/anarchitects/anarchitecture-modeling/issues/103).
-   Adoption remains a separate decision. Keep explicit configuration available.
+## Verify the original release
+
+After the authorized GitHub writes, Johan uses a separate clean checkout
+of the reviewed controller with full origin history and tags, the pinned
+Node/npm runtime and read access through GitHub CLI. No dependency install
+or build is needed. Set `DIGEST` to the independently approved record
+SHA-256 and `RELEASE_DIR` to a new directory outside the checkout.
+
+```sh
+node tools/release/publish.cjs verify-rust
+```
+
+This read-only check downloads `record.json`, the original tarball and
+`rust.sigstore.json`. It checks the App release, protected approval,
+annotated tag, sole parent, released tree, hashes and signed provenance.
+Compare the receipt and files with the approved candidate. A `verified`
+result means the package already exists. A `manual-hold` result grants
+no authority to upload. Reconcile any earlier or uncertain attempt first.
+Only after separate exact authorization may Johan use the original files
+in the clean download directory with interactive npm 2FA.
+
+```sh
+npm publish ./anarchitects-nx-rust-0.0.1.tgz --ignore-scripts --access public --tag latest --registry=https://registry.npmjs.org/ --provenance-file=./rust.sigstore.json
+```
+
+## After publication
+
+Run [verification only](../../CONTRIBUTING.md#verification-and-recovery)
+to compare public bytes, integrity, visibility, version, `latest` and
+the published bundle with the verified GitHub assets. Preserve the
+receipts and configure package-specific trust for `publish.yml` in
+`npm-publish` for subsequent releases. Repeat the packaged guide from
+npm on both supported Nx/Yarn pairs, check discovery and run an inferred
+Cargo task. Hand off to [#730](https://github.com/anarchitects/anarchitecture-plugins/issues/730)
+and [Modeling #103](https://github.com/anarchitects/anarchitecture-modeling/issues/103)
+only after verification. Adoption remains separate.

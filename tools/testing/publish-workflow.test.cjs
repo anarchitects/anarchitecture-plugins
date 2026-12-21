@@ -75,7 +75,7 @@ const response = (body, status = 200) => ({
 test('release credentials and candidate execution run on separate runners', () => {
   const { prepare, inspect, release: apply } = release.jobs;
   assert.equal(apply.environment, 'shared-bot-release');
-  assert.equal(apply.needs, 'inspect');
+  assert.deepEqual(apply.needs, ['inspect', 'sign', 'verify']);
   assert.equal(inspect.needs, 'prepare');
   assert.match(apply.if, /outputs.mode == 'oidc'/);
   assert.match(apply.name, /inspect.outputs.digest/);
@@ -120,6 +120,12 @@ test('manual dispatch can only verify and tag pushes never trigger publication',
   const job = publish.jobs.publish;
   assert.equal(job.permissions['id-token'], 'write');
   assert.equal(job.environment, 'npm-publish');
+  for (const route of [publish.jobs.tools, job]) {
+    assert(
+      route.if.includes("github.event.release.tag_name != 'nx-rust@0.0.1'")
+    );
+    assert(route.if.includes("github.ref != 'refs/tags/nx-rust@0.0.1'"));
+  }
   assert.match(job.if, /github.event_name == 'release'.*action == 'publish'/);
   assert.match(JSON.stringify(publish.jobs.tools), /ref":"[a-f0-9]{40}"/);
 });
@@ -379,7 +385,15 @@ function published(p = item) {
 test('verify existing bytes for upload retries and the manual handoff without moving latest', async () => {
   for (const [record, p] of [
     [existing, item],
-    [held, initial],
+    [
+      held,
+      {
+        ...initial,
+        project: 'nx-example',
+        name: '@anarchitects/example',
+        tag: 'nx-example@0.0.1',
+      },
+    ],
   ]) {
     for (const allow of [false, true])
       assert.equal(
@@ -388,6 +402,27 @@ test('verify existing bytes for upload retries and the manual handoff without mo
       );
   }
 });
+test('Rust requires the same verified release bundle on duplicate events and verification dispatch', async () => {
+  const f = published(initial);
+  const url = f.version.dist.attestations.url;
+  const { bundle } = (await (await f.request(url)).json()).attestations[0];
+  await assert.rejects(route(held, initial, sha, false, f), /Missing verified/);
+  f.proof = { bundle, invocationId: 'approved invocation' };
+  for (const allow of [false, true])
+    assert.deepEqual(await route(held, initial, sha, allow, f), {
+      action: 'verified',
+      invocation: 'approved invocation',
+    });
+  f.bytes = Buffer.from('other');
+  await assert.rejects(route(held, initial, sha, false, f), /archive mismatch/);
+  f.bytes = bytes;
+  f.statement.subject[0].name = 'other';
+  await assert.rejects(
+    route(held, initial, sha, true, f),
+    /provenance mismatch/
+  );
+});
+
 test('fail on changes to public bytes, channel, signature, subject, source or workflow', async () => {
   for (const change of [
     (f) => (f.bytes = Buffer.from('changed')),
@@ -576,6 +611,28 @@ test('reconstruct the approved tree, bind the record to the tag and reject a sta
   git('branch', p.tag);
   const tagged = git('rev-parse', 'refs/tags/' + p.tag + '^{commit}');
   assert.equal(tagged, released);
+  const rust = require('../release/rust-proof.cjs');
+  const bound = {
+    ...record,
+    items: [
+      {
+        ...p,
+        sha256:
+          'f24144fc721b65384139292c6669a7d9dce6148b825db1e980891600990574df',
+      },
+    ],
+  };
+  const remote = { type: 'tag', sha: git('rev-parse', 'refs/tags/' + p.tag) };
+  rust.checkTag(git, remote, tagged, bound);
+  for (const changed of [{ type: 'commit' }, { sha: base }])
+    assert.throws(() =>
+      rust.checkTag(git, { ...remote, ...changed }, tagged, bound)
+    );
+  for (const changed of [{ tree: base }, { base: tagged }])
+    assert.throws(() =>
+      rust.checkTag(git, remote, tagged, { ...bound, ...changed })
+    );
+  assert.throws(() => rust.checkTag(git, remote, base, bound));
   assert.deepEqual(authorization(tagged), { base, runId, digest });
   const existingRelease = {
     tag_name: p.tag,
@@ -585,6 +642,34 @@ test('reconstruct the approved tree, bind the record to the tag and reject a sta
       { name: 'record.json', state: 'uploaded', digest: 'sha256:' + digest },
     ],
   };
+  const {
+    assertRelease,
+    originalArtifact,
+    checkBundle,
+  } = require('../release/release.cjs');
+  const signature = hash('proof');
+  existingRelease.body = 'Notes\r\n\r\nCandidate artifact 123';
+  assert.equal(rust.artifactId(existingRelease.body), '123');
+  assert.throws(() => rust.artifactId('Notes'));
+  assert.throws(() => rust.artifactId('Notes\n\nCandidate artifact 0'));
+  assert.throws(() => assertRelease(existingRelease, p, digest, signature));
+  existingRelease.assets.push({
+    name: 'rust.sigstore.json',
+    state: 'uploaded',
+    digest: 'sha256:' + signature,
+  });
+  assertRelease(existingRelease, p, digest, signature);
+  assert.throws(() => assertRelease(existingRelease, p, digest, hash('other')));
+  checkBundle(path, p.sha256);
+  assert.throws(() => checkBundle(path, signature));
+  const artifact = { name: 'rust-signature', id: 123, expired: false };
+  assert.equal(originalArtifact([artifact], artifact.name), '123');
+  for (const all of [
+    [],
+    [artifact, artifact],
+    [{ ...artifact, expired: true }],
+  ])
+    assert.throws(() => originalArtifact(all, artifact.name));
   assert.equal(needsRelease(p, undefined, runId, tagged, digest), true);
   assert.equal(needsRelease(p, existingRelease, runId, tagged, digest), false);
   assert.throws(() =>
