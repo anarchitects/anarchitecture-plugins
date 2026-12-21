@@ -248,7 +248,8 @@ function quickStart(root, run, specifier) {
     return run('corepack', ['yarn', 'nx', ...args]);
   };
   assert(readme.includes('yarn nx add ' + specifier));
-  assert.match(readme, /^yarn nx add @anarchitects\/nx-rust@0\.0\.1$/m);
+  assert.match(readme, /^yarn nx add @anarchitects\/nx-rust$/m);
+  assert(readme.includes('`' + manifest.peerDependencies.nx + '`'));
   const config = join(root, 'nx.json');
   const [registration, scoped, renamed, cached] = Array.from(
     readme.matchAll(/```json\n([\s\S]*?)\n```/g),
@@ -356,6 +357,13 @@ function verify(archive, nx, yarn) {
   assert.equal(run('corepack', ['yarn', '--version']), yarn);
   // Start with an installed host and an existing, locked Cargo workspace.
   run('corepack', ['yarn', 'install']);
+  // Compare against the host so unrelated warnings (e.g. conformance) remain visible.
+  const peerWarnings = () =>
+    run('corepack', ['yarn', 'explain', 'peer-requirements'])
+      .split('\n')
+      .filter((line) => line.includes('✘'))
+      .sort();
+  const baselineWarnings = peerWarnings();
   const config = join(root, 'nx.json');
   writeFileSync(config, '{}');
   fixture(root);
@@ -363,6 +371,11 @@ function verify(archive, nx, yarn) {
   const specifier = plugin + '@file:' + relative(root, archive);
   assert(!existsSync(join(root, 'node_modules', plugin)));
   run('corepack', ['yarn', 'nx', 'add', specifier]);
+  assert.deepEqual(
+    peerWarnings(),
+    baselineWarnings,
+    'Plugin changed peer diagnostics'
+  );
   assert.equal(readFileSync(config, 'utf8'), '{}');
   assert.deepEqual(snapshot(root), before);
   const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
@@ -389,6 +402,10 @@ function verify(archive, nx, yarn) {
   const installedManifest = require(plugin + '/package.json');
   assert.equal(installedManifest.name, plugin);
   assert.equal(installedManifest.version, manifest.version);
+  assert.deepEqual(
+    installedManifest.peerDependencies,
+    manifest.peerDependencies
+  );
   assert.equal(installedManifest.publishConfig.access, 'public');
   const collection = require.resolve(plugin + '/executors.json');
   const { cargo } = require(collection).executors;
@@ -410,6 +427,13 @@ function verify(archive, nx, yarn) {
     join(realpathSync(root), 'node_modules', plugin, 'package.json')
   );
   for (const peer of ['nx', '@nx/devkit']) {
+    assert.deepEqual(
+      resolutions.filter((line) =>
+        line.startsWith('  resolution: "' + peer + '@npm:')
+      ),
+      ['  resolution: "' + peer + '@npm:' + nx + '"'],
+      'Expected a single host resolution for ' + peer
+    );
     const file = peer + '/package.json';
     assert.equal(installed.resolve(file), require.resolve(file));
     assert.equal(

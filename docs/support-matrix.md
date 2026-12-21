@@ -10,6 +10,7 @@ pins Nx **24.1.0**. Packed consumer checks use separate host versions.
 | `@anarchitects/governance-adapter-nx` | `>=19 <25`                     | 5.9.x and 6.x | n/a     |
 | `@anarchitects/nx-js`                 | `>=21.6.4 <25` (also `@nx/js`) | 5.9.x and 6.x | n/a     |
 | `@anarchitects/nest`                  | `>=23.2.0 <25`                 | `>=6.0.0 <7`  | n/a     |
+| `@anarchitects/nx-rust`               | `>=24.1.0 <25`                 | 6.0.3 tested  | n/a     |
 
 `@anarchitects/governance-extension-nx` has no direct Nx peer; its packed consumer
 coverage follows the adapter. Neutral governance packages do not acquire an Nx
@@ -32,12 +33,20 @@ Nx 19.0, but use `createNodesFromFiles` / `createNodesV2`, introduced in Nx 19.2
 Their minimum is now 19.2.0. Upgrade older hosts before installing the next
 release. This requires release notes and breaking-change version treatment.
 
-## Rust release candidate
+## Rust plugin
 
-[`@anarchitects/nx-rust`](../packages/rust/README.md) is unreleased. The
-[local 0.0.1 candidate](releases/nx-rust-0.0.1.md) uses the same two hosts as
-the [0.0.0 preview](audits/nx-rust-release-readiness/README.md). Its packed
-consumer check runs separately from the general Nx compatibility matrix.
+The [published 0.0.1 manifest](https://registry.npmjs.org/@anarchitects/nx-rust/0.0.1)
+accepts only 24.1.0 and 24.1.1. The next build of
+[`@anarchitects/nx-rust`](../packages/rust/README.md) widens both host-owned
+peers to `>=24.1.0 <25`. The floor preserves the earliest verified consumer
+and its public devkit hooks. Nx 25 requires a separate compatibility pass.
+Use matching versions of Nx and devkit. Existing workspaces need no migration.
+
+`yarn nx run nx-rust:test-package` installs one archive in both clean
+workspaces below. These are reproducible test combinations. The plugin
+does not pin Yarn. On 21 December 2026 the two rows covered the minimum
+and latest stable Nx 24 versions. Retain these reference combinations
+and check the latest supported stable version when updating the matrix.
 
 | Nx and `@nx/devkit` | Yarn (node-modules) | Node.js | TypeScript in consumer |
 | ------------------- | ------------------- | ------- | ---------------------- |
@@ -48,6 +57,19 @@ Both use macOS ARM64, native `aarch64-apple-darwin`, Rust and Cargo
 1.100.1, edition 2024 and resolver 3. Only local execution and local
 cache restoration were checked. The workspace TypeScript 5.9.3 check
 covers plugin source. It adds no installed consumer combination.
+
+### Nx registry compatibility
+
+The [Nx listing guide](https://nx.dev/docs/kb/publish-plugin#list-your-nx-plugin)
+asks for a direct devkit dependency and no Nx peer. In a separate manifest-only
+comparison for [#739](https://github.com/anarchitects/anarchitecture-plugins/issues/739),
+pinning devkit 24.1.0 that way produced an unmet Nx peer warning in both
+Yarn workspaces. The 24.1.1 host also resolved a second devkit at 24.1.0
+for the plugin. Devkit's own peer range allows Nx 23 and 25.
+
+Keeping both peers lets the plugin use the host's aligned packages and
+declare its own Nx range. [#730](https://github.com/anarchitects/anarchitecture-plugins/issues/730)
+tracks clarification of the listing requirement before submission.
 
 ## TypeScript 5 policy
 

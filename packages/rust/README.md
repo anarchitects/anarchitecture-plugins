@@ -5,16 +5,22 @@ The plugin discovers workspace members and local dependencies and infers
 six targets per crate. Cargo owns dependency resolution, compilation and
 testing. You keep control of binding, packaging and release tasks.
 
-This guide covers the first release, `0.0.1`. Check
-[npm](https://www.npmjs.com/package/@anarchitects/nx-rust) for availability.
-Before publication, use the local archive instructions below.
 The plugin has no generators or migrations.
 
-## Prerequisites
+## Compatibility
 
-Use macOS ARM64 (`aarch64-apple-darwin`), Node.js 24.24.0 and one of these
-combinations. Install matching `nx` and `@nx/devkit` peers in the consumer
-and align any other first-party Nx packages. Use Yarn's `node-modules` linker.
+This build accepts stable `nx` and `@nx/devkit` versions in `>=24.1.0 <25`.
+Install both in your workspace at the same version and align other `@nx/*`
+packages. You can upgrade them together within the range without changing
+your plugin registration or Cargo configuration.
+
+The [first release, 0.0.1](https://www.npmjs.com/package/@anarchitects/nx-rust/v/0.0.1),
+accepts only 24.1.0 and 24.1.1. Check the peer dependencies of the version
+you install before upgrading Nx.
+
+The following combinations were tested on macOS ARM64
+(`aarch64-apple-darwin`) with Node.js 24.24.0 and Yarn's `node-modules`
+linker. The plugin does not require a specific Yarn version.
 
 | Nx and devkit | Yarn   |
 | ------------- | ------ |
@@ -25,8 +31,8 @@ Have Rust and Cargo 1.100.1 on `PATH`, edition 2024, resolver 3, a native
 linker and the macOS SDK. Install Clippy for lint and rustfmt for format.
 Each Cargo workspace needs a current `Cargo.lock` and locally available
 dependencies for **all** features and target conditions before registration.
-Other hosts, cross-compilation, package managers and version combinations
-are unverified.
+Coverage is limited to the combinations above. Other hosts, cross-compilation
+and other package managers are unverified.
 
 ## Install and check a crate
 
@@ -35,11 +41,11 @@ Start in a disposable copy of an existing Nx workspace with `package.json`,
 Nx root and a library named `modeling-core` at `crates/modeling-core`
 with `Cargo.toml` and `src/lib.rs`. Substitute your own member name and path.
 
-Choose one installation method from the Nx root. Once version `0.0.1` is
-available on npm, install that exact version.
+If the latest [npm release](https://www.npmjs.com/package/@anarchitects/nx-rust)
+supports your Nx version, install it from the Nx root.
 
 ```sh
-yarn nx add @anarchitects/nx-rust@0.0.1
+yarn nx add @anarchitects/nx-rust
 ```
 
 For local evaluation, save the reviewed archive as `nx-rust.tgz` one

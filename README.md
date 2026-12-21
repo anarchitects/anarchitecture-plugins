@@ -22,6 +22,7 @@ The workspace is organized as independent plugin packages under `packages/`.
 | Nx Governance | `@anarchitects/nx-governance` | Workspace governance-as-code: boundaries, ownership, architecture health, and scored reports.           |
 | Nx TypeORM    | `@anarchitects/nx-typeorm`    | TypeORM workflows for Nx: bootstrap, migration generate/run/revert, schema checks, and seeding.         |
 | Nx JS         | `@anarchitects/nx-js`         | Extensions around `@nx/js`, including secondary entry point generation for libraries.                   |
+| Nx Rust       | `@anarchitects/nx-rust`       | Discovers Cargo projects and dependencies and infers build, test, lint, and formatting tasks.           |
 | Nest          | `@anarchitects/nest`          | Incubator for stable Nest v12 discovery and CLI-backed build/start inference; intended for Nx upstream. |
 
 ## Plugin Documentation
@@ -34,7 +35,7 @@ package capabilities or release/adoption approval.
 - Governance plugin: [packages/governance/README.md](packages/governance/README.md)
 - TypeORM plugin: [packages/typeorm/README.md](packages/typeorm/README.md)
 - JS plugin: [packages/js/README.md](packages/js/README.md)
-- Rust plugin (unreleased): [Cargo discovery and task inference](packages/rust/README.md) and [0.0.1 candidate checks](docs/releases/nx-rust-0.0.1.md).
+- Rust plugin: [Cargo discovery and task inference](packages/rust/README.md), [npm releases](https://www.npmjs.com/package/@anarchitects/nx-rust) and [Nx compatibility](docs/support-matrix.md#rust-plugin).
 - Nest plugin: [packages/nest/README.md](packages/nest/README.md), including ownership boundaries, support coverage, and its upstream path. The revived MVP is available as `@anarchitects/nest@0.0.1`; see the [release notes](docs/releases/nest-0.0.1.md).
 
 See the [plugin support matrix](docs/support-matrix.md) for supported Nx and
