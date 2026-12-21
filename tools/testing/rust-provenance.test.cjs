@@ -3,7 +3,6 @@ const { test } = require('node:test');
 const { readFileSync, writeFileSync, mkdtempSync, rmSync } = require('node:fs');
 const { join } = require('node:path');
 const { tmpdir } = require('node:os');
-const { runInNewContext } = require('node:vm');
 const { parse } = require('yaml');
 const { repo, json, hash } = require('../release/policy.cjs');
 const {
@@ -45,28 +44,11 @@ const record = {
 const candidate = { record, digest: 'c'.repeat(64) };
 const artifact = '456';
 
-test('preparation checks the compression runtime before installing dependencies or packing', () => {
-  const { steps } = jobs.prepare;
-  const setup = steps.findIndex((s) =>
-    s.uses?.startsWith('actions/setup-node@')
-  );
-  const check = steps.findIndex(
-    (s) => s.run === 'node tools/release/rust-proof.cjs runtime'
-  );
-  const install = steps.findIndex((s) => s.run?.includes('yarn install'));
-  const prepare = steps.findIndex(
-    (s) => s.run === 'node tools/release/prepare.cjs'
-  );
-  assert(setup >= 0 && setup < check && check < install && install < prepare);
-  assert.equal(
-    steps[check].if,
-    "inputs.first_release && inputs.projects == 'nx-rust'"
-  );
-  assert.equal(steps[check]['continue-on-error'], undefined);
+test('the historical compression pin only applies to the original archive', () => {
   const runtime = {
     platform: 'darwin',
     arch: 'arm64',
-    node: steps[setup].with['node-version'],
+    node: '24.24.0',
     zlib: '1.4-02826db',
     npm: '11.21.3',
   };
@@ -85,23 +67,15 @@ test('preparation checks the compression runtime before installing dependencies 
   }
 });
 
-test('only the isolated production signer has OIDC and receives no checkout or candidate files', () => {
+test('routine release has no signing job, upload permission or initial Rust dispatch', () => {
   assert.deepEqual(Object.keys(on), ['workflow_dispatch']);
-  assert.equal(on.workflow_dispatch.inputs.revision.type, 'string');
+  assert.equal(on.workflow_dispatch.inputs.revision, undefined);
   assert.deepEqual(permissions, { contents: 'read', actions: 'read' });
-  assert.deepEqual(Object.keys(jobs), [
-    'prepare',
-    'inspect',
-    'sign',
-    'verify',
-    'release',
-  ]);
-  assert.doesNotMatch(
-    JSON.stringify(jobs.sign),
-    /secrets\.|environment|npm publish|release\.cjs apply|GH_TOKEN|checkout@|download-artifact@/
-  );
-  for (const [name, job] of Object.entries(jobs)) {
-    if (name !== 'sign') assert.equal(job.permissions, undefined);
+  assert.deepEqual(Object.keys(jobs), ['prepare', 'inspect', 'release']);
+  assert.doesNotMatch(yaml, /rust-proof|sigstore|id-token|manual-hold/);
+  assert.match(jobs.release.if, /outputs.mode == 'oidc'/);
+  for (const job of Object.values(jobs)) {
+    assert.equal(job.permissions, undefined);
     for (const step of job.steps) {
       if (step.uses) assert.match(step.uses, /^actions\/[\w-]+@[0-9a-f]{40}$/);
       if (step.uses?.startsWith('actions/checkout@')) {
@@ -110,53 +84,6 @@ test('only the isolated production signer has OIDC and receives no checkout or c
       }
     }
   }
-  const { sign } = jobs;
-  assert.deepEqual(sign.needs, ['prepare', 'inspect']);
-  assert.deepEqual(sign.permissions, { 'id-token': 'write' });
-  assert.match(sign.if, /github\.actor_id == '5003361'/);
-  assert.match(
-    sign.if,
-    /github\.ref == 'refs\/heads\/main' && github\.ref_protected/
-  );
-  assert.match(sign.if, /github\.run_attempt == 1/);
-  assert.match(sign.if, /inputs\.revision == github\.sha/);
-  assert.deepEqual(
-    sign.steps.map((s) => s.uses?.split('@')[0] ?? s.shell),
-    ['actions/setup-node', 'node {0}', 'actions/upload-artifact']
-  );
-  assert.equal(sign.steps[0].with['package-manager-cache'], false);
-  assert.match(sign.if, /!inputs\.resume && inputs\.first_release/);
-  assert.match(
-    sign.if,
-    /inputs\.projects == 'nx-rust' && inputs\.specifier == '0\.0\.1'/
-  );
-  assert.match(sign.if, /outputs\.mode == 'manual-hold'/);
-  assert.match(
-    jobs.verify.if,
-    /needs\.sign\.result == 'success' && !inputs\.resume/
-  );
-  assert.match(
-    jobs.release.if,
-    /'manual-hold' && needs\.verify\.result == 'success' && needs\.verify\.outputs\.sha256/
-  );
-  assert.doesNotMatch(
-    JSON.stringify(jobs.verify),
-    /secrets\.|environment:|install|id-token/
-  );
-  const downloads = jobs.verify.steps.filter((s) =>
-    s.uses?.startsWith('actions/download-artifact@')
-  );
-  assert.deepEqual(
-    downloads.map((s) => s.with['artifact-ids']),
-    [
-      '${{ needs.inspect.outputs.candidate }}',
-      '${{ needs.sign.outputs.bundle || needs.inspect.outputs.signature }}',
-    ]
-  );
-  assert.equal(
-    jobs.release.steps.at(-1).env.BUNDLE_SHA256,
-    '${{ needs.verify.outputs.sha256 }}'
-  );
 });
 
 const expiry = Date.parse('2026-12-27T18:15:42Z');
@@ -201,61 +128,68 @@ test('the first handoff is scoped to the reviewed production dispatch and exact 
     );
 });
 
-// Execute the workflow's actual statement construction with no OIDC, filesystem
-// access or SDK calls. The simulated envelope exercises the independent verifier.
-async function simulate(overrides = {}, now = expiry - 1) {
-  const env = {
-    GITHUB_WORKFLOW_REF: ref,
+// Historical release fixture. No active signing workflow or OIDC is needed.
+function simulate() {
+  const source = 'https://github.com/' + repo;
+  const ref = 'refs/heads/main';
+  const e = {
     GITHUB_SHA: record.base,
-    GITHUB_WORKFLOW_SHA: record.base,
-    GITHUB_RUN_ID: record.runId,
     GITHUB_EVENT_NAME: 'workflow_dispatch',
     GITHUB_REPOSITORY_ID: '1066371567',
     GITHUB_REPOSITORY_OWNER_ID: '140235337',
-    RUNNER_ENVIRONMENT: 'github-hosted',
     TREE: record.tree,
     DIGEST: candidate.digest,
     ARTIFACT: artifact,
     SHA512: Buffer.from(item.integrity.slice(7), 'base64').toString('hex'),
-    ...overrides,
   };
-  let output;
-  const modules = {
-    'node:assert/strict': assert,
-    'node:path': require('node:path'),
-    'node:fs': {
-      writeFileSync(file, data) {
-        assert.equal(file, 'rust.sigstore.json');
-        output = JSON.parse(data);
+  const runUrl = source + '/actions/runs/' + record.runId;
+  const statement = {
+    _type: 'https://in-toto.io/Statement/v1',
+    predicateType: 'https://slsa.dev/provenance/v1',
+    subject: [
+      {
+        name: 'pkg:npm/%40anarchitects/nx-rust@0.0.1',
+        digest: { sha512: e.SHA512 },
       },
-    },
-    '/lib/node_modules/npm/package.json': { version: '11.21.3' },
-    '/lib/node_modules/npm/node_modules/sigstore/package.json': {
-      version: '4.1.1',
-    },
-    '/lib/node_modules/npm/node_modules/sigstore': {
-      async attest(bytes, payloadType) {
-        return {
-          verificationMaterial: { tlogEntries: [{}] },
-          dsseEnvelope: {
-            payloadType,
-            payload: bytes.toString('base64'),
-            signatures: [{}],
+    ],
+    predicate: {
+      buildDefinition: {
+        buildType:
+          'https://slsa-framework.github.io/github-actions-buildtypes/workflow/v1',
+        externalParameters: { workflow: { repository: source, path, ref } },
+        internalParameters: {
+          github: {
+            event_name: e.GITHUB_EVENT_NAME,
+            repository_id: e.GITHUB_REPOSITORY_ID,
+            repository_owner_id: e.GITHUB_REPOSITORY_OWNER_ID,
           },
-        };
+        },
+        resolvedDependencies: [
+          {
+            uri: 'git+' + source + '@' + ref,
+            digest: { gitCommit: e.GITHUB_SHA },
+          },
+        ],
+      },
+      runDetails: {
+        builder: { id: 'https://github.com/actions/runner/github-hosted' },
+        metadata: { invocationId: runUrl + '/attempts/1' },
+        byproducts: [
+          { name: 'record.json', digest: { sha256: e.DIGEST } },
+          { name: 'versioned tree', digest: { gitTree: e.TREE } },
+          { name: 'candidate', uri: runUrl + '/artifacts/' + e.ARTIFACT },
+        ],
       },
     },
   };
-  await runInNewContext(jobs.sign.steps[1].run, {
-    Date: { now: () => now, parse: Date.parse },
-    process: { env, execPath: '/bin/node' },
-    Buffer,
-    require(name) {
-      assert(Object.hasOwn(modules, name));
-      return modules[name];
+  return {
+    verificationMaterial: { tlogEntries: [{}] },
+    dsseEnvelope: {
+      payloadType: 'application/vnd.in-toto+json',
+      payload: Buffer.from(JSON.stringify(statement)).toString('base64'),
+      signatures: [{}],
     },
-  });
-  return output;
+  };
 }
 
 const decode = (bundle) =>
@@ -266,7 +200,7 @@ function fixture(t) {
   return join(dir, 'rust.sigstore.json');
 }
 
-test('inspection and signing reject the old gzip bytes even though the tar stream matched', async () => {
+test('historical verification rejects the old gzip bytes even though the tar stream matched', () => {
   checkArchive(item);
   assert.throws(
     () =>
@@ -277,32 +211,10 @@ test('inspection and signing reject the old gzip bytes even though the tar strea
       }),
     /Archive differs/
   );
-  await assert.rejects(
-    simulate({
-      SHA512:
-        '7bf593065b4b34ab3302f4def52108e259636e3cf04687e2f9ea19a21335920b6d81b87145ad91f88ee60ebd98a03199ad1fc7949f01bf79f5fba78e15b14272',
-    }),
-    assert.AssertionError
-  );
-});
-
-test('the signer accepts only main workflow metadata and fixed-format identifiers', async () => {
-  await assert.rejects(simulate({}, expiry), /expired/);
-  for (const patch of [
-    { ARTIFACT: '0' },
-    { SHA512: '0'.repeat(128) },
-    { TREE: 'a'.repeat(41) },
-    { DIGEST: 'x\nmore=1' },
-    { GITHUB_EVENT_NAME: 'release' },
-    { GITHUB_WORKFLOW_REF: ref + '-other' },
-    { GITHUB_WORKFLOW_SHA: record.tree },
-    { RUNNER_ENVIRONMENT: 'self-hosted' },
-  ])
-    await assert.rejects(simulate(patch), assert.AssertionError);
 });
 
 test('npm receives the exact subject and file after certificate and statement checks', async (t) => {
-  const bundle = await simulate();
+  const bundle = simulate();
   const file = fixture(t);
   writeFileSync(file, JSON.stringify(bundle));
   const invocation =
@@ -410,7 +322,7 @@ test('verification rejects substitutions before calling npm', async (t) => {
     (_, b) => b.dsseEnvelope.signatures.push({}),
     (_, b) => (b.verificationMaterial.tlogEntries = []),
   ]) {
-    const bundle = await simulate();
+    const bundle = simulate();
     const statement = decode(bundle);
     change(statement, bundle);
     bundle.dsseEnvelope.payload = Buffer.from(

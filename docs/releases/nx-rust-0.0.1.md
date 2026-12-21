@@ -3,10 +3,10 @@
 [First publication #731](https://github.com/anarchitects/anarchitecture-plugins/issues/731) ·
 [Consumer guide](../../packages/rust/README.md) · 21 December 2026
 
-**Release and upload on hold.** The source manifest stays at `0.0.0` until Nx
-versions the package. No release, tag, publication or consumer migration
-has been approved. The [preview decision](../audits/nx-rust-release-readiness/README.md)
-covers preparation only.
+**Historical record.** [0.0.1 was published](https://github.com/anarchitects/anarchitecture-plugins/releases/tag/nx-rust%400.0.1).
+The preview, reproduction commands and rehearsal below describe that first
+release. Follow the [current runbook](../../CONTRIBUTING.md#prepare-and-approve)
+for subsequent versions.
 
 ## Candidate identity
 
@@ -186,23 +186,13 @@ can only be checked after upload.
 
 ## Production handoff
 
-Follow the [first-upload runbook](../../CONTRIBUTING.md#first-npm-upload)
-and [expiry conditions](../adr/adr-npm-archive-handoff.md). Reuse accepted
-implementation, consumer, rollback and reproducibility evidence while
-inputs remain unchanged. Before dispatch confirm the protected revision,
-App grant, environments, tag rules, npm scope and independent absence of
-[trusted publisher](https://docs.npmjs.com/trusted-publishers/) grants
-to `release.yml` for direct publication or staging. Check absence of a Rust
-tag, GitHub Release and npm package. Stop on any uncertainty.
-
-[Release](../../.github/workflows/release.yml) prepares and checks the
-versioned archive on the reviewed main revision. A separate runner
-reconstructs the proposed tree and checks the compressed digest. Only
-the isolated signer can request OIDC in this workflow. The [verifier](../../tools/release/rust-proof.cjs)
-requires the exact hosted dispatch, attempt 1, workflow and source SHA,
-artifact ID, record digest, tree, single package and SHA-512 subject.
-It verifies the signature and npm 11.21.3 supplied-file handoff before
-protected approval. Recheck that API and Sigstore 4.1.1 on upgrades.
+[Run 50750912876](https://github.com/anarchitects/anarchitecture-plugins/actions/runs/50750912876)
+prepared the initial archive. The isolated signer and the
+[one-time upload](../adr/adr-npm-archive-handoff.md) have been retired.
+The [original workflow](https://github.com/anarchitects/anarchitecture-plugins/blob/024f973a284cceff447029070121f1982cee6683/.github/workflows/release.yml)
+records the signing inputs. The [verifier](../../tools/release/rust-proof.cjs)
+still checks the dispatch, source, artifact ID, tree, approved digest, subject
+and supplied provenance file.
 
 ## Verify the original release
 
@@ -220,14 +210,10 @@ This read-only check downloads `record.json`, the original tarball and
 `rust.sigstore.json`. It checks the App release, protected approval,
 annotated tag, sole parent, released tree, hashes and signed provenance.
 Compare the receipt and files with the approved candidate. A `verified`
-result means the package already exists. A `manual-hold` result grants
-no authority to upload. Reconcile any earlier or uncertain attempt first.
-Only after separate exact authorization may Johan use the original files
-in the clean download directory with interactive npm 2FA.
-
-```sh
-npm publish ./anarchitects-nx-rust-0.0.1.tgz --ignore-scripts --access public --tag latest --registry=https://registry.npmjs.org/ --provenance-file=./rust.sigstore.json
-```
+result confirms the public archive and channel. Once a newer stable version
+has taken `latest`, read-only verification can report `verified-history`
+with the observed channel version. Neither result authorizes a write.
+Stop on missing or conflicting evidence.
 
 ## After publication
 

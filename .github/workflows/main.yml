@@ -1,4 +1,6 @@
 name: Main CI
+# Identify the merge actually tested. Actions otherwise reports the PR head.
+run-name: Main CI ${{ github.event.pull_request.base.sha }}..${{ github.sha }}
 env:
   NX_NO_CLOUD: ${{ vars.NX_CLOUD_ENABLED == 'false' && 'true' || 'false' }}
   NX_CLOUD_ACCESS_TOKEN: ${{ vars.NX_CLOUD_ENABLED != 'false' && secrets.NX_CLOUD_ACCESS_TOKEN || '' }}
@@ -87,6 +89,9 @@ jobs:
           "${record[@]}" yarn nx run @anarchitecture-plugins/source:test-release-workflows
           "${record[@]}" yarn nx run @anarchitecture-plugins/source:test-ci-workflow
       - name: Run affected tasks
+        env:
+          NX_BASE: ${{ github.event.pull_request.base.sha }}
+          NX_HEAD: ${{ github.sha }}
         shell: bash
         run: |
           if [[ "$NX_NO_CLOUD" == 'true' ]]; then

@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
 const { readFileSync, writeFileSync, mkdirSync } = require('node:fs');
 const { join } = require('node:path');
+const { sourceCI, sourceOnly, rustCheck } = require('./checks.cjs');
 const { createProjectGraphAsync } = require('@nx/devkit');
 const { releaseVersion, releaseChangelog } = require('nx/release');
 const {
@@ -126,6 +127,28 @@ async function prepare() {
       await metadata(p.name)
     );
   }
+  // Resolve affected tasks against the same source inputs as CI, before Nx
+  // writes the release manifests. Never use CI output as the archive.
+  let ci = first ? undefined : sourceCI(base);
+  let affected = [];
+  if (ci) {
+    try {
+      affected = JSON.parse(
+        run('yarn', [
+          'nx',
+          'show',
+          'projects',
+          '--affected',
+          '--base=' + base + '^',
+          '--head=' + base,
+          '--json',
+        ])
+      );
+      assert(Array.isArray(affected));
+    } catch {
+      ci = undefined;
+    }
+  }
   const options = {
     projects: selected,
     firstRelease: first,
@@ -175,26 +198,29 @@ async function prepare() {
   );
   git('add', '--', ...paths);
   const tree = git('write-tree');
-  nx(
-    'run-many',
-    '-t',
-    'build',
-    'lint',
-    'typecheck',
-    'test',
-    '-p',
-    items.map((p) => p.project).join(','),
-    '--skipNxCache'
-  );
-  nx(
-    'run',
-    '@anarchitecture-plugins/source:test-release-workflows',
-    '--skipNxCache'
-  );
+  for (const p of items) {
+    const targets = nodes[p.project].data.targets;
+    for (const name of ['build', 'lint', 'typecheck', 'test'])
+      assert(targets[name], 'Missing ' + p.project + ':' + name);
+    if (['nx-rust', 'nx-typeorm'].includes(p.project))
+      assert(targets['test-package'], 'Missing archive check');
+  }
+  const scope = items.map((p) => p.project).join(',');
+  const archives = {};
+  const fallback = [];
+  nx('run-many', '-t', 'build', '-p', scope);
   mkdirSync(dir, { recursive: true });
   for (const p of items) {
-    if (nodes[p.project].data.targets['test-package'])
-      nx('run', p.project + ':test-package', '--skipNxCache');
+    const original = JSON.parse(
+      git('show', base + ':' + p.root + '/package.json')
+    );
+    const manifest = json(p.root + '/package.json');
+    if (ci && affected.includes(p.project) && sourceOnly(original, manifest)) {
+      p.sourceChecks = 'ci';
+    } else {
+      fallback.push(p.project);
+    }
+    if (p.project === 'nx-rust') p.consumer = rustCheck(p, base, manifest);
     const [packed] = JSON.parse(
       run('npm', [
         'pack',
@@ -228,15 +254,49 @@ async function prepare() {
           : []),
       ],
     });
+    archives[p.name] = { file: join(dir, p.archive), sha256: p.sha256 };
     writeFileSync(
       join(dir, p.project + '.json'),
       readFileSync(p.root + '/package.json')
     );
   }
+  if (!ci) nx('run', '@anarchitecture-plugins/source:test-release-workflows');
+  const packaged = items.filter((p) => p.checks.includes('test-package'));
+  // One task graph per group. TypeORM's test also depends on test-package.
+  process.env.RELEASE_ARCHIVES = JSON.stringify(archives);
+  process.env.RUST_PACKAGE_CHECK =
+    items.find((p) => p.project === 'nx-rust')?.consumer ?? 'full';
+  if (fallback.length)
+    nx(
+      'run-many',
+      '-t',
+      'lint',
+      'typecheck',
+      'test',
+      'test-package',
+      '-p',
+      fallback.join(',')
+    );
+  const remaining = packaged.filter((p) => !fallback.includes(p.project));
+  if (remaining.length)
+    nx(
+      'run-many',
+      '-t',
+      'test-package',
+      '-p',
+      remaining.map((p) => p.project).join(',')
+    );
+  for (const p of items)
+    assert.equal(
+      hash(readFileSync(join(dir, p.archive))),
+      p.sha256,
+      'Changed archive after checks'
+    );
   assert.equal(git('diff', '--name-only'), '');
   assert.equal(git('write-tree'), tree);
   const record = {
     format: 1,
+    ci,
     repo,
     runId,
     base,

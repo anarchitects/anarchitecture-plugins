@@ -62,6 +62,7 @@ Before generating, editing or refactoring **any code**, enumerate and read **ALL
 - Keep generators idempotent, non-destructive, and minimal. Merge existing config instead of replacing it.
 - Always preserve backward compatibility first. If behavior changes, provide migration logic and docs.
 - Validate every plugin change through Nx tasks (`build`, `test`, `lint`) using the package manager-prefixed Nx command.
+- During release preparation, reuse successful CI and consumer results when the tested source, relevant inputs and scope match. Follow [release preparation](CONTRIBUTING.md#prepare-and-approve) for gaps and exact archive checks. Keep cache bypasses specific to fresh execution proofs, live checks and mutations. Preserve protected review and owner authorization.
 - Require tests for generators, executors, and inference behavior, including regression coverage for fixed bugs.
 - Document install path using `nx add` and explain inference conventions, defaults, and precedence rules.
 

@@ -170,9 +170,8 @@ Examples for released projects and repository-wide work
 ### Before enabling the workflows
 
 Johan owns release approval. A merged PR or successful run grants no publication authority.
-The [initial Rust handoff](docs/releases/nx-rust-0.0.1.md) is limited to
-one package and version. Check its [conditions and expiry](docs/adr/adr-npm-archive-handoff.md)
-before signing or writing anything.
+Configure these controls on onboarding and review them when the relevant
+repository, publisher, ownership or trust settings change.
 
 - Protect main and the package tag patterns. Allow only the approved App to
   create release tags. Prevent changes and deletions. Verify that the App can
@@ -189,7 +188,11 @@ before signing or writing anything.
   environment stops the existing-package path. Once the package exists, bind its
   [npm trusted publisher](https://docs.npmjs.com/trusted-publishers/) to
   `anarchitects/anarchitecture-plugins`, `publish.yml` and this environment.
-  Confirm the actual OIDC and provenance behavior on the next authorized release.
+  Enable direct publishing. Leave dist-tag management off. npm includes
+  staging permission with new bindings, but this workflow never stages.
+  Complete the first authorized OIDC publication within the
+  [48-hour validation window](https://github.blog/changelog/2026-10-02-unvalidated-npm-trusted-publishing-configurations-now-expire/).
+  An expired binding needs reconfiguration before publication.
   No npm secret is required. Review this configuration when changing the
   controller, App scope, approved tag patterns or package ownership.
 - Confirm the run budget and evidence retention for the supported package line.
@@ -212,15 +215,26 @@ PR CI validates the squash title against the Nx graph. Preparation checks
 the actual commits and compares Git tags, GitHub Releases and public npm
 history. Stop on contradictory or unavailable evidence.
 
-Preparation runs without release credentials. It runs Nx versioning, builds,
-lint, typechecks, tests, package checks where configured and npm packing.
-Release and Publish disable Nx Cloud. Main CI continues to honor
-`NX_CLOUD_ENABLED=false`. A separate runner reconstructs the proposed
-Git tree from the approved base and versioned manifests and checks the
-archive contents. Review the **candidate** artifact, the linked checks,
-the actual packaged README, consumer guidance, licenses, notices and target
-channel before approval. Validate package-specific compatibility and
-consumer checks independently where required.
+Preparation has no release credentials. Main CI records its base and tested
+merge in the run title. Preparation matches the successful run, job and steps
+to the same parents and integrated Git tree. It reuses workflow checks and
+the affected projects' lint, typecheck and unit results for version-only
+manifest edits. A changed dependency or missing evidence runs the uncovered
+checks locally. A failed required check must be resolved. Review the CI run
+and consumer coverage in the existing candidate record.
+
+Nx builds the versioned projects and required dependencies once. Preparation
+packs each project once with scripts disabled. Package checks consume those
+same bytes. Release and Publish disable Nx Cloud. Deterministic preparation
+tasks can reuse local Nx results. Live history, archive smoke checks, publication
+and registry verification run fresh.
+
+A separate runner reconstructs the tree and checks the archive contents.
+Review the **candidate** artifact, linked results, packaged README, licenses,
+notices and channel. Verify the quick start and changed executable examples
+against the archive in an independent consumer. Reuse matching compatibility
+results, including their toolchain and resolution evidence, for unchanged
+behavior. Run only the checks whose inputs changed or whose coverage is missing.
 
 Format 1 of `record.json` identifies the run, controller source, proposed
 tree, request, projects, versions, tags, notes, mode, registry, channel,
@@ -238,37 +252,28 @@ Each published event starts **Publish**. The commit records the digest and
 originating run. Preserve this App handoff and event trigger for multi-package
 releases. The default workflow token cannot replace the App here.
 
+### Rust consumer checks
+
+- Routine releases install the retained archive in a clean macOS ARM64 host.
+  The smoke check covers peer resolution, exports, the packaged guide, manual
+  registration, discovery, dependency metadata and inferred Cargo tasks.
+- Changed peers or installation checks exercise both host combinations in
+  the [support matrix](docs/support-matrix.md). These are test fixtures.
+  Update the fixtures when qualifying another supported host.
+- Runtime, build, dependency resolution, toolchain or deeper fixture changes
+  run the full suite including execution, layouts, cache isolation and rollback.
+  For development, `yarn nx run nx-rust:test-package` defaults to this suite.
+  Set `RUST_PACKAGE_CHECK=smoke` or `peers` for focused checks. The optional
+  `governance` check exercises Nx 24.1.1 with Yarn 4.19.0 and explicit targets.
+
 ### First npm upload
 
-First releases use **manual-hold**. Only `nx-rust@0.0.1` may advance
-to GitHub writes, under the [one-time conditions](docs/adr/adr-npm-archive-handoff.md).
-Before dispatch independently inspect npm trusted publisher settings for
-every scope package, including sibling packages and staging grants. Stop
-on unknown settings or any grant to this repository's `release.yml`.
-The signer has OIDC for Sigstore only and no environment, App key or
-checkout. The separate App job can trigger Publish through a GitHub Release.
-Both the tooling and OIDC jobs exclude this first tag, including duplicates.
-
-1. On reviewed protected main use `projects=nx-rust`, `specifier=0.0.1`,
-   `first_release=true` and set `revision` to that full SHA. Leave `resume`
-   empty. The hosted signature creates a permanent public transparency
-   entry. Check the original artifact, verified signature and job summary.
-   Bind Johan's protected approval to the record digest, source, proposed
-   tree, package, version, tag, SHA-256, SHA-512 integrity, registry, access,
-   channel and intended GitHub writes only.
-2. Wait for the App's commit, annotated tag, GitHub Release and read-only
-   **Publish** inspection. Johan independently [checks the retained files](docs/releases/nx-rust-0.0.1.md#verify-the-original-release)
-   in a clean operator context. Require separate upload authorization for
-   the same identifiers, released tree, commit and exact npm operation.
-   Recheck scope access, public visibility permission, expiry and trust.
-3. Only Johan uploads the original tarball with its verified provenance
-   file using interactive npm authentication and 2FA, scripts disabled,
-   public access and `latest`. No rebuild, repack, placeholder, staging,
-   temporary CI token, OTP in commands or unsigned fallback.
-4. Dispatch **Publish** on `main` with that exact tag for verification only.
-   Configure package-specific trusted publishing once the package exists.
-   Future releases use Nx with OIDC. A failed lookup or missing trust
-   never selects manual upload.
+New package candidates stop at inspection in `manual-hold`. The
+[original Rust handoff](docs/releases/nx-rust-0.0.1.md#verify-the-original-release)
+is complete. Its signer and manual upload cannot be reused. All subsequent
+releases use Nx and the tag-only OIDC publisher. The adapter passes the
+approved archive to npm because Nx 24.1.0 publishes a directory and may
+otherwise change an existing dist-tag. Reassess that gap on upgrades.
 
 ### Verification and recovery
 
@@ -285,9 +290,7 @@ failure before marking publication complete.
   succeeded and a GitHub Release is missing, keep the same main commit
   and tags. Dispatch **Release (Manual)** with the original inputs and
   `resume` set to the original run ID. Review and approve the remaining work.
-  Recovery requires the original candidate artifact. For Rust use the current
-  release commit as `revision` and the original run ID as `resume`. Reuse
-  both artifacts while eligible. Never sign again. Matching releases are
+  Recovery requires the original candidate artifact. Matching releases are
   left untouched. A conflicting draft, asset or advanced main stops recovery.
 - After an upload or uncertain outcome, run **Publish** on `main` with the
   exact existing `tag`. This dispatch can only verify. A matching version
@@ -295,8 +298,7 @@ failure before marking publication complete.
   Registry metadata, the tarball and attestations can appear at different
   times. Retain the upload acknowledgement and repeat only the missing
   reads within the recovery window. Stop on conflicting evidence. A timeout
-  leaves the outcome unresolved. A further first-upload attempt requires
-  confirmed absence and explicit recovery authorization.
+  leaves the outcome unresolved. There is no manual upload fallback.
 - For a confirmed missing subsequent upload, obtain recovery authorization
   and rerun **all jobs of the original published event** so the original
   tag identity is preserved. The workflow rechecks approval and registry
@@ -317,8 +319,8 @@ delivery, publisher configuration or a successful registry upload.
 For `nx-typeorm`, keep the package's `LICENSE` and `NOTICE` in sync with the
 repository copies. Run `yarn nx run nx-typeorm:test-package` to build and pack
 the plugin and verify the files in the resulting archive. The TypeORM test
-target requires this check, so it runs in CI and during release preparation before
-publication.
+target depends on this check. Release preparation supplies the retained
+archive even when Nx schedules the check as a prerequisite.
 
 Run `yarn nx run nx-typeorm:test-inferred-consumer` for fresh packed Nest ESM
 and CJS consumers on Nx 24. It installs exact direct dependency versions with

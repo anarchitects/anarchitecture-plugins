@@ -71,6 +71,10 @@
           "{workspaceRoot}/LICENSE",
           "{workspaceRoot}/NOTICE",
           "{workspaceRoot}/tools/testing/typeorm-package.mjs",
+          "{workspaceRoot}/tools/testing/package-archive.mjs",
+          {
+            "env": "RELEASE_ARCHIVES"
+          },
           "{workspaceRoot}/tools/testing/typeorm-ast-dependencies.mjs",
           {
             "dependentTasksOutputFiles": "**/dist/**/*"

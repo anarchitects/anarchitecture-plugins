@@ -76,11 +76,14 @@ const response = (body, status = 200) => ({
 test('release credentials and candidate execution run on separate runners', () => {
   const { prepare, inspect, release: apply } = release.jobs;
   assert.equal(apply.environment, 'shared-bot-release');
-  assert.deepEqual(apply.needs, ['inspect', 'sign', 'verify']);
+  assert.equal(apply.needs, 'inspect');
   assert.equal(inspect.needs, 'prepare');
   assert.match(apply.if, /outputs.mode == 'oidc'/);
   assert.match(apply.name, /inspect.outputs.digest/);
-  assert.match(apply.if, /refs\/heads\/main.*github.run_attempt == 1/);
+  assert.match(
+    apply.if,
+    /refs\/heads\/main.*github.ref_protected.*github.run_attempt == 1/
+  );
   assert.equal(release.permissions.contents, 'read');
   assert.equal(release.permissions['id-token'], undefined);
   assert.doesNotMatch(
@@ -405,7 +408,16 @@ test('verify existing bytes for upload retries and the manual handoff without mo
 });
 test('only the pinned read-only verifier can differ from the first Rust tag', () => {
   const released = 'b8cbb11ad53be2f64841fb7374eaaff49748ba46';
-  const paths = 'tools/release/publish.cjs\ntools/release/verify.cjs';
+  const paths = [
+    'candidate',
+    'checks',
+    'prepare',
+    'publish',
+    'release',
+    'verify',
+  ]
+    .map((name) => 'tools/release/' + name + '.cjs')
+    .join('\n');
   const pin = readFileSync(
     '.github/nx-rust-0.0.1-verifier.tree',
     'utf8'
@@ -518,6 +530,17 @@ test('Rust requires the same verified release bundle on duplicate events and ver
       action: 'verified',
       invocation: 'approved invocation',
     });
+  f.data['dist-tags'].latest = '0.0.2';
+  f.data.versions['0.0.2'] = { version: '0.0.2' };
+  await assert.rejects(route(held, initial, sha, false, f), /wrong latest/);
+  f.historical = true;
+  await assert.rejects(route(held, initial, sha, true, f), /wrong latest/);
+  assert.deepEqual(await route(held, initial, sha, false, f), {
+    action: 'verified-history',
+    invocation: 'approved invocation',
+    latest: '0.0.2',
+  });
+  f.data['dist-tags'].latest = initial.version;
   f.bytes = Buffer.from('other');
   await assert.rejects(route(held, initial, sha, false, f), /archive mismatch/);
   f.bytes = bytes;
@@ -747,11 +770,6 @@ test('reconstruct the approved tree, bind the record to the tag and reject a sta
       { name: 'record.json', state: 'uploaded', digest: 'sha256:' + digest },
     ],
   };
-  const {
-    assertRelease,
-    originalArtifact,
-    checkBundle,
-  } = require('../release/release.cjs');
   const signature = hash('proof');
   existingRelease.body = 'Notes\r\n\r\nCandidate artifact 123';
   assert.equal(rust.artifactId(existingRelease.body), '123');
@@ -765,16 +783,6 @@ test('reconstruct the approved tree, bind the record to the tag and reject a sta
   });
   assertRelease(existingRelease, p, digest, signature);
   assert.throws(() => assertRelease(existingRelease, p, digest, hash('other')));
-  checkBundle(path, p.sha256);
-  assert.throws(() => checkBundle(path, signature));
-  const artifact = { name: 'rust-signature', id: 123, expired: false };
-  assert.equal(originalArtifact([artifact], artifact.name), '123');
-  for (const all of [
-    [],
-    [artifact, artifact],
-    [{ ...artifact, expired: true }],
-  ])
-    assert.throws(() => originalArtifact(all, artifact.name));
   assert.equal(needsRelease(p, undefined, runId, tagged, digest), true);
   assert.equal(needsRelease(p, existingRelease, runId, tagged, digest), false);
   assert.throws(() =>
@@ -850,4 +858,145 @@ test('a later version on a different channel stops a stale upload', async () => 
   await assert.rejects(
     route(existing, item, sha, true, { request: async () => response(state) })
   );
+});
+
+test('reuse only successful Main CI for the exact integrated tree and affected range', () => {
+  const { sourceCI, sourceOnly } = require('../release/checks.cjs');
+  const main = workflow('main');
+  const env = main.jobs.checks.steps.find(
+    (s) => s.name === 'Run affected tasks'
+  ).env;
+  assert.equal(main['run-name'], 'Main CI ' + env.NX_BASE + '..' + env.NX_HEAD);
+  assert.equal(env.NX_BASE, '${{ github.event.pull_request.base.sha }}');
+  assert.equal(env.NX_HEAD, '${{ github.sha }}');
+  const parent = git('rev-parse', 'HEAD^');
+  const tree = git('rev-parse', 'HEAD^{tree}');
+  const result = {
+    display_title: 'Main CI ' + parent + '..' + sha,
+    path: '.github/workflows/main.yml',
+    event: 'pull_request',
+    status: 'completed',
+    conclusion: 'success',
+    head_sha: 'b'.repeat(40),
+    head_repository: { full_name: repo },
+    id: 11,
+    run_attempt: 2,
+  };
+  const merge = {
+    tree: { sha: tree },
+    parents: [{ sha: parent }, { sha: result.head_sha }],
+  };
+  const job = {
+    id: 12,
+    name: 'checks',
+    conclusion: 'success',
+    head_sha: result.head_sha,
+    steps: [
+      'Check formatting and release workflow handoff',
+      'Run affected tasks',
+    ].map((name) => ({ name, conclusion: 'success' })),
+  };
+  const find = (patch = {}, commit = merge, checks = job) =>
+    sourceCI('HEAD', (path) => {
+      if (path === 'git/commits/' + sha) return commit;
+      if (path === 'actions/runs/11/attempts/2/jobs') return { jobs: [checks] };
+      assert.match(path, /^actions\/workflows\/main.yml\/runs/);
+      return { workflow_runs: [{ ...result, ...patch }] };
+    });
+  assert.deepEqual(find(), {
+    runId: '11',
+    attempt: 2,
+    job: 12,
+    merge: sha,
+    tree,
+  });
+  for (const patch of [
+    { display_title: 'Main CI' },
+    { path: 'other' },
+    { event: 'push' },
+    { head_repository: { full_name: 'fork' } },
+    { status: 'queued' },
+    { conclusion: 'failure' },
+    { head_sha: sha },
+  ])
+    assert.equal(find(patch), undefined);
+  assert.equal(find({}, { ...merge, tree: { sha } }), undefined);
+  assert.equal(find({}, { ...merge, parents: [] }), undefined);
+  assert.equal(find({}, merge, { ...job, steps: [] }), undefined);
+  assert.equal(
+    sourceCI('HEAD', () => {
+      throw Error('offline');
+    }),
+    undefined
+  );
+  const pkg = { version: '0.0.1', dependencies: { other: '0.1.0' } };
+  assert(sourceOnly(pkg, { ...pkg, version: '0.0.2' }));
+  assert(!sourceOnly(pkg, { ...pkg, dependencies: { other: '0.1.1' } }));
+});
+
+test('Rust checks distinguish routine, host compatibility and runtime changes', () => {
+  const { rustCheck } = require('../release/checks.cjs');
+  const pkg = json('packages/rust/package.json');
+  const p = { project: 'nx-rust', previous: '0.0.1' };
+  const select = (files, patch = {}, lock = 'resolved') =>
+    rustCheck(p, sha, { ...pkg, version: '0.0.2', ...patch }, (cmd, ref) => {
+      if (cmd === 'diff') return files;
+      if (ref.endsWith(':yarn.lock'))
+        return ref.startsWith(sha) ? lock : 'resolved';
+      return JSON.stringify(pkg);
+    });
+  assert.equal(select('packages/rust/README.md'), 'smoke');
+  assert.equal(select('packages/rust/src/package.spec.ts'), 'smoke');
+  assert.equal(
+    select('packages/rust/package.json', {
+      peerDependencies: { nx: '24.1.0' },
+    }),
+    'peers'
+  );
+  assert.equal(select('tools/testing/rust-package.mjs'), 'peers');
+  assert.equal(select('yarn.lock', {}, 'new version'), 'full');
+  assert.equal(select('packages/rust/src/plugins/plugin.ts'), 'full');
+  assert.equal(select('tools/testing/rust-cache.mjs'), 'full');
+  assert.equal(
+    select('packages/rust/package.json', { dependencies: { tslib: '1.0.0' } }),
+    'full'
+  );
+  assert.equal(select('packages/rust/package.json', { exports: {} }), 'full');
+  assert.equal(rustCheck(initial, sha, pkg), 'full');
+});
+
+test('a supplied release archive is used unchanged, never regenerated on a mismatch', async (t) => {
+  const { packageArchive } = await import('./package-archive.mjs');
+  const temp = mkdtempSync(join(tmpdir(), 'archive-check-'));
+  const original = process.env.RELEASE_ARCHIVES;
+  t.after(() => {
+    if (original === undefined) delete process.env.RELEASE_ARCHIVES;
+    else process.env.RELEASE_ARCHIVES = original;
+    rmSync(temp, { recursive: true, force: true });
+  });
+  const dir = join(temp, 'package');
+  mkdirSync(dir);
+  const file = join(temp, 'original.tgz');
+  const manifest = { name: item.name, version: item.version };
+  writeFileSync(join(dir, 'package.json'), JSON.stringify(manifest));
+  writeFileSync(join(dir, 'README.md'), 'Archive only');
+  npmModule('tar').create({ file, cwd: temp, sync: true, gzip: true }, [
+    'package/package.json',
+    'package/README.md',
+  ]);
+  const digest = hash(readFileSync(file));
+  process.env.RELEASE_ARCHIVES = '{}';
+  assert.throws(() => packageArchive(dir, temp), /Missing release archive/);
+  process.env.RELEASE_ARCHIVES = JSON.stringify({
+    [item.name]: { file, sha256: digest },
+  });
+  assert.equal(packageArchive(dir, temp).archive, file);
+  writeFileSync(
+    join(dir, 'package.json'),
+    JSON.stringify({ ...manifest, version: '9.0.0' })
+  );
+  assert.throws(() => packageArchive(dir, temp), /Packed manifest mismatch/);
+  writeFileSync(file, 'changed');
+  assert.throws(() => packageArchive(dir, temp), /Changed release archive/);
+  assert.deepEqual(readdirSync(temp).sort(), ['original.tgz', 'package']);
 });

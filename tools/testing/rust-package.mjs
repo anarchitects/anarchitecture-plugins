@@ -9,7 +9,7 @@ import {
   readFileSync,
   readdirSync,
   realpathSync,
-  renameSync,
+  copyFileSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -19,6 +19,7 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { setImmediate } from 'node:timers/promises';
+import { packageArchive } from './package-archive.mjs';
 import { verifyGraph } from './rust-graph.mjs';
 
 const repo = resolve(import.meta.dirname, '../..');
@@ -28,25 +29,14 @@ const manifest = JSON.parse(
   readFileSync(join(repo, 'packages/rust/package.json'), 'utf8')
 );
 
-function pack() {
+function checkPackage() {
   const cwd = join(repo, 'packages/rust');
-  const [artifact] = JSON.parse(
-    execFileSync(
-      'npm',
-      ['pack', '--ignore-scripts', '--json', '--pack-destination', temp],
-      {
-        cwd,
-        encoding: 'utf8',
-        env: { ...process.env, npm_config_cache: join(temp, 'npm-cache') },
-      }
-    )
-  );
+  const { archive: candidate, files } = packageArchive(cwd, temp);
   const archive = join(temp, 'nx-rust.tgz');
-  renameSync(join(temp, artifact.filename), archive);
-  assert.equal(artifact.name, plugin);
-  assert.equal(artifact.version, manifest.version);
+  // The documented file specifier requires this relative name.
+  copyFileSync(candidate, archive);
+  assert.equal(manifest.name, plugin);
   assert.equal(manifest.publishConfig.access, 'public');
-  const files = artifact.files.map((f) => f.path);
   for (const file of files.filter((f) => /\.(js|d\.ts)$/.test(f))) {
     assert.doesNotMatch(
       execFileSync('tar', ['-xOf', archive, 'package/' + file], {
@@ -77,7 +67,7 @@ function pack() {
     );
   }
   console.log(
-    artifact.filename,
+    plugin + '@' + manifest.version,
     createHash('sha256').update(readFileSync(archive)).digest('hex'),
     files.length,
     'files'
@@ -312,7 +302,7 @@ function quickStart(root, run, specifier) {
   );
 }
 
-function verify(archive, nx, yarn) {
+function verify(archive, nx, yarn, full) {
   const root = join(temp, nx);
   const home = join(temp, 'cargo-' + nx);
   mkdirSync(root);
@@ -481,6 +471,53 @@ function verify(archive, nx, yarn) {
   assert.deepEqual(snapshot(root), before);
   assert(!existsSync(join(home, 'registry')) && !existsSync(join(home, 'git')));
   assert(!existsSync(join(root, 'target')));
+  if (process.env.RUST_PACKAGE_CHECK === 'governance') {
+    // Exercise the reference host alongside JS and an explicit staging owner.
+    writeFileSync(
+      config,
+      JSON.stringify({ plugins: [{ plugin, options }, '@nx/js/typescript'] })
+    );
+    const stage = 'node -e "console.log(123)"';
+    writeFileSync(
+      join(root, core, 'project.json'),
+      JSON.stringify({
+        name: 'rust-modeling-core',
+        targets: {
+          'cargo-build': { command: stage },
+          'js-check': { command: 'node --version' },
+        },
+      })
+    );
+    const { targets } = cli('project', 'rust-modeling-core');
+    assert.equal(targets['cargo-build'].options.command, stage);
+    assert.equal(targets['js-check'].options.command, 'node --version');
+    run(process.execPath, [bin, 'graph', '--file=graph.json']);
+    const { graph } = JSON.parse(
+      readFileSync(join(root, 'graph.json'), 'utf8')
+    );
+    assert(
+      graph.dependencies.semantic.some(
+        (edge) => edge.target === 'rust-modeling-core'
+      )
+    );
+    run(process.execPath, [
+      bin,
+      'run-many',
+      '-p',
+      'rust-modeling-core',
+      '-t',
+      'js-check',
+      'cargo-check',
+      'cargo-build',
+    ]);
+    console.log(
+      'Verified JS coexistence, Cargo edge, inferred check and explicit build override'
+    );
+  }
+  if (!full) {
+    console.log(`Smoke passed for Nx/devkit ${nx} and Yarn ${yarn}`);
+    return;
+  }
   writeFileSync(
     join(root, 'nx.json'),
     JSON.stringify({
@@ -585,7 +622,12 @@ try {
   process.env.CARGO_HTTP_PROXY = 'http://127.0.0.1:' + proxy.address().port;
   process.env.CARGO_HTTP_TIMEOUT = '2';
   process.env.CARGO_NET_RETRY = '0';
-  const archive = pack();
+  const mode = process.env.RUST_PACKAGE_CHECK ?? 'full';
+  assert(
+    ['smoke', 'peers', 'full', 'governance'].includes(mode),
+    'Invalid Rust package check'
+  );
+  const archive = checkPackage();
   console.log(
     'Candidate base',
     execFileSync('git', ['rev-parse', 'HEAD'], {
@@ -613,9 +655,14 @@ try {
       tool === 'ld' ? JSON.parse(info).version : info.split('\n')[0]
     );
   }
-  nativeCheck();
-  verify(archive, '24.1.1', '4.18.1');
-  verify(archive, '24.1.0', '4.19.0');
+  const full = mode === 'full';
+  if (full) nativeCheck();
+  if (mode === 'governance') {
+    verify(archive, '24.1.1', '4.19.0', false);
+  } else {
+    verify(archive, '24.1.1', '4.18.1', full);
+    if (mode !== 'smoke') verify(archive, '24.1.0', '4.19.0', full);
+  }
   // Let any queued connections reach the listener after the synchronous hooks.
   await setImmediate();
   await setImmediate();

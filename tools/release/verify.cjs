@@ -106,14 +106,15 @@ async function verifyPublic(
   packument,
   request = fetch,
   verify = npmModule('sigstore').verify,
-  proof
+  proof,
+  historical = false
 ) {
   const version = packument?.versions[p.version];
   assert(
     version?.name === p.name &&
       version.version === p.version &&
       !version.private &&
-      packument['dist-tags'].latest === p.version,
+      (historical || packument['dist-tags'].latest === p.version),
     'Missing public version or wrong latest'
   );
   const { dist } = version;
@@ -148,14 +149,28 @@ async function verifyPublic(
 async function route(record, p, sha, allowUpload, options = {}) {
   const packument = await metadata(p.name, options.request);
   if (packument && Object.hasOwn(packument.versions, p.version)) {
+    // A later official release may have advanced latest. Only the read-only
+    // initial Rust verifier can report a historical match, never a retry.
+    const latest = packument['dist-tags'].latest;
+    const historical =
+      options.historical &&
+      !allowUpload &&
+      p.tag === rust.tag &&
+      record.mode === 'manual-hold' &&
+      latest !== p.version &&
+      packument.versions[latest]?.version === latest &&
+      npmModule('semver').gt(latest, p.version) &&
+      !npmModule('semver').prerelease(latest);
     const invocation = await verifyPublic(
       p,
       sha,
       packument,
       options.request,
       options.verify,
-      options.proof
+      options.proof,
+      historical
     );
+    if (historical) return { action: 'verified-history', invocation, latest };
     return { action: 'verified', invocation };
   }
   if (record.mode === 'manual-hold') {
