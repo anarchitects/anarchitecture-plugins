@@ -52,7 +52,9 @@ jobs:
   # of the candidate. Never restore an Actions cache or transfer project files.
   tools:
     needs: inspect
-    if: github.event_name == 'release' && needs.inspect.outputs.action == 'publish'
+    if: >-
+      github.event_name == 'release' && github.event.release.tag_name != 'nx-rust@0.0.1' &&
+      github.ref != 'refs/tags/nx-rust@0.0.1' && needs.inspect.outputs.action == 'publish'
     runs-on: ubuntu-latest
     outputs:
       sha256: ${{ steps.tools.outputs.sha256 }}
@@ -85,7 +87,9 @@ jobs:
   publish:
     name: Publish ${{ needs.inspect.outputs.digest }}
     needs: [inspect, tools]
-    if: github.event_name == 'release' && needs.inspect.outputs.action == 'publish'
+    if: >-
+      github.event_name == 'release' && github.event.release.tag_name != 'nx-rust@0.0.1' &&
+      github.ref != 'refs/tags/nx-rust@0.0.1' && needs.inspect.outputs.action == 'publish'
     environment: npm-publish
     permissions:
       contents: read

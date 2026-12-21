@@ -1,20 +1,11 @@
-// Verification of a manual rehearsal only. No release or publication entry point.
+// One production signer. Keep verification available after the exception ends.
 const assert = require('node:assert/strict');
-const { appendFileSync, readFileSync } = require('node:fs');
-const { inspect, report } = require('../release/candidate.cjs');
-const {
-  git,
-  run,
-  repo,
-  hash,
-  npmModule,
-  history,
-  metadata,
-  githubReleases,
-} = require('../release/policy.cjs');
-
+const { readFileSync } = require('node:fs');
+const { run, repo, registry, hash, npmModule } = require('./policy.cjs');
+const tag = 'nx-rust@0.0.1';
+const asset = 'rust.sigstore.json';
 const source = 'https://github.com/' + repo;
-const path = '.github/workflows/rust-provenance.yml';
+const path = '.github/workflows/release.yml';
 const ref = 'refs/heads/main';
 const intent = { projects: 'nx-rust', first: 'true', specifier: '0.0.1' };
 const sha512 = (p) =>
@@ -31,7 +22,7 @@ function checkPackagingRuntime(runtime) {
   });
 }
 
-function checkRehearsalItem(p) {
+function checkArchive(p) {
   assert.equal(p.root, 'packages/rust');
   assert.equal(p.name, '@anarchitects/nx-rust');
   assert.equal(
@@ -41,20 +32,67 @@ function checkRehearsalItem(p) {
   );
 }
 
-function candidate(env) {
-  assert.match(env.ARTIFACT, /^[1-9]\d*$/);
-  assert.equal(env.REVISION, env.GITHUB_SHA);
-  assert.equal(env.GITHUB_WORKFLOW_SHA, env.REVISION);
-  assert.equal(env.GITHUB_WORKFLOW_REF, repo + '/' + path + '@' + ref);
+function checkDispatch(env, now = Date.now()) {
+  assert.equal(env.GITHUB_REPOSITORY, repo);
+  assert.equal(env.GITHUB_REF, ref);
+  assert(
+    now < Date.parse('2026-12-27T18:15:42Z'),
+    'First upload exception expired'
+  );
+  assert.equal(env.GITHUB_ACTOR_ID, '5003361');
+  assert.equal(env.GITHUB_EVENT_NAME, 'workflow_dispatch');
+  assert.equal(env.GITHUB_REF_PROTECTED, 'true');
   assert.equal(env.GITHUB_RUN_ATTEMPT, '1');
-  assert.equal(git('rev-parse', 'HEAD'), env.REVISION);
-  const result = inspect(env.RELEASE_DIR, {
-    base: env.REVISION,
-    runId: env.GITHUB_RUN_ID,
-    intent,
-  });
-  checkRehearsalItem(result.record.items[0]);
-  return result;
+  assert.equal(env.GITHUB_WORKFLOW_REF, repo + '/' + path + '@' + ref);
+  assert.match(env.REVISION, /^[a-f0-9]{40}$/);
+  assert.equal(env.GITHUB_SHA, env.REVISION);
+  assert.equal(env.GITHUB_WORKFLOW_SHA, env.REVISION);
+}
+
+function artifactId(body) {
+  const match = /\r?\n\r?\nCandidate artifact ([1-9]\d*)$/.exec(
+    body?.trimEnd()
+  );
+  assert(match, 'Missing original candidate artifact ID');
+  return match[1];
+}
+
+function checkRecord(record) {
+  assert.equal(record.repo, repo);
+  assert.equal(record.registry, registry);
+  assert.equal(record.channel, 'latest');
+  assert.equal(record.mode, 'manual-hold');
+  assert.deepEqual(record.intent, intent);
+  assert.deepEqual(record.selected, ['nx-rust']);
+  assert.equal(record.items.length, 1);
+  const [p] = record.items;
+  assert.equal(p.project, 'nx-rust');
+  assert.equal(p.previous, '0.0.0');
+  assert.equal(p.version, '0.0.1');
+  assert.equal(p.tag, tag);
+  checkArchive(p);
+}
+
+function checkTag(git, remote, sha, record) {
+  checkRecord(record);
+  const name = 'refs/tags/' + tag;
+  assert.equal(remote.type, 'tag');
+  assert.equal(remote.sha, git('rev-parse', name));
+  assert.equal(git('cat-file', '-t', name), 'tag');
+  assert.equal(
+    git('cat-file', 'tag', name).split('\n').slice(0, 3).join('\n'),
+    'object ' + sha + '\ntype commit\ntag ' + tag
+  );
+  assert.equal(
+    git('show', '-s', '--format=%P', sha),
+    record.base,
+    'Unexpected release parents'
+  );
+  assert.equal(git('rev-parse', sha + '^{tree}'), record.tree);
+  assert.equal(
+    git('diff', '--name-only', record.base, sha),
+    'packages/rust/package.json'
+  );
 }
 
 // Fulcio's newer extensions carry a DER UTF8String inside the OCTET STRING.
@@ -90,6 +128,8 @@ async function verifyProof(
   verify = npmModule('sigstore').verify,
   verifyNpm = npmModule('libnpmpublish/lib/provenance.js').verifyProvenance
 ) {
+  checkRecord(record);
+  assert.match(artifact, /^[1-9]\d*$/);
   const bytes = readFileSync(file);
   const bundle = JSON.parse(bytes);
   const {
@@ -136,7 +176,7 @@ async function verifyProof(
         byproducts: [
           { name: 'record.json', digest: { sha256: digest } },
           { name: 'versioned tree', digest: { gitTree: tree } },
-          { name: 'rehearsal', uri: runUrl + '/artifacts/' + artifact },
+          { name: 'candidate', uri: runUrl + '/artifacts/' + artifact },
         ],
       },
     },
@@ -150,77 +190,32 @@ async function verifyProof(
   };
 }
 
-async function main(mode, env) {
-  if (mode === 'runtime') {
-    const runtime = {
-      platform: process.platform,
-      arch: process.arch,
-      node: process.versions.node,
-      zlib: process.versions.zlib,
-      npm: run('npm', ['--version']),
-    };
-    console.log('Rust archive packaging runtime', runtime);
-    checkPackagingRuntime(runtime);
-    return;
-  }
+function checkVerifier() {
   assert.equal(npmModule('../package.json').version, '11.21.3');
   assert.equal(npmModule('sigstore/package.json').version, '4.1.1');
-  const result = candidate(env);
-  if (mode === 'inspect') {
-    const [p] = result.record.items;
-    history(
-      p.project,
-      p.previous,
-      true,
-      git('tag', '--list').split('\n'),
-      githubReleases(),
-      await metadata(p.name)
-    );
-    assert.equal(
-      run('gh', [
-        'api',
-        'repos/' + repo + '/git/ref/heads/main',
-        '--jq',
-        '.object.sha',
-      ]),
-      env.REVISION,
-      'Main advanced'
-    );
-    report(result);
-    appendFileSync(
-      env.GITHUB_OUTPUT,
-      'tree=' + result.record.tree + '\nsha512=' + sha512(p) + '\n'
-    );
-    return;
-  }
-  assert.equal(mode, 'verify');
-  const receipt = await verifyProof(result, env.ARTIFACT, env.BUNDLE);
-  report(result);
-  appendFileSync(
-    env.GITHUB_STEP_SUMMARY,
-    [
-      '',
-      '## Rehearsal only · signature and npm file verification passed',
-      '',
-      receipt.invocationId,
-      '',
-      'Candidate artifact ' + env.ARTIFACT,
-      '',
-      'Archive SHA-512 ' + receipt.sha512,
-      '',
-      'Bundle SHA-256 ' + receipt.bundleSha256,
-      '',
-      'Registry acceptance remains untested. Release and upload remain on hold.',
-      '',
-    ].join('\n')
-  );
 }
 
 module.exports = {
-  candidate,
-  certificate,
+  tag,
+  asset,
+  sha512,
   checkPackagingRuntime,
-  checkRehearsalItem,
+  checkArchive,
+  checkDispatch,
+  checkRecord,
+  artifactId,
+  checkTag,
+  checkVerifier,
   verifyProof,
 };
-if (require.main === module) main(process.argv[2], process.env);
+if (require.main === module) {
+  assert.equal(process.argv[2], 'runtime');
+  if (process.env.GITHUB_ACTIONS) checkDispatch(process.env);
+  checkPackagingRuntime({
+    platform: process.platform,
+    arch: process.arch,
+    node: process.versions.node,
+    zlib: process.versions.zlib,
+    npm: run('npm', ['--version']),
+  });
+}

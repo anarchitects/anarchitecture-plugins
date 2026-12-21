@@ -8,16 +8,29 @@ const {
   repo,
 } = require('./policy.cjs');
 
+const rust = require('./rust-proof.cjs');
 const predicate = 'https://slsa.dev/provenance/v1';
 const source = 'https://github.com/' + repo;
 const workflow = '.github/workflows/publish.yml';
 
-async function provenance(bundles, p, sha, verify) {
+async function provenance(bundles, p, sha, verify, proof) {
   const matches = bundles.attestations.filter(
     (a) => a.predicateType === predicate
   );
   assert.equal(matches.length, 1, 'Missing or ambiguous provenance');
   const { bundle } = matches[0];
+  if (p.tag === rust.tag) {
+    // The independently verified Release asset must be the published bundle.
+    // Compare the entire JSON object, allowing only key ordering/whitespace.
+    assert(proof, 'Missing verified Rust handoff');
+    assert.deepEqual(
+      bundle,
+      proof.bundle,
+      'Published Rust provenance mismatch'
+    );
+    return proof.invocationId;
+  }
+  assert(!proof, 'Unexpected Rust handoff');
   const ref = 'refs/tags/' + p.tag;
   const identity = source + '/' + workflow + '@' + ref;
   await verify(bundle, {
@@ -70,7 +83,8 @@ async function verifyPublic(
   sha,
   packument,
   request = fetch,
-  verify = npmModule('sigstore').verify
+  verify = npmModule('sigstore').verify,
+  proof
 ) {
   const version = packument?.versions[p.version];
   assert(
@@ -106,7 +120,7 @@ async function verifyPublic(
     '@' +
     p.version;
   assert.equal(dist.attestations?.url, path, 'Missing provenance endpoint');
-  return provenance(await (await get(path)).json(), p, sha, verify);
+  return provenance(await (await get(path)).json(), p, sha, verify, proof);
 }
 
 async function route(record, p, sha, allowUpload, options = {}) {
@@ -117,7 +131,8 @@ async function route(record, p, sha, allowUpload, options = {}) {
       sha,
       packument,
       options.request,
-      options.verify
+      options.verify,
+      options.proof
     );
     return { action: 'verified', invocation };
   }

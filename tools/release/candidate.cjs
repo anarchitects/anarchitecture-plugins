@@ -179,12 +179,14 @@ function report({ record, digest }) {
         ' · SHA-256 ' +
         p.sha256 +
         ' · ' +
+        p.integrity +
+        ' · ' +
         p.checks.join(', ')
     );
   if (record.mode === 'manual-hold')
     lines.push(
       '',
-      '**Hold.** First npm upload requires separate authorization and verified provenance. No tag or upload will run.'
+      '**Hold npm.** Only the verified initial Rust candidate can proceed to protected approval for GitHub writes. The first upload requires separate authorization.'
     );
   appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
   appendFileSync(

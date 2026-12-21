@@ -27,6 +27,7 @@ const {
   checkPublisher,
   verifyApproval,
 } = require('./release.cjs');
+const rust = require('./rust-proof.cjs');
 const { route } = require('./verify.cjs');
 
 function publish(root, item, file) {
@@ -99,12 +100,23 @@ function publish(root, item, file) {
 
 async function main() {
   const env = process.env;
-  const tag = env.RELEASE_TAG;
+  const local = process.argv[2] === 'verify-rust';
+  const tag = local ? rust.tag : env.RELEASE_TAG;
   tagParts(tag);
-  assert.equal(env.GITHUB_REPOSITORY, repo);
-  const event = env.GITHUB_EVENT_NAME === 'release';
+  const event = !local && env.GITHUB_EVENT_NAME === 'release';
   const ref = 'refs/tags/' + tag;
-  assert.equal(env.GITHUB_REF, event ? ref : 'refs/heads/main');
+  if (local) {
+    assert(!env.GITHUB_ACTIONS && !env.GITHUB_EVENT_NAME);
+    assert.match(env.DIGEST, /^[a-f0-9]{64}$/);
+    assert.equal(
+      git('status', '--porcelain'),
+      '',
+      'Use a clean operator checkout'
+    );
+  } else {
+    assert.equal(env.GITHUB_REPOSITORY, repo);
+    assert.equal(env.GITHUB_REF, event ? ref : 'refs/heads/main');
+  }
   const sha = git('rev-parse', ref + '^{commit}');
   if (event) assert.equal(sha, env.GITHUB_SHA);
   git('merge-base', '--is-ancestor', sha, 'refs/remotes/origin/main');
@@ -122,18 +134,22 @@ async function main() {
     'Changed publishing controller'
   );
   const { digest, base, runId } = authorization(sha);
+  if (local)
+    assert.equal(digest, env.DIGEST, 'Unexpected release authorization');
   const api = (path) =>
     JSON.parse(run('gh', ['api', 'repos/' + repo + '/' + path]));
   const release = api('releases/tags/' + tag);
   if (event) assert.equal(release.id, json(env.GITHUB_EVENT_PATH).release.id);
   const dir = env.RELEASE_DIR;
-  mkdirSync(dir, { recursive: true });
+  mkdirSync(dir, { recursive: !local, mode: 0o700 });
   const download = (name) => {
     const file = join(dir, name);
     run('gh', [
       'release',
       'download',
       tag,
+      '--repo',
+      repo,
       '--pattern',
       name,
       '--output',
@@ -175,7 +191,19 @@ async function main() {
   const file = download(item.archive);
   archive(file, item, manifest);
   const write = process.argv[2] === 'upload';
-  let result = await route(record, item, sha, event);
+  let proof;
+  if (tag === rust.tag) {
+    assert(!write, 'Initial Rust upload is manual only');
+    rust.checkTag(git, api('git/ref/tags/' + tag).object, sha, record);
+    verifyApproval(runId, base, digest);
+    const artifact = rust.artifactId(release.body);
+    const bundle = download(rust.asset);
+    rust.checkVerifier();
+    proof = await rust.verifyProof({ record, digest }, artifact, bundle);
+    assertRelease(release, item, digest, proof.bundleSha256);
+    proof.bundle = json(bundle);
+  }
+  let result = await route(record, item, sha, event, { proof });
   if (result.action === 'publish') {
     checkPublisher();
     assert(
@@ -198,8 +226,25 @@ async function main() {
     sha256: item.sha256,
     run: env.GITHUB_RUN_ID,
     attempt: env.GITHUB_RUN_ATTEMPT,
+    ...(proof
+      ? {
+          base,
+          tree: record.tree,
+          package: item.name,
+          version: item.version,
+          registry: record.registry,
+          channel: record.channel,
+          invocation: proof.invocationId,
+          bundleSha256: proof.bundleSha256,
+          integrity: item.integrity,
+        }
+      : {}),
     ...result,
   };
+  if (local) {
+    console.log(JSON.stringify(receipt, null, 2));
+    return;
+  }
   appendFileSync(env.GITHUB_STEP_SUMMARY, JSON.stringify(receipt) + '\n');
   appendFileSync(
     env.GITHUB_OUTPUT,

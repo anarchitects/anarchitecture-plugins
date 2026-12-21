@@ -170,31 +170,35 @@ Examples for released projects and repository-wide work
 ### Before enabling the workflows
 
 Johan owns release approval. A merged PR or successful run grants no publication authority.
-The [Rust candidate](docs/releases/nx-rust-0.0.1.md) remains on hold. The
-[first upload proposal](docs/adr/adr-npm-archive-handoff.md) needs separate
-acceptance, a supported provenance path and a reviewed activation change.
+The [initial Rust handoff](docs/releases/nx-rust-0.0.1.md) is limited to
+one package and version. Check its [conditions and expiry](docs/adr/adr-npm-archive-handoff.md)
+before signing or writing anything.
 
 - Protect main and the package tag patterns. Allow only the approved App to
   create release tags. Prevent changes and deletions. Verify that the App can
   perform the atomic main and tag push under the actual repository rules.
 - Keep environment `shared-bot-release` restricted to branch `main` only,
   reviewer `vrxj81` (5003361), self-review allowed, administrator bypass
-  disabled. Keep `ANARCHITECTS_BOT_APP_ID` and `ANARCHITECTS_BOT_PRIVATE_KEY`
-  there only. Check the [coordinated cutover](https://github.com/anarchitects/anarchitecture-community/issues/722)
+  disabled. Keep `ANARCHITECTS_BOT_PRIVATE_KEY` there only. Check
+  `ANARCHITECTS_BOT_APP_ID` against the approved App. Its identifier
+  may also be visible at organization level. Check the [coordinated cutover](https://github.com/anarchitects/anarchitecture-community/issues/722)
   before revoking old keys or changing organization allocations. The App is
   shared. Retain the protected recovery copy and stop on failed cutover.
 - Preconfigure `npm-publish` without administrator bypass and with only the
   approved release tag patterns. An absent, unrestricted or branch-accessible
-  environment stops the existing-package path. Bind the package's
+  environment stops the existing-package path. Once the package exists, bind its
   [npm trusted publisher](https://docs.npmjs.com/trusted-publishers/) to
   `anarchitects/anarchitecture-plugins`, `publish.yml` and this environment.
   Confirm the actual OIDC and provenance behavior on the next authorized release.
   No npm secret is required. Review this configuration when changing the
   controller, App scope, approved tag patterns or package ownership.
 - Confirm the run budget and evidence retention for the supported package line.
-  Keep the approved record, archive, run links, owner decision, attempt summaries
-  and receipts with the release evidence throughout support and recovery.
-  Archive expiring run evidence before deletion. Keep sensitive data private.
+  Keep the record, original tarball and applicable signed bundle as GitHub
+  Release assets. Before Actions artifacts expire, Johan retains copies,
+  run links, approvals, attempt summaries, partial outcomes and receipts in
+  the owner-only Plugins release archive outside the checkout. Exclude
+  credentials. Retain the Rust evidence throughout support and recovery
+  and at least twelve months from publication, longer if required.
 
 ### Prepare and approve
 
@@ -222,8 +226,8 @@ Format 1 of `record.json` identifies the run, controller source, proposed
 tree, request, projects, versions, tags, notes, mode, registry, channel,
 checks and archive digests. Review every dependent release. Approve only
 the exact digest shown by the inspection job and the protected release job.
-The approval covers creation of the release commit, annotated tags, GitHub
-Releases and subsequent OIDC publication of the indicated archives on public
+For routine releases, approval covers the release commit, annotated tags,
+GitHub Releases and OIDC publication of the indicated archives on public
 npm under `latest`. A new candidate, changed intent or stale revision requires
 a new dispatch and approval. Release rejects reruns.
 
@@ -236,23 +240,35 @@ releases. The default workflow token cannot replace the App here.
 
 ### First npm upload
 
-Initial preparation currently ends with **manual-hold** before any release
-write. Download the candidate for review only. The intended procedure once
-explicitly approved keeps the release commit, tag, notes and GitHub Release
-automated. Only the initial npm upload is manual.
+First releases use **manual-hold**. Only `nx-rust@0.0.1` may advance
+to GitHub writes, under the [one-time conditions](docs/adr/adr-npm-archive-handoff.md).
+Before dispatch independently inspect npm trusted publisher settings for
+every scope package, including sibling packages and staging grants. Stop
+on unknown settings or any grant to this repository's `release.yml`.
+The signer has OIDC for Sigstore only and no environment, App key or
+checkout. The separate App job can trigger Publish through a GitHub Release.
+Both the tooling and OIDC jobs exclude this first tag, including duplicates.
 
-1. Establish scope ownership and public access. Verify the supported signed
-   npm provenance bundle against the source, trusted workflow, tag, package,
-   version and approved SHA-512. Resolve any exception and obtain explicit
-   authorization for that exact upload. Stop if evidence is missing.
-2. Johan independently checks the downloaded archive's SHA-256 against the
-   approved record. Use an authenticated npm CLI with interactive 2FA in
-   a clean directory, the original tarball, verified provenance file,
-   public access and `latest`. Do not rebuild, stage, publish a placeholder,
-   exchange a temporary workflow token or put a one-time code in a command.
-3. Run **Publish** on `main` with that exact tag for verification only.
-   Configure trusted publishing once the package exists. Future releases use
-   Nx with OIDC. A failed lookup or missing trust never selects manual upload.
+1. On reviewed protected main use `projects=nx-rust`, `specifier=0.0.1`,
+   `first_release=true` and set `revision` to that full SHA. Leave `resume`
+   empty. The hosted signature creates a permanent public transparency
+   entry. Check the original artifact, verified signature and job summary.
+   Bind Johan's protected approval to the record digest, source, proposed
+   tree, package, version, tag, SHA-256, SHA-512 integrity, registry, access,
+   channel and intended GitHub writes only.
+2. Wait for the App's commit, annotated tag, GitHub Release and read-only
+   **Publish** inspection. Johan independently [checks the retained files](docs/releases/nx-rust-0.0.1.md#verify-the-original-release)
+   in a clean operator context. Require separate upload authorization for
+   the same identifiers, released tree, commit and exact npm operation.
+   Recheck scope access, public visibility permission, expiry and trust.
+3. Only Johan uploads the original tarball with its verified provenance
+   file using interactive npm authentication and 2FA, scripts disabled,
+   public access and `latest`. No rebuild, repack, placeholder, staging,
+   temporary CI token, OTP in commands or unsigned fallback.
+4. Dispatch **Publish** on `main` with that exact tag for verification only.
+   Configure package-specific trusted publishing once the package exists.
+   Future releases use Nx with OIDC. A failed lookup or missing trust
+   never selects manual upload.
 
 ### Verification and recovery
 
@@ -269,11 +285,18 @@ failure before marking publication complete.
   succeeded and a GitHub Release is missing, keep the same main commit
   and tags. Dispatch **Release (Manual)** with the original inputs and
   `resume` set to the original run ID. Review and approve the remaining work.
-  Recovery requires the original candidate artifact. Matching releases are
+  Recovery requires the original candidate artifact. For Rust use the current
+  release commit as `revision` and the original run ID as `resume`. Reuse
+  both artifacts while eligible. Never sign again. Matching releases are
   left untouched. A conflicting draft, asset or advanced main stops recovery.
 - After an upload or uncertain outcome, run **Publish** on `main` with the
   exact existing `tag`. This dispatch can only verify. A matching version
   alone is insufficient. A verified match leaves all dist-tags unchanged.
+  Registry metadata, the tarball and attestations can appear at different
+  times. Retain the upload acknowledgement and repeat only the missing
+  reads within the recovery window. Stop on conflicting evidence. A timeout
+  leaves the outcome unresolved. A further first-upload attempt requires
+  confirmed absence and explicit recovery authorization.
 - For a confirmed missing subsequent upload, obtain recovery authorization
   and rerun **all jobs of the original published event** so the original
   tag identity is preserved. The workflow rechecks approval and registry
