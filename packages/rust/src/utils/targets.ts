@@ -2,7 +2,14 @@ import type { TargetConfiguration } from '@nx/devkit';
 import { dirname, join } from 'node:path';
 import type { discover } from './discovery';
 import { cachePolicy } from './cache';
-import { defaults, name, nodeDefaults, type Action } from './options';
+import {
+  defaults,
+  name,
+  nodeDefaults,
+  type Action,
+  type NodeTasks,
+} from './options';
+import { nativePlan } from './native';
 
 type Member = ReturnType<typeof discover>[number];
 type Names = Member['targetNames'];
@@ -36,9 +43,7 @@ export function inferTargets(
     ),
   ];
 
-  for (const action of Object.keys(defaults) as Action[]) {
-    const target = targetNames[action];
-    if (!target || owner.explicit.has(target)) continue;
+  function cargoTarget(target: string, action: Action) {
     const dependsOn = [];
     if (action === 'build' || action === 'buildRelease' || action === 'test') {
       const build = action === 'test' ? 'build' : action;
@@ -75,18 +80,25 @@ export function inferTargets(
       metadata: { technologies: ['rust'], description: descriptions[action] },
     };
   }
-  const tasks = member.binding?.options.tasks;
-  const nodeTasks = tasks && inferNodeTasks(member, owner, targets, tasks);
+  for (const action of Object.keys(defaults) as Action[]) {
+    const target = targetNames[action];
+    if (target && !owner.explicit.has(target)) cargoTarget(target, action);
+  }
+  const options = member.binding?.options;
+  const nodeTasks =
+    options && (options.tasks || options.native)
+      ? inferNodeTasks(member, owner, targets, options.tasks ?? {}, cargoTarget)
+      : undefined;
   return { targets, actions, nodeTasks };
 }
 
-// Keep the declared files on their single real producer. These aggregate
-// targets schedule existing work and never own a second copy of the output.
+// Only the producer owns files. Scheduling aliases never claim another copy.
 function inferNodeTasks(
   member: Member,
   owner: Owner,
   targets: Record<string, TargetConfiguration>,
-  tasks: import('./options').NodeTasks
+  tasks: NodeTasks,
+  cargoTarget: (target: string, action: Action) => void
 ) {
   const { build, test, prepare, producer } = { ...nodeDefaults, ...tasks };
   const aliases: Record<string, string> = {};
@@ -120,6 +132,40 @@ function inferNodeTasks(
       outputs: [],
       metadata: { technologies: ['rust', 'node'], description },
     };
+  }
+  if (member.binding?.options.native) {
+    const config = member.binding.options.native;
+    if (!build || producer || owner.explicit.has(build) || member.selection) {
+      throw new Error(
+        `${context}: native needs its own enabled build target. Rename the build, or remove native to use an explicit producer or cacheBuilds.`
+      );
+    }
+    const native = nativePlan(
+      config,
+      build,
+      member.root,
+      member.binding.pkg.id,
+      test
+    );
+    cargoTarget(build, config.profile === 'release' ? 'buildRelease' : 'build');
+    const task = targets[build];
+    task.options = native.options;
+    task.outputs = ['{workspaceRoot}/' + native.outputPath];
+    task.inputs = [
+      ...(task.inputs ?? []),
+      ...native.declarations.map((file) => '{workspaceRoot}/' + file),
+    ];
+    task.metadata = {
+      technologies: ['rust', 'node'],
+      description:
+        'Build and stage the Node-API addon and selected declarations.',
+    };
+    if (test && !owner.explicit.has(test)) {
+      cargoTarget(test, 'test');
+      targets[test].options = native.options;
+    }
+    schedule(prepare, build, 'Wait for binding artifacts before assembly.');
+    return { aliases, artifact: build, native };
   }
   const source = producer ?? member.targetNames.build;
   schedule(build, source, 'Build the Node-API binding.');

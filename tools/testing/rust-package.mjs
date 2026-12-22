@@ -21,7 +21,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { setImmediate } from 'node:timers/promises';
 import { packageArchive } from './package-archive.mjs';
-import { verifyGraph } from './rust-graph.mjs';
+import { verifyGraph, workspace } from './rust-graph.mjs';
+import { verifyNative } from './rust-native.mjs';
 
 const repo = resolve(import.meta.dirname, '../..');
 const temp = mkdtempSync(join(tmpdir(), 'nx-rust-'));
@@ -515,6 +516,18 @@ function verify(archive, nx, yarn, full) {
       'Verified JS coexistence, Cargo edge, inferred check and explicit build override'
     );
   }
+  if (process.argv.includes('--node-api')) {
+    const dir = root + '-native';
+    mkdirSync(dir);
+    symlinkSync(join(root, 'node_modules'), join(dir, 'node_modules'), 'dir');
+    const ws = workspace(dir, bin, {
+      ...env,
+      NX_PROFILE: join(dir, 'trace.json'),
+    });
+    ws.write('package.json', pkg);
+    verifyNative(ws, plugin, home);
+    return;
+  }
   if (!full) {
     console.log(`Smoke passed for Nx/devkit ${nx} and Yarn ${yarn}`);
     return;
@@ -656,9 +669,12 @@ try {
       tool === 'ld' ? JSON.parse(info).version : info.split('\n')[0]
     );
   }
-  const full = mode === 'full';
+  const native = process.argv.includes('--node-api');
+  const full = mode === 'full' && !native;
   if (full) nativeCheck();
-  if (mode === 'governance') {
+  if (native) {
+    verify(archive, '24.1.0', '4.19.0', false);
+  } else if (mode === 'governance') {
     verify(archive, '24.1.1', '4.19.0', false);
   } else {
     verify(archive, '24.1.1', '4.18.1', full);

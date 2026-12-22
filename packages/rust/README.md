@@ -2,8 +2,9 @@
 
 Use Nx to select, order and run Cargo tasks in an existing workspace.
 The plugin discovers workspace members and local dependencies and infers
-six targets per crate. Cargo owns dependency resolution, compilation and
-testing. You keep control of binding, packaging and release tasks.
+six standard targets per crate. Cargo owns dependency resolution, compilation
+and testing. You can also opt into Node-API builds for existing bindings.
+You keep control of binding APIs, packaging and releases.
 
 The plugin has no generators or migrations.
 
@@ -215,10 +216,10 @@ hosts or triples, additional flags or custom artifacts.
 Targets declared at the crate root in `project.json` or `package.json#nx.targets`
 and included package scripts take precedence. The plugin skips those names
 entirely, leaving their commands, options, inputs, outputs, ordering and cache
-policy to Nx. Keep explicit builds that stage binaries for downstream tasks.
+policy to Nx. Keep existing producers until you verify their replacement.
 
-**Inferred tasks run uncached by default.** Builds verify compilation and
-discard scratch. Check, test, lint and format always run fresh and declare
+**Inferred tasks run uncached by default.** Ordinary builds verify compilation
+and discard scratch. Check, test, lint and format always run fresh and declare
 no outputs. Narrow any conflicting cache defaults to explicit targets.
 Keep registry checks, mutations and tasks with uncontrolled inputs uncached.
 
@@ -463,6 +464,73 @@ Make the app depend on the distribution and order its smoke test after
 Keep loaders, exports and package identity in the distribution. To return
 to manual scheduling, restore explicit project and task dependencies
 before removing `tasks`.
+
+## Build and stage a Node-API addon
+
+Use this option with a plugin build that supports `nodeApi.native`.
+The published 0.0.1 and 0.0.2 versions do not support it. The packed
+native example was verified on macOS ARM64 with Nx 24.1.0, Yarn 4.19.0
+and the Node and Rust toolchain above.
+
+Keep the binding's existing `build.rs` with `napi_build::setup()`, its
+`#[napi]` exports, and its own TypeScript declarations. Cargo runs the
+NAPI-RS build script and macros. No NAPI-RS CLI or new npm package is
+required. Provision the locked dependencies before running Nx.
+
+In the [binding registration](#identify-a-node-api-binding), set
+`nodeApi.native` to the following object. This example assumes a
+`selected` feature and a declaration owned by the distribution.
+
+```json
+{
+  "outputPath": "dist/example",
+  "addon": "example.node",
+  "declarations": ["packages/example/types/index.d.ts"],
+  "profile": "dev",
+  "target": "aarch64-apple-darwin",
+  "features": ["selected"],
+  "noDefaultFeatures": true
+}
+```
+
+Omit `features` and `noDefaultFeatures` for Cargo defaults. The profile
+defaults to `dev` and also accepts `release`. Only the native triple above
+is supported. Run the following from the Nx root.
+
+```sh
+yarn nx run example-node:node-test
+yarn nx run example-node:node-prepare
+```
+
+- `node-test` runs Cargo tests with the test profile, selected features
+  and triple. It never stages files.
+- `node-build` builds the selected library. It matches one Cargo
+  compiler artifact by package ID, manifest, library and `cdylib` type.
+  It copies the macOS library to `dist/example/example.node` and the
+  selected declaration to `dist/example/index.d.ts`.
+- `node-prepare` waits for that build. Keep the existing assembly
+  dependency shown above and read the files only after success.
+
+The native option enables these tasks without a separate producer.
+Use `nodeApi.tasks` to rename them or disable test or preparation.
+If a project already defines `node-build`, choose a different build name.
+Remove `tasks.producer` and keep `cacheBuilds` off this binding. Native
+builds and tests run uncached. They use private Cargo scratch directories
+and ignore the NAPI-RS CLI's declaration scratch settings.
+
+All paths start at the Nx root. Choose a **dedicated, disposable**
+subdirectory of workspace or binding `dist`. Give sibling producers
+disjoint directories. Use a single `.node` filename. Optional declarations
+are source files outside `dist` with distinct basenames and extensions
+`.d.ts`, `.d.mts` or `.d.cts`. Symlinks and overlapping outputs are rejected.
+
+Starting a build invalidates the previously staged set. The complete new
+directory appears only after compilation and all copies succeed. If a
+writer lock remains after an abrupt termination, confirm no writer is
+active before clearing the reported temporary directory. For an absent or
+ambiguous artifact, check the selected library, profile and Cargo diagnostics.
+To roll back, remove `native` and restore your original producer and
+assembly dependencies. Ordinary Cargo targets remain available.
 
 ## Migrate and roll back
 

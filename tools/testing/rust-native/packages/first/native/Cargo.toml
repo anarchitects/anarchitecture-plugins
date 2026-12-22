@@ -1,0 +1,22 @@
+[package]
+name = "first-binding"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+name = "bridge"
+crate-type = ["cdylib"]
+
+[features]
+default = ["unwanted"]
+unwanted = []
+selected = []
+
+[dependencies]
+engine.workspace = true
+napi.workspace = true
+napi-derive.workspace = true
+
+[build-dependencies]
+napi-build.workspace = true

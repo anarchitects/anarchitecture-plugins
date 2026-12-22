@@ -17,7 +17,7 @@ import { verifyExecution } from './rust-execution.mjs';
 import { verifyCache } from './rust-cache.mjs';
 import { verifyRollback } from './rust-rollback.mjs';
 
-function workspace(root, bin, env) {
+export function workspace(root, bin, env) {
   const options = { cwd: root, env, encoding: 'utf8' };
   const write = (file, data) => {
     mkdirSync(dirname(join(root, file)), { recursive: true });

@@ -43,6 +43,16 @@
           "generatePackageJson": false
         }
       },
+      "test-node-api": {
+        "executor": "nx:run-commands",
+        "dependsOn": [
+          "build"
+        ],
+        "cache": false,
+        "options": {
+          "command": "node tools/testing/rust-package.mjs --node-api"
+        }
+      },
       "test-package": {
         "executor": "nx:run-commands",
         "dependsOn": [

@@ -3,23 +3,42 @@ import { once } from 'node:events';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { createInterface } from 'node:readline';
 import type { cargoCommand } from './command';
+import { nativeStage } from './native-stage';
 import type { staging } from './stage';
 
 export async function runCargo(
-  { args, cwd, member }: ReturnType<typeof cargoCommand>,
+  {
+    args,
+    cwd,
+    member,
+    native,
+    library,
+    root,
+    action,
+  }: ReturnType<typeof cargoCommand>,
   stage: ReturnType<typeof staging>
 ) {
   const scratch = mkdtempSync(join(tmpdir(), 'nx-rust-task-'));
   const task = `${member}: cargo ${args[0]}`;
+  let addon: ReturnType<typeof nativeStage> | undefined;
   try {
+    if (native && library && action !== 'test')
+      addon = nativeStage(root, member, library, native);
     const child = spawn('cargo', args, {
       cwd,
-      stdio: 'inherit',
+      stdio: addon ? ['inherit', 'pipe', 'inherit'] : 'inherit',
       env: {
         ...(stage
           ? { ...stage.env, CARGO_HOME: join(scratch, 'home') }
           : process.env),
+        // This path stages project-owned declarations. Do not write to a
+        // surrounding NAPI-RS CLI invocation's declaration scratch area.
+        ...(native && {
+          NAPI_TYPE_DEF_TMP_FOLDER: undefined,
+          TYPE_DEF_TMP_PATH: undefined,
+        }),
         RUSTUP_AUTO_INSTALL: '0',
         CARGO_NET_OFFLINE: 'true',
         CARGO_TARGET_DIR: scratch,
@@ -27,6 +46,9 @@ export async function runCargo(
         CARGO_BUILD_BUILD_DIR: scratch,
       },
     });
+    if (addon && child.stdout) {
+      createInterface({ input: child.stdout }).on('line', addon.message);
+    }
 
     // A worker can be signalled independently of Cargo. Wait for Cargo before
     // removing its scratch, even when it handles the signal and exits zero.
@@ -40,6 +62,7 @@ export async function runCargo(
     try {
       const [code, signal] = await once(child, 'close');
       if (!interrupted && !signal && code === 0) {
+        addon?.publish(scratch, action === 'buildRelease');
         stage?.publish(scratch);
         return true;
       }
@@ -56,6 +79,10 @@ export async function runCargo(
       { cause: error }
     );
   } finally {
-    rmSync(scratch, { recursive: true, force: true });
+    try {
+      addon?.cleanup();
+    } finally {
+      rmSync(scratch, { recursive: true, force: true });
+    }
   }
 }

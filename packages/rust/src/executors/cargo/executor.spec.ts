@@ -13,6 +13,8 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
+import { PassThrough } from 'node:stream';
+import { nativePlan } from '../../utils/native';
 import cargo from './executor';
 
 jest.mock('../../utils/fingerprint', () => ({
@@ -74,6 +76,139 @@ beforeEach(() => {
 afterEach(() => {
   jest.restoreAllMocks();
   rmSync(root, { recursive: true, force: true });
+});
+
+describe('native addon producer', () => {
+  const config = {
+    outputPath: 'dist/binding',
+    addon: 'addon.node',
+    declarations: ['types.d.ts'],
+  };
+  const id = 'opaque-package-id';
+  let ctx: ExecutorContext;
+  let stdout: PassThrough;
+  let output: string;
+  let pending: string;
+  beforeEach(() => {
+    ctx = context('build');
+    const metadata = ctx.projectGraph.nodes.semantic.data.metadata?.nxRust;
+    metadata.nodeApi = { target: 'bridge' };
+    metadata.nodeTasks = {
+      native: nativePlan(config, 'custom', projectRoot, id),
+    };
+    stdout = new PassThrough();
+    Object.assign(child, { stdout });
+    writeFileSync(join(root, 'types.d.ts'), 'export {};');
+    output = join(root, config.outputPath);
+    pending = join(root, 'dist/.nx-rust-binding');
+  });
+
+  function fixture() {
+    const scratch = spawn.mock.calls[0][2].env.CARGO_TARGET_DIR;
+    const directory = join(scratch, 'aarch64-apple-darwin/debug');
+    mkdirSync(directory, { recursive: true });
+    const library = join(directory, 'libbridge.dylib');
+    const record = {
+      reason: 'compiler-artifact',
+      package_id: id,
+      manifest_path: join(root, projectRoot, 'Cargo.toml'),
+      target: { name: 'bridge', crate_types: ['cdylib'] },
+      filenames: [join(directory, 'other.rlib'), library],
+    };
+    const send = (overrides = {}) =>
+      stdout.write(JSON.stringify({ ...record, ...overrides }) + '\n');
+    return { library, send };
+  }
+
+  it('accepts only the selected crate and cdylib and serializes writers to one directory', async () => {
+    const run = cargo({}, ctx);
+    const { library, send } = fixture();
+    expect(spawn.mock.calls[0][1]).toEqual(
+      expect.arrayContaining([
+        '--lib',
+        '--message-format=json-render-diagnostics',
+      ])
+    );
+    await expect(cargo({}, ctx)).rejects.toThrow(/another writer/);
+    expect(spawn).toHaveBeenCalledTimes(1);
+    expect(existsSync(output)).toBe(false);
+    writeFileSync(library, 'binary');
+    send({ package_id: 'other' });
+    send({ manifest_path: join(root, 'other/Cargo.toml') });
+    send({ target: { name: 'bridge', crate_types: ['rlib'] } });
+    send({ target: { name: 'another', crate_types: ['cdylib'] } });
+    send({ profile: { test: true } });
+    send();
+    child.emit('close', 0, null);
+    await expect(run).resolves.toEqual({ success: true });
+    expect(readFileSync(join(output, 'addon.node'), 'utf8')).toBe('binary');
+    expect(readFileSync(join(output, 'types.d.ts'), 'utf8')).toBe('export {};');
+    expect(existsSync(pending)).toBe(false);
+  });
+
+  it.each([
+    'absent',
+    'duplicate',
+    'missing',
+    'outside',
+    'symlink',
+    'lost declaration',
+  ])('leaves no stale files for %s output', async (failure) => {
+    mkdirSync(output, { recursive: true });
+    writeFileSync(join(output, 'addon.node'), 'stale');
+    const run = cargo({}, ctx);
+    const { library, send } = fixture();
+    if (failure === 'duplicate') {
+      send();
+      send();
+    }
+    if (failure === 'missing') send();
+    if (failure === 'outside')
+      send({ filenames: [join(root, 'libbridge.dylib')] });
+    if (failure === 'symlink') {
+      symlinkSync(join(root, 'types.d.ts'), library);
+      send();
+    }
+    if (failure === 'lost declaration') {
+      writeFileSync(library, 'binary');
+      rmSync(join(root, 'types.d.ts'));
+      send();
+    }
+    child.emit('close', 0, null);
+    await expect(run).rejects.toThrow(/exactly one|Missing or empty|symlink/);
+    expect(existsSync(output)).toBe(false);
+    expect(existsSync(pending)).toBe(false);
+  });
+
+  it('preserves unrelated files and rejects symlinks or missing declarations before compilation', async () => {
+    mkdirSync(output, { recursive: true });
+    writeFileSync(join(output, 'other'), 'keep');
+    await expect(cargo({}, ctx)).rejects.toThrow(/Unexpected file/);
+    expect(readFileSync(join(output, 'other'), 'utf8')).toBe('keep');
+    rmSync(output, { recursive: true });
+    symlinkSync(root, output, 'dir');
+    await expect(cargo({}, ctx)).rejects.toThrow(/symlink/);
+    rmSync(output);
+    rmSync(join(root, 'types.d.ts'));
+    await expect(cargo({}, ctx)).rejects.toThrow(/Missing or empty/);
+    expect(existsSync(pending)).toBe(false);
+    expect(spawn).not.toHaveBeenCalled();
+  });
+
+  it('rejects native publication after cancellation even with a complete artifact', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const on = jest.spyOn(process, 'on');
+    const run = cargo({}, ctx);
+    const { library, send } = fixture();
+    writeFileSync(library, 'binary');
+    send();
+    on.mock.calls.find(([event]) => event === 'SIGTERM')?.[1]('SIGTERM');
+    expect(child.kill).toHaveBeenCalledWith('SIGTERM');
+    child.emit('close', 0, null);
+    await expect(run).resolves.toEqual({ success: false });
+    expect(existsSync(output)).toBe(false);
+    expect(existsSync(pending)).toBe(false);
+  });
 });
 
 it.each([

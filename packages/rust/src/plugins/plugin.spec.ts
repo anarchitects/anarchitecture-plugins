@@ -13,7 +13,11 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import type { NodeTasks, RustPluginOptions } from '../utils/options';
+import type {
+  NativeOptions,
+  NodeTasks,
+  RustPluginOptions,
+} from '../utils/options';
 import { createNodes, createNodesV2, createDependencies, name } from './plugin';
 
 const manifest = 'Cargo.toml';
@@ -808,14 +812,104 @@ describe('opt-in Node-API discovery', () => {
     });
   });
 
-  async function scheduled(tasks: NodeTasks) {
+  async function scheduled(tasks: NodeTasks, native?: NativeOptions) {
     const result = await graph({
       targetNames: { test: 'verify-rust' },
-      members: { [manifest]: { nodeApi: { packageJson, tasks } } },
+      members: { [manifest]: { nodeApi: { packageJson, tasks, native } } },
     });
     result.projects.distribution = { root: 'js' };
-    return { ...result, targets: result.projects['rust-parent'].targets! };
+    const { targets } = result.projects['rust-parent'];
+    if (!targets) throw new Error('Expected inferred binding targets');
+    return { ...result, targets };
   }
+
+  const native: NativeOptions = {
+    profile: 'release',
+    outputPath: 'dist/native',
+    addon: 'adapter.node',
+    declarations: ['js/index.d.ts'],
+    noDefaultFeatures: true,
+    features: ['selected'],
+  };
+
+  it('uses the selected Cargo profile and keeps exactly one uncached native writer', async () => {
+    const { targets, projects, edges } = await scheduled(
+      { build: 'addon', test: 'check-addon' },
+      native
+    );
+    expect(targets.addon).toMatchObject({
+      executor: name + ':cargo',
+      options: {
+        features: ['selected'],
+        noDefaultFeatures: true,
+        target: 'aarch64-apple-darwin',
+      },
+      outputs: ['{workspaceRoot}/dist/native'],
+      cache: false,
+      dependsOn: [{ projects: ['rust-lib'], target: 'cargo-build-release' }],
+    });
+    expect(targets.addon.inputs).toContain('{workspaceRoot}/js/index.d.ts');
+    expect(targets['cargo-build'].inputs).not.toContain(
+      '{workspaceRoot}/js/index.d.ts'
+    );
+    expect(targets['check-addon']).toMatchObject({
+      executor: name + ':cargo',
+      options: targets.addon.options,
+      outputs: [],
+      cache: false,
+      dependsOn: [{ projects: ['rust-lib'], target: 'cargo-build' }],
+    });
+    expect(targets['node-prepare'].dependsOn).toEqual(['addon']);
+    expect(targets['cargo-build'].outputs).toEqual([]);
+    expect(projects['rust-parent'].metadata?.nxRust.actions).toMatchObject({
+      addon: 'buildRelease',
+      'check-addon': 'test',
+    });
+    expect(edges()).toHaveLength(2);
+    targets.addon.cache = true;
+    expect(edges).toThrow(/cache: false/);
+    targets.addon.cache = false;
+    projects.sibling = {
+      root: 'wasm',
+      targets: { compile: { outputs: ['{workspaceRoot}/dist/NATIVE/other'] } },
+    };
+    expect(edges).toThrow(/rust-parent:addon.*overlaps sibling:compile/);
+  });
+
+  it.each([
+    [{ outputPath: 'src/native' }, /outputPath/],
+    [{ outputPath: 'dist/../src' }, /outputPath/],
+    [{ addon: '../lib.node' }, /filename/],
+    [{ declarations: ['../index.d.ts'] }, /declarations/],
+    [{ declarations: ['js/index.d.ts', 'types/INDEX.d.ts'] }, /distinct/],
+    [{ target: 'wasm32-unknown-unknown' }, /native target/],
+    [{ profile: 'other' }, /dev or release/],
+  ] as const)('rejects invalid native settings %j', async (invalid, error) => {
+    await expect(
+      scheduled({}, { ...native, ...invalid } as NativeOptions)
+    ).rejects.toThrow(error);
+  });
+
+  it('requires an unambiguous producer and accepts a renamed native target beside an explicit one', async () => {
+    await expect(scheduled({ producer: 'other' }, native)).rejects.toThrow(
+      /own enabled build/
+    );
+    write(
+      'project.json',
+      JSON.stringify({
+        name: 'rust-parent',
+        targets: { 'node-build': { command: 'node existing.js' } },
+      })
+    );
+    await expect(scheduled({}, native)).rejects.toThrow(/Rename the build/);
+    const { targets } = await scheduled(
+      { build: 'addon', test: false },
+      native
+    );
+    expect(targets['node-build']).toBeUndefined();
+    expect(targets['node-test']).toBeUndefined();
+    expect(targets.addon.outputs).toEqual(['{workspaceRoot}/dist/native']);
+  });
 
   it('connects the owning distribution and schedules renamed tasks without claiming files', async () => {
     const { projects, edges, targets } = await scheduled({

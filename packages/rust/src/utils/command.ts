@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 import { parse } from 'smol-toml';
 import type { BuildSelection } from './cache';
 import { manifestPath, type Action } from './options';
+import type { NativePlan } from './native';
 
 export interface CargoOptions {
   features?: string[];
@@ -115,5 +116,26 @@ export function cargoCommand(options: CargoOptions, context: ExecutorContext) {
     action === 'build' || action === 'buildRelease'
       ? owner.selection
       : undefined;
-  return { cwd, member, args, action, selection };
+  const plan: NativePlan | undefined = owner.nodeTasks?.native;
+  const native =
+    plan && (plan.build === targetName || plan.test === targetName)
+      ? plan
+      : undefined;
+  if (native && native.build === targetName) {
+    if (selection || !owner.nodeApi?.target || args[0] !== 'build')
+      throw new Error(
+        `${member}: invalid native build metadata. Refresh the Nx graph.`
+      );
+    args.push('--lib', '--message-format=json-render-diagnostics');
+  }
+  return {
+    cwd,
+    member,
+    args,
+    action,
+    selection,
+    native,
+    root,
+    library: owner.nodeApi?.target as string | undefined,
+  };
 }
