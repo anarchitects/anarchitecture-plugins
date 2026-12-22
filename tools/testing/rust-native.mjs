@@ -14,8 +14,7 @@ import {
 import { homedir } from 'node:os';
 import { join, relative } from 'node:path';
 
-export function verifyNative(ws, plugin, home, env) {
-  const { root, write, read, graph, check } = ws;
+export function provisionRegistry(home) {
   const registry = join(
     process.env.CARGO_HOME || join(homedir(), '.cargo'),
     'registry'
@@ -26,6 +25,10 @@ export function verifyNative(ws, plugin, home, env) {
   for (const dir of ['cache', 'index']) {
     symlinkSync(join(registry, dir), join(home, 'registry', dir), 'dir');
   }
+}
+
+export function verifyNative(ws, plugin, home, env) {
+  const { root, write, read, graph, check } = ws;
   const members = {};
   const guide = readFileSync(
     join(root, 'node_modules', plugin, 'README.md'),

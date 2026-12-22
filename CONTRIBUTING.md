@@ -254,17 +254,27 @@ releases. The default workflow token cannot replace the App here.
 
 ### Rust consumer checks
 
-- Routine releases install the retained archive in a clean macOS ARM64 host.
+Use the [Rust plugin support matrix](docs/support-matrix.md#rust-plugin)
+for tested toolchains and the [executor requirements](packages/rust/README.md#compatibility)
+to choose a host for native tasks.
+
+- Routine releases install the retained archive in a clean workspace.
   The smoke check covers peer resolution, exports, the packaged guide, manual
   registration, discovery, dependency metadata and inferred Cargo tasks.
-- Changed peers or installation checks exercise both host combinations in
-  the [support matrix](docs/support-matrix.md). These are test fixtures.
-  Update the fixtures when qualifying another supported host.
+- Changed peers or installation checks exercise the Nx and package manager
+  combinations in the matrix. Update the fixtures when qualifying another
+  combination.
 - Runtime, build, dependency resolution, toolchain or deeper fixture changes
   run the full suite including execution, layouts, cache isolation and rollback.
   For development, `yarn nx run nx-rust:test-package` defaults to this suite.
   Set `RUST_PACKAGE_CHECK=smoke` or `peers` for focused checks. The optional
   `governance` check exercises Nx 24.1.1 with Yarn 4.19.0 and explicit targets.
+
+For Node-API development, provision the locked crates with
+`cargo fetch --locked --manifest-path tools/testing/rust-native/Cargo.toml`.
+Run `yarn nx run nx-rust:test-node-api` for native builds and local cache
+checks. For changes to package assembly, loading or rollback, follow the
+[packed consumer fixture instructions](tools/testing/rust-modeling/README.md).
 
 ### First npm upload
 

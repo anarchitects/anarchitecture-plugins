@@ -26,9 +26,13 @@ no changes to `nx.json` or Cargo files. See the
 [0.0.1 release notes](https://github.com/anarchitects/anarchitecture-plugins/releases/tag/nx-rust%400.0.1)
 and [versioned guide](https://github.com/anarchitects/anarchitecture-plugins/blob/nx-rust%400.0.1/packages/rust/README.md).
 
-The following combinations were tested on macOS ARM64
-(`aarch64-apple-darwin`) with Node.js 24.24.0 and Yarn's `node-modules`
-linker. The plugin does not require a specific Yarn version.
+The plugin's Cargo executor currently requires macOS ARM64
+(`aarch64-apple-darwin`). On other hosts, keep project-owned targets
+for Cargo commands and native builds. Declaring a target explicitly
+takes precedence over inference.
+
+The following combinations were tested with Node.js 24.24.0 and Yarn's
+`node-modules` linker. The plugin does not require a specific Yarn version.
 
 | Nx and devkit | Yarn   |
 | ------------- | ------ |
@@ -39,8 +43,7 @@ Have Rust and Cargo 1.100.1 on `PATH`, edition 2024, resolver 3, a native
 linker and the macOS SDK. Install Clippy for lint and rustfmt for format.
 Each Cargo workspace needs a current `Cargo.lock` and locally available
 dependencies for **all** features and target conditions before registration.
-Coverage is limited to the combinations above. Other hosts, cross-compilation
-and other package managers are unverified.
+Cross-compilation and other package managers are unverified.
 
 ## Install and check a crate
 
@@ -596,6 +599,24 @@ undeclared inputs, other hosts, Git dependencies and custom toolchains.
 This profile excludes remote caches, distributed execution, registry
 operations and release packaging. A local digest provides no proof of
 origin for an untrusted build.
+
+### Keep the Node import stable
+
+Keep the public package name and exports in the npm project when moving
+a private binding. For example, compile the loader with `@nx/js:tsc` and
+make assembly wait for that task, `node-stage` and any separate browser
+build. Pack the addon, declarations and entry points together.
+
+Your loader decides what happens when the addon cannot load. For a
+native-only Node package, the root and `/native` can load the same binary
+synchronously and fail on an unsupported host or a missing or unloadable
+binary. Expose browser assets separately, for example through `/wasm`.
+The plugin imposes no subpath names or fallback policy.
+
+After an export map change, rebuild the snapshot because the package
+manifest is a build input. Test the packed archive in a clean app without
+build tools. To roll back the app, restore its source, dependency pins
+and lockfile together, reinstall and start a fresh process.
 
 ## Migrate and roll back
 
