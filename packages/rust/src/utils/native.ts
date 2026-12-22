@@ -1,8 +1,10 @@
 import { createHash } from 'node:crypto';
-import { basename, join } from 'node:path';
-import { nativeTarget, validateBuildOptions } from './command';
+import { posix } from 'node:path';
+import { validateBuildOptions } from './command';
 import type { TargetConfiguration } from '@nx/devkit';
 import { name, type NativeOptions } from './options';
+
+const { basename, join } = posix;
 
 // Cargo IDs are opaque and can contain absolute machine paths. Compare the
 // exact resolved ID without putting those paths in the Nx project graph.
@@ -61,10 +63,7 @@ export function nativePlan(
     addon,
     declarations,
     packageId: packageIdentity(id),
-    options: validateBuildOptions({
-      ...config,
-      target: config.target ?? nativeTarget,
-    }),
+    options: validateBuildOptions(config),
   };
 }
 
@@ -110,7 +109,15 @@ export function validateNativePaths(
 // Literal paths only. Nx interprets globs and substitution tokens in outputs.
 const literal = (value: string) =>
   typeof value === 'string' &&
-  value.split('/').every((part) => /^[\w@][\w .@+-]*$/.test(part));
+  value
+    .split('/')
+    .every(
+      (part) =>
+        /^[\w@][\w .@+-]*$/.test(part) &&
+        (process.platform !== 'win32' ||
+          (!/[. ]$/.test(part) &&
+            !/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(part)))
+    );
 
 export const receipt = '.nx-rust.sha256';
 

@@ -2,7 +2,22 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+
+// The standard Windows Node installation ships npm.cmd. Invoke the CLI
+// through Node directly so paths with spaces never pass through cmd.exe.
+export function runNpm(args, options) {
+  return process.platform === 'win32'
+    ? execFileSync(
+        process.execPath,
+        [
+          join(dirname(process.execPath), 'node_modules/npm/bin/npm-cli.js'),
+          ...args,
+        ],
+        options
+      )
+    : execFileSync('npm', args, options);
+}
 
 // Development targets can pack locally. Release checks must consume the
 // candidate selected by preparation, including when Nx schedules a prerequisite.
@@ -21,8 +36,7 @@ export function packageArchive(cwd, temporary) {
     );
   } else {
     const [packed] = JSON.parse(
-      execFileSync(
-        'npm',
+      runNpm(
         ['pack', '--ignore-scripts', '--json', '--pack-destination', temporary],
         {
           cwd,

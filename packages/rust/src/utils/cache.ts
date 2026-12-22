@@ -1,16 +1,17 @@
 import type { TargetConfiguration } from '@nx/devkit';
 import { createHash } from 'node:crypto';
-import { dirname, join } from 'node:path';
+import { dirname, join, posix } from 'node:path';
 import type { CargoMember } from './cargo';
-import {
-  nativeTarget,
-  validateBuildOptions,
-  type CargoOptions,
-} from './command';
+import { validateBuildOptions, type CargoOptions } from './command';
 import { inside, name, type Action } from './options';
+import { artifactName, cacheHost, rustHost, type Host } from './host';
+import { packageIdentity } from './native';
+import type { Artifact } from './artifacts';
 
 export interface BuildSelection {
-  files: string[];
+  host: Host;
+  packageId: string;
+  artifacts: Artifact[];
   options: CargoOptions;
 }
 
@@ -19,10 +20,12 @@ export interface BuildSelection {
 export function buildSelection(
   member: CargoMember,
   workspace: ReadonlyMap<string, CargoMember>,
-  options: CargoOptions
+  options: CargoOptions,
+  cwd: string
 ): BuildSelection {
   validateBuildOptions(options);
-  const files: string[] = [];
+  const host = rustHost(cwd, options.target);
+  const artifacts: Artifact[] = [];
   const pending = new Set([member]);
   for (const pkg of pending) {
     const failure = (reason: string) =>
@@ -64,9 +67,14 @@ export function buildSelection(
         );
       }
       if (member === pkg)
-        files.push(kind === 'bin' ? target.name : `lib${target.name}.rlib`);
+        artifacts.push({
+          name: target.name,
+          kind: target.crate_types[0],
+          file: artifactName(host, target.name, kind === 'bin' ? 'bin' : 'lib'),
+        });
     }
   }
+  const files = artifacts.map((a) => a.file);
   if (
     !files.length ||
     new Set(files.map((f) => f.toLowerCase())).size !== files.length
@@ -74,10 +82,19 @@ export function buildSelection(
     throw new Error(
       `${member.name}: expected distinct Cargo artifacts for cacheBuilds.`
     );
-  return { files: files.sort(), options };
+  return {
+    artifacts: artifacts.sort((a, b) => a.file.localeCompare(b.file)),
+    host,
+    packageId: packageIdentity(member.id),
+    options,
+  };
 }
 
-export function buildDirectory(action: Action, options: CargoOptions) {
+export function buildDirectory(
+  action: Action,
+  options: CargoOptions,
+  host: Host
+) {
   const { features, noDefaultFeatures } = validateBuildOptions(options);
   const variant =
     !features.length && !noDefaultFeatures
@@ -85,9 +102,9 @@ export function buildDirectory(action: Action, options: CargoOptions) {
       : createHash('sha256')
           .update(JSON.stringify([features, noDefaultFeatures]))
           .digest('hex');
-  return join(
+  return posix.join(
     'dist/nx-rust',
-    nativeTarget,
+    host,
     action === 'build' ? 'dev' : 'release',
     variant
   );
@@ -103,15 +120,16 @@ export function cachePolicy(
     'inputs' | 'outputs' | 'options' | 'cache'
   >
 > {
-  const { files, options } = selection;
-  const directory = buildDirectory(action, options);
-  const workspace = dirname(workspaceManifest);
+  const { artifacts, options, host } = selection;
+  const directory = buildDirectory(action, options, host);
+  const cache = host === cacheHost;
+  const workspace = posix.dirname(workspaceManifest);
   const encoded = Buffer.from(workspace).toString('base64url');
   const inputs: TargetConfiguration['inputs'] = [
     '{workspaceRoot}/nx.json',
     ...['Cargo.toml', 'Cargo.lock', '.cargo/config*', 'rust-toolchain*'].map(
       (file) => ({
-        fileset: '{workspaceRoot}/' + join(workspace, file),
+        fileset: '{workspaceRoot}/' + posix.join(workspace, file),
         includeIgnored: true,
       })
     ),
@@ -128,14 +146,17 @@ export function cachePolicy(
         ...(dependencies ? { dependencies: true as const } : {}),
       }))
     ),
-    {
-      runtime: `node -e "console.log(require('${name}/fingerprint').fingerprint('${encoded}'))"`,
-    },
   ];
+  if (cache)
+    inputs.push({
+      runtime: `node -e "console.log(require('${name}/fingerprint').fingerprint('${encoded}'))"`,
+    });
   return {
     inputs,
-    outputs: files.map((file) => '{projectRoot}/' + join(directory, file)),
+    outputs: artifacts.map(
+      ({ file }) => '{projectRoot}/' + posix.join(directory, file)
+    ),
     options,
-    cache: true,
+    cache,
   };
 }

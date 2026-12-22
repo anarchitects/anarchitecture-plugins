@@ -10,20 +10,13 @@ import { basename, dirname, join } from 'node:path';
 import { digest, nativeInputs, type LocalPlan } from './native-inputs';
 import { reserveOutput, sourceFile } from './native-stage';
 import { checkDestination } from './outputs';
+import { cacheHost, checkAddon } from './host';
 import { artifactNames, receipt } from './native';
 
 function artifacts(root: string, dir: string, plan: LocalPlan) {
   return artifactNames(plan).map((name, i) => {
     const bytes = readFileSync(sourceFile(root, join(dir, name)));
-    // Thin little-endian Mach-O, CPU_TYPE_ARM64, MH_DYLIB.
-    if (
-      !i &&
-      (bytes.length < 32 ||
-        bytes.readUInt32LE(0) !== 0xfeedfacf ||
-        bytes.readUInt32LE(4) !== 0x0100000c ||
-        bytes.readUInt32LE(12) !== 6)
-    )
-      throw new Error('Expected a macOS ARM64 dynamic library: ' + name);
+    if (!i) checkAddon(bytes, cacheHost);
     if (
       i &&
       !bytes.equals(

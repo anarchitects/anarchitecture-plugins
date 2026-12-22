@@ -20,6 +20,10 @@ import type {
 } from '../utils/options';
 import { createNodes, createNodesV2, createDependencies, name } from './plugin';
 
+jest.mock('../utils/host', () => ({
+  ...jest.requireActual('../utils/host'),
+  rustHost: () => 'aarch64-apple-darwin',
+}));
 const manifest = 'Cargo.toml';
 const nested = 'nested/lib/Cargo.toml';
 const files = [nested, manifest];
@@ -914,12 +918,12 @@ describe('opt-in Node-API discovery', () => {
       options: {
         features: ['selected'],
         noDefaultFeatures: true,
-        target: 'aarch64-apple-darwin',
       },
       outputs: ['{workspaceRoot}/dist/native'],
       cache: false,
       dependsOn: [{ projects: ['rust-lib'], target: 'cargo-build-release' }],
     });
+    expect(targets.addon.options).not.toHaveProperty('target');
     expect(targets.addon.inputs).toContain('{workspaceRoot}/js/index.d.ts');
     expect(targets['cargo-build'].inputs).not.toContain(
       '{workspaceRoot}/js/index.d.ts'

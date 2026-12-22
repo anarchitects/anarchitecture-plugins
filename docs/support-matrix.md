@@ -59,6 +59,31 @@ Both use macOS ARM64, native `aarch64-apple-darwin`, Rust and Cargo
 cache restoration were checked. TypeScript 6.0.3 was present in these
 workspaces. The plugin does not require a TypeScript peer.
 
+### Native execution in the source build
+
+The packed consumer uses Nx and devkit 24.1.0, Node.js 24.24.0
+(Node-API 10), Rust and Cargo 1.100.1, NAPI-RS 3.17.0, napi-derive
+3.8.0 and napi-build 2.7.0. These are test versions. The host peer
+range above still applies. Published 0.0.1 and 0.0.2 retain their
+original macOS ARM64 execution limit.
+
+| Rust host                   | Cargo tasks and addon loading          | Local cache restoration                                      |
+| --------------------------- | -------------------------------------- | ------------------------------------------------------------ |
+| `aarch64-apple-darwin`      | Verified locally                       | Verified for eligible Cargo builds and selected addon copies |
+| `x86_64-unknown-linux-gnu`  | Verified in Debian x64 under emulation | Disabled                                                     |
+| `x86_64-pc-windows-msvc`    | Pending Windows runner verification    | Disabled                                                     |
+| `x86_64-apple-darwin`       | Unverified                             | Disabled                                                     |
+| `aarch64-unknown-linux-gnu` | Unverified                             | Disabled                                                     |
+| `x86_64-unknown-linux-musl` | Unverified                             | Disabled                                                     |
+| `aarch64-pc-windows-msvc`   | Unverified                             | Disabled                                                     |
+
+The check builds a native library and executable, runs Cargo check,
+Clippy, rustfmt and tests, stages a release addon and loads it with
+no compiler on the search path. It checks failure cleanup and locally
+restored file digests where caching is enabled. Each package still owns
+its distributed binaries, loader and JavaScript fallback. This check
+does not extend any consumer's supported platform list.
+
 ## TypeScript 5 policy
 
 TypeScript 5 remains supported for the current plugin release line while it

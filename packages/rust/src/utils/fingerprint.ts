@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { cacheHost, rustHost } from './host';
 import { parse } from 'smol-toml';
 
 function unsupported(detail: string): never {
@@ -103,6 +104,9 @@ export function fingerprint(encoded: string) {
   hash.update(
     JSON.stringify([
       cwd,
+      rustHost(cwd, cacheHost, env),
+      process.versions.modules,
+      process.versions.napi,
       process.platform,
       process.arch,
       process.version,
