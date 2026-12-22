@@ -532,6 +532,71 @@ ambiguous artifact, check the selected library, profile and Cargo diagnostics.
 To roll back, remove `native` and restore your original producer and
 assembly dependencies. Ordinary Cargo targets remain available.
 
+### Restore a selected addon locally
+
+Use this optional path when several local consumers need the same clean
+build. It caches the copy of the addon and declarations. The original build
+must remain available. Running Cargo again can change the bytes even without
+source edits, for example when a build script embeds a temporary path.
+
+Add the following property to the `native` object above. Replace the shared
+file with an actual workspace-relative input or omit `sharedInputs` if
+there are none. Use a second dedicated directory, disjoint from all other
+outputs.
+
+```json
+{
+  "localStage": {
+    "outputPath": "dist/staged/example",
+    "sharedInputs": ["shared.txt"]
+  }
+}
+```
+
+Use a trusted local workspace and cache on the macOS ARM64 toolchain above.
+Provision a clean Cargo home with the frozen crates.io archives, index
+and matching sources, without custom Cargo configuration. Keep each local
+crate in a dedicated subdirectory. From the workspace root, run these as
+**separate invocations**, in order.
+
+```sh
+export NX_DAEMON=false NX_NO_CLOUD=true NX_DISABLE_REMOTE_CACHE=true
+yarn nx run example-node:node-build
+yarn nx run example-node:node-stage
+```
+
+The uncached build selects the files in `dist/example` and records a local
+SHA-256 digest in `.nx-rust.sha256`. Keep that directory intact. Repeat
+`node-stage` to restore `dist/staged/example/example.node` and
+`dist/staged/example/index.d.ts`. Depend on `node-stage` for consumption.
+Its uncached `node-stage-check` prerequisite verifies the snapshot before
+Nx can restore files. Only `node-stage-copy` is cacheable. The public task
+checks the restored bytes on every run. Keep both prerequisites enabled.
+Set `localStage.targetName` to rename all three targets. The original
+`node-prepare` still schedules a new build. Starting a replacement build
+clears the previous replay. Never rebuild and replay the same binding
+concurrently.
+
+Nx hashes the selected files and digest, including ignored build outputs.
+The digest covers the selected profile, triple, features, staging map,
+declarations, package manifest, shared files, Cargo manifests and lock,
+resolved dependency sources (including build scripts and proc macros),
+Node and Node-API versions, module ABI, Darwin runtime, compiler, linker,
+SDK, deployment settings and plugin code. Each replay checks the crate
+archives against the lock. The build uses a restricted environment. Remove compiler
+overrides before use. Local crate scans include ignored files and exclude
+`target`, `dist`, `.git`, `.nx` and `node_modules` directories.
+
+Read outputs only after success. On changed inputs, a missing snapshot or
+a digest failure, check the dependency sources and rebuild. Use
+`--skipNxCache` on `node-stage` for a fresh copy. To opt out, remove
+`localStage`, clear the two dedicated output directories when idle and
+return to `node-prepare`. Keep explicit uncached targets for dynamic or
+undeclared inputs, other hosts, Git dependencies and custom toolchains.
+This profile excludes remote caches, distributed execution, registry
+operations and release packaging. A local digest provides no proof of
+origin for an untrusted build.
+
 ## Migrate and roll back
 
 1. Save your Nx configuration, manifests and lockfiles. Record the current
@@ -589,9 +654,9 @@ no matching manifests and no selectors, it contributes nothing.
 
 The CommonJS package root exposes `name`, `createNodes`, its
 `createNodesV2` alias and `createDependencies`, with `RustPluginOptions`
-and `RustMemberOptions` types. Nx loads the Cargo executor through
-`@anarchitects/nx-rust/executors.json`. Use inferred targets to supply
-its project metadata. The `/package.json` subpath exposes the manifest
+and `RustMemberOptions` types. Nx loads the Cargo and staging executors
+through `@anarchitects/nx-rust/executors.json`. Use inferred targets to supply
+their project metadata. The `/package.json` subpath exposes the manifest
 and `/fingerprint` supports Nx's local build cache input.
 
 Security updates cover the latest release. Report problems in

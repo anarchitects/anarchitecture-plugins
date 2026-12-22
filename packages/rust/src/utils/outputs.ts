@@ -5,6 +5,7 @@ import type {
 import { lstatSync, realpathSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
+import { stageTargets } from './native';
 import { cachePolicy } from './cache';
 import { inside, type Action } from './options';
 
@@ -118,6 +119,30 @@ export function outputValidator(context: CreateDependenciesContext) {
       const directory = resolve(root, native.outputPath);
       checkDestination(root, join(directory, native.addon));
       checkClaim(source, target, directory);
+      for (const [key, policy] of Object.entries(stageTargets(native))) {
+        const task = project.targets?.[key];
+        if (
+          !task ||
+          task.executor !== policy.executor ||
+          task.cache !== policy.cache ||
+          !isDeepStrictEqual(task.inputs, policy.inputs) ||
+          !isDeepStrictEqual(task.outputs, policy.outputs) ||
+          !isDeepStrictEqual(task.dependsOn ?? [], policy.dependsOn ?? []) ||
+          Object.keys(task.options ?? {}).length ||
+          Object.keys(task.configurations ?? {}).length
+        )
+          throw new Error(
+            source +
+              ':' +
+              key +
+              ' requires the fixed localStage policy. Check targetDefaults and competing plugins.'
+          );
+        if (policy.cache) {
+          const output = resolve(root, native.stage.outputPath);
+          checkDestination(root, join(output, native.addon));
+          checkClaim(source, key, output);
+        }
+      }
       return;
     }
     if (!metadata?.nxRust?.selection)

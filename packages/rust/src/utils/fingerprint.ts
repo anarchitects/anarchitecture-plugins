@@ -6,7 +6,7 @@ import { parse } from 'smol-toml';
 
 function unsupported(detail: string): never {
   throw new Error(
-    `${detail}. Remove cacheBuilds to use the ordinary uncached Cargo task.`
+    `${detail}. Remove cacheBuilds or localStage to use ordinary uncached tasks.`
   );
 }
 

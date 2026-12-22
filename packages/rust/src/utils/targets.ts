@@ -9,7 +9,7 @@ import {
   type Action,
   type NodeTasks,
 } from './options';
-import { nativePlan } from './native';
+import { nativePlan, stageTargets } from './native';
 
 type Member = ReturnType<typeof discover>[number];
 type Names = Member['targetNames'];
@@ -145,7 +145,9 @@ function inferNodeTasks(
       build,
       member.root,
       member.binding.pkg.id,
-      test
+      test,
+      member.cargo.workspaceManifest,
+      member.binding.options.packageJson
     );
     cargoTarget(build, config.profile === 'release' ? 'buildRelease' : 'build');
     const task = targets[build];
@@ -165,6 +167,16 @@ function inferNodeTasks(
       targets[test].options = native.options;
     }
     schedule(prepare, build, 'Wait for binding artifacts before assembly.');
+    for (const [key, task] of Object.entries(stageTargets(native))) {
+      if (owner.explicit.has(key) || Object.hasOwn(targets, key))
+        throw new Error(
+          context +
+            ': ' +
+            key +
+            ' is already owned. Rename localStage.targetName.'
+        );
+      targets[key] = task;
+    }
     return { aliases, artifact: build, native };
   }
   const source = producer ?? member.targetNames.build;

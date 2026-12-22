@@ -60,6 +60,7 @@ function checkPackage() {
     'README.md',
     'executors.json',
     'schemas/cargo.json',
+    'schemas/stage.json',
   ]) {
     assert.deepEqual(
       execFileSync('tar', ['-xOf', archive, 'package/' + file]),
@@ -520,12 +521,14 @@ function verify(archive, nx, yarn, full) {
     const dir = root + '-native';
     mkdirSync(dir);
     symlinkSync(join(root, 'node_modules'), join(dir, 'node_modules'), 'dir');
-    const ws = workspace(dir, bin, {
+    const localEnv = {
       ...env,
       NX_PROFILE: join(dir, 'trace.json'),
-    });
+      NX_DISABLE_REMOTE_CACHE: 'true',
+    };
+    const ws = workspace(dir, bin, localEnv);
     ws.write('package.json', pkg);
-    verifyNative(ws, plugin, home);
+    verifyNative(ws, plugin, home, localEnv);
     return;
   }
   if (!full) {

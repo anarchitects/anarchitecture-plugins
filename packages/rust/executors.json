@@ -1,5 +1,10 @@
 {
   "executors": {
+    "stage": {
+      "implementation": "./dist/executors/stage/executor",
+      "schema": "./schemas/stage.json",
+      "description": "Copy or verify a selected local Node-API build."
+    },
     "cargo": {
       "implementation": "./dist/executors/cargo/executor",
       "schema": "./schemas/cargo.json",
