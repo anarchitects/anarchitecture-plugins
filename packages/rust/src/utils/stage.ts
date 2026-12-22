@@ -11,11 +11,12 @@ import { dirname, join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { buildDirectory } from './cache';
 import {
-  nativeTarget,
   validateBuildOptions,
   type CargoOptions,
   type cargoCommand,
 } from './command';
+import { compilerArtifacts } from './artifacts';
+import { cacheHost } from './host';
 import { buildEnvironment } from './fingerprint';
 import { checkDestination } from './outputs';
 
@@ -24,7 +25,7 @@ export function staging(
   options: CargoOptions,
   workspaceRoot: string
 ) {
-  const { selection, action, cwd, member } = command;
+  const { selection, action, cwd, member, host } = command;
   if (!selection) return;
   if (
     !isDeepStrictEqual(
@@ -36,18 +37,23 @@ export function staging(
       `${member}: configure the fixed build options in cacheBuilds or use an uncached build.`
     );
   const root = realpathSync(workspaceRoot);
-  const output = join(dirname(member), buildDirectory(action, options));
-  const env = buildEnvironment(cwd);
+  const output = join(dirname(member), buildDirectory(action, options, host));
+  const records = compilerArtifacts(
+    member,
+    selection.packageId,
+    host,
+    selection.artifacts
+  );
+  const files = selection.artifacts.map((a) => a.file);
   return {
-    env,
+    env: host === cacheHost ? buildEnvironment(cwd) : undefined,
+    message: records.message,
     publish(scratch: string) {
-      const compiled = join(
-        scratch,
-        nativeTarget,
-        action === 'build' ? 'debug' : 'release'
-      );
-      for (const file of selection.files) {
-        const path = join(compiled, file);
+      const paths = new Map<string, string>();
+      for (const file of files) {
+        const path = records.selected(scratch, action === 'buildRelease', file);
+        checkDestination(scratch, path);
+        paths.set(file, path);
         const stat = lstatSync(path, { throwIfNoEntry: false });
         if (!stat?.isFile() || !stat.size)
           throw new Error(`Missing Cargo artifact: ${file}`);
@@ -58,12 +64,11 @@ export function staging(
       mkdirSync(output, { recursive: true });
       const temp = mkdtempSync(join(output, '.stage-'));
       try {
-        for (const file of selection.files)
-          copyFileSync(join(compiled, file), join(temp, file));
-        for (const file of selection.files)
+        for (const [file, path] of paths) copyFileSync(path, join(temp, file));
+        for (const file of files)
           renameSync(join(temp, file), join(output, file));
       } finally {
-        rmSync(temp, { recursive: true, force: true });
+        rmSync(temp, { recursive: true, force: true, maxRetries: 3 });
       }
     },
   };

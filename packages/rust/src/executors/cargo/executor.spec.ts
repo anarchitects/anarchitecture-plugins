@@ -1,5 +1,6 @@
 import type { ExecutorContext } from '@nx/devkit';
 import childProcess = require('node:child_process');
+import fs = require('node:fs');
 import os = require('node:os');
 import { EventEmitter } from 'node:events';
 import {
@@ -14,7 +15,7 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import { PassThrough } from 'node:stream';
-import { nativePlan } from '../../utils/native';
+import { nativePlan, packageIdentity } from '../../utils/native';
 import cargo from './executor';
 
 jest.mock('../../utils/fingerprint', () => ({
@@ -68,6 +69,9 @@ beforeEach(() => {
   symlinkSync(root, join(root, 'link'), 'dir');
   jest.spyOn(os, 'platform').mockReturnValue('darwin');
   jest.spyOn(os, 'arch').mockReturnValue('arm64');
+  jest
+    .spyOn(childProcess, 'execFileSync')
+    .mockReturnValue('rustc 1.100.1\nhost: aarch64-apple-darwin\n');
   child = Object.assign(new EventEmitter(), { kill: jest.fn() });
   spawn = jest
     .spyOn(childProcess, 'spawn')
@@ -110,6 +114,7 @@ describe('native addon producer', () => {
     const library = join(directory, 'libbridge.dylib');
     const record = {
       reason: 'compiler-artifact',
+      profile: { test: false },
       package_id: id,
       manifest_path: join(root, projectRoot, 'Cargo.toml'),
       target: { name: 'bridge', crate_types: ['cdylib'] },
@@ -132,7 +137,11 @@ describe('native addon producer', () => {
     await expect(cargo({}, ctx)).rejects.toThrow(/another writer/);
     expect(spawn).toHaveBeenCalledTimes(1);
     expect(existsSync(output)).toBe(false);
-    writeFileSync(library, 'binary');
+    const binary = Buffer.alloc(32);
+    binary.writeUInt32LE(0xfeedfacf);
+    binary.writeUInt32LE(0x0100000c, 4);
+    binary.writeUInt32LE(6, 12);
+    writeFileSync(library, binary);
     send({ package_id: 'other' });
     send({ manifest_path: join(root, 'other/Cargo.toml') });
     send({ target: { name: 'bridge', crate_types: ['rlib'] } });
@@ -141,7 +150,7 @@ describe('native addon producer', () => {
     send();
     child.emit('close', 0, null);
     await expect(run).resolves.toEqual({ success: true });
-    expect(readFileSync(join(output, 'addon.node'), 'utf8')).toBe('binary');
+    expect(readFileSync(join(output, 'addon.node'))).toEqual(binary);
     expect(readFileSync(join(output, 'types.d.ts'), 'utf8')).toBe('export {};');
     expect(existsSync(pending)).toBe(false);
   });
@@ -195,6 +204,19 @@ describe('native addon producer', () => {
     expect(spawn).not.toHaveBeenCalled();
   });
 
+  it('reports a locked addon without running Cargo or leaving a writer lock', async () => {
+    mkdirSync(output, { recursive: true });
+    const addon = join(output, 'addon.node');
+    writeFileSync(addon, 'locked');
+    jest.spyOn(fs, 'unlinkSync').mockImplementationOnce(() => {
+      throw Object.assign(new Error('locked'), { code: 'EBUSY' });
+    });
+    await expect(cargo({}, ctx)).rejects.toThrow(/Close processes/);
+    expect(spawn).not.toHaveBeenCalled();
+    expect(readFileSync(addon, 'utf8')).toBe('locked');
+    expect(existsSync(pending)).toBe(false);
+  });
+
   it('rejects native publication after cancellation even with a complete artifact', async () => {
     jest.spyOn(console, 'error').mockImplementation(() => undefined);
     const on = jest.spyOn(process, 'on');
@@ -236,7 +258,7 @@ it.each([
         'native-package@1.2.3',
         '--frozen',
         '--target',
-        'host-tuple',
+        'aarch64-apple-darwin',
         '--no-default-features',
         '--features=foo',
         '--features=bar',
@@ -314,6 +336,38 @@ it('forwards cancellation and waits for close even when Cargo exits zero', async
   expect(existsSync(scratch)).toBe(false);
 });
 
+it('stops only the Windows Cargo tree on Ctrl+Break and waits for close', async () => {
+  jest.spyOn(os, 'platform').mockReturnValue('win32');
+  jest.spyOn(console, 'error').mockImplementation(() => undefined);
+  jest
+    .mocked(childProcess.execFileSync)
+    .mockReturnValue('host: x86_64-pc-windows-msvc\r\n');
+  const stop = jest
+    .spyOn(childProcess, 'spawnSync')
+    .mockReturnValue({ status: 0 } as childProcess.SpawnSyncReturns<Buffer>);
+  const on = jest.spyOn(process, 'on');
+  const original = process.env;
+  process.env = { ...original, SystemRoot: root };
+  try {
+    Object.assign(child, { pid: 54321, exitCode: null });
+    const run = cargo({}, context('build'));
+    const interrupt = on.mock.calls.find(
+      ([event]) => event === 'SIGBREAK'
+    )?.[1];
+    interrupt?.('SIGBREAK');
+    child.emit('close', 0, null);
+    await expect(run).resolves.toEqual({ success: false });
+    expect(stop).toHaveBeenCalledWith(
+      join(root, 'System32', 'taskkill.exe'),
+      ['/PID', '54321', '/T', '/F'],
+      expect.objectContaining({ windowsHide: true })
+    );
+    expect(child.kill).not.toHaveBeenCalled();
+  } finally {
+    process.env = original;
+  }
+});
+
 it('reports a real PATH lookup failure under VERCEL', async () => {
   spawn.mockRestore();
   const env = process.env;
@@ -331,25 +385,53 @@ it('cannot report a partial or stale build as successful and never shares scratc
   const ctx = context('build');
   const metadata = ctx.projectGraph.nodes.semantic.data.metadata;
   if (!metadata) throw new Error('Missing fixture');
-  metadata.nxRust.selection = { files: ['one', 'two'], options: {} };
+  metadata.nxRust.selection = {
+    host: 'aarch64-apple-darwin',
+    packageId: packageIdentity('tool'),
+    artifacts: ['one', 'two'].map((file) => ({
+      name: file,
+      kind: 'bin',
+      file,
+    })),
+    options: {},
+  };
   const triple = 'aarch64-apple-darwin';
   const output = join(root, projectRoot, 'dist/nx-rust', triple, 'dev/default');
   mkdirSync(output, { recursive: true });
   writeFileSync(join(output, 'one'), 'stale');
+  const stdout = new PassThrough();
+  Object.assign(child, { stdout });
   const build = cargo({}, ctx);
   const scratch = spawn.mock.calls[0][2].env.CARGO_TARGET_DIR;
   const compiled = join(scratch, triple, 'debug');
   mkdirSync(compiled, { recursive: true });
   writeFileSync(join(compiled, 'one'), 'new');
+  const executable = join(compiled, 'one');
+  stdout.write(
+    JSON.stringify({
+      reason: 'compiler-artifact',
+      manifest_path: join(root, projectRoot, 'Cargo.toml'),
+      package_id: 'tool',
+      target: { name: 'one', crate_types: ['bin'] },
+      profile: { test: false },
+      executable,
+      filenames: [executable],
+    }) + '\n'
+  );
   child.emit('close', 0, null);
-  await expect(build).rejects.toThrow(/Missing Cargo artifact: two/);
+  await expect(build).rejects.toThrow(
+    /exactly one matching Cargo artifact for two/
+  );
   expect(readFileSync(join(output, 'one'), 'utf8')).toBe('stale');
   expect(existsSync(scratch)).toBe(false);
+  Object.assign(child, { stdout: new PassThrough() });
   const next = cargo({}, ctx);
   const second = spawn.mock.calls[1][2].env;
   expect(second.CARGO_TARGET_DIR).not.toBe(scratch);
   expect(second.CARGO_HOME).toBe(join(second.CARGO_TARGET_DIR, 'home'));
   child.emit('close', 0, null);
-  await expect(next).rejects.toThrow(/Missing Cargo artifact: one/);
+  await expect(next).rejects.toThrow(
+    /exactly one matching Cargo artifact for one/
+  );
   expect(existsSync(second.CARGO_TARGET_DIR)).toBe(false);
 });

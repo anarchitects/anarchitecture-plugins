@@ -1,9 +1,9 @@
 import type { ExecutorContext } from '@nx/devkit';
 import { readFileSync, realpathSync } from 'node:fs';
-import { arch, platform } from 'node:os';
 import { dirname, join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { parse } from 'smol-toml';
+import { nativeTarget, rustHost, checkNodeHost } from './host';
 import type { BuildSelection } from './cache';
 import { manifestPath, type Action } from './options';
 import type { NativePlan } from './native';
@@ -23,14 +23,11 @@ const commands: Record<Action, string[]> = {
   format: ['fmt', '--check'],
 };
 
-export const nativeTarget = 'aarch64-apple-darwin';
-
 export function validateBuildOptions(options: CargoOptions) {
   const { features = [], noDefaultFeatures, target } = options;
   if (noDefaultFeatures !== undefined && typeof noDefaultFeatures !== 'boolean')
     throw new Error('Provide noDefaultFeatures as a boolean.');
-  if (target !== undefined && target !== nativeTarget)
-    throw new Error(`Only the native target ${nativeTarget} is supported.`);
+  if (target !== undefined) nativeTarget(target);
   if (
     !Array.isArray(features) ||
     features.some((f) => typeof f !== 'string' || !f.trim())
@@ -39,7 +36,7 @@ export function validateBuildOptions(options: CargoOptions) {
   return {
     features,
     noDefaultFeatures: noDefaultFeatures ?? false,
-    target: target ?? 'host-tuple',
+    ...(target !== undefined && { target }),
   };
 }
 
@@ -64,12 +61,6 @@ export function cargoCommand(options: CargoOptions, context: ExecutorContext) {
       'Use an inferred nx-rust target to select the Cargo package and action.'
     );
 
-  if (platform() !== 'darwin' || arch() !== 'arm64') {
-    throw new Error(
-      `Unsupported nx-rust host ${platform()} ${arch()}. Run on macOS ARM64 or use an explicit native target.`
-    );
-  }
-
   const root = realpathSync(context.root);
   const cwd = dirname(manifestPath(root, cargo.workspaceManifest));
   const member = manifestPath(root, join(project.root, 'Cargo.toml'));
@@ -89,6 +80,7 @@ export function cargoCommand(options: CargoOptions, context: ExecutorContext) {
     );
   }
 
+  const host = rustHost(cwd, options.target);
   const args = [...commands[action], '--manifest-path', member, '--package'];
   if (action === 'format') {
     if (Object.keys(options).length)
@@ -102,14 +94,8 @@ export function cargoCommand(options: CargoOptions, context: ExecutorContext) {
           `Unsupported Cargo task option "${key}". Use an explicit target for custom commands.`
         );
     }
-    const { features, noDefaultFeatures, target } =
-      validateBuildOptions(options);
-    args.push(
-      `${packageName}@${packageVersion}`,
-      '--frozen',
-      '--target',
-      target
-    );
+    const { features, noDefaultFeatures } = validateBuildOptions(options);
+    args.push(`${packageName}@${packageVersion}`, '--frozen', '--target', host);
     if (noDefaultFeatures) args.push('--no-default-features');
     for (const feature of features) args.push('--features=' + feature);
   }
@@ -122,6 +108,14 @@ export function cargoCommand(options: CargoOptions, context: ExecutorContext) {
     plan && (plan.build === targetName || plan.test === targetName)
       ? plan
       : undefined;
+  if (native) checkNodeHost(host);
+  if (selection) {
+    if (selection.host !== host)
+      throw new Error(
+        'Rust host changed. Refresh the Nx graph before staging.'
+      );
+    args.push('--message-format=json-render-diagnostics');
+  }
   if (native && native.build === targetName) {
     if (selection || !owner.nodeApi?.target || args[0] !== 'build')
       throw new Error(
@@ -138,6 +132,7 @@ export function cargoCommand(options: CargoOptions, context: ExecutorContext) {
   }
   return {
     cwd,
+    host,
     member,
     args,
     action,
@@ -145,5 +140,5 @@ export function cargoCommand(options: CargoOptions, context: ExecutorContext) {
     native,
     root,
     library: owner.nodeApi?.target as string | undefined,
-  };
+  } as const;
 }

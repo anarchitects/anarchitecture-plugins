@@ -6,6 +6,7 @@ import { basename, dirname, join, relative, resolve } from 'node:path';
 import { parse } from 'smol-toml';
 import { buildEnvironment, fingerprint } from './fingerprint';
 import { packageIdentity, type NativePlan } from './native';
+import { cacheHost } from './host';
 import { inside } from './options';
 import { checkDestination } from './outputs';
 
@@ -56,7 +57,7 @@ function* closure(
       '--manifest-path',
       manifest,
       '--filter-platform',
-      target,
+      target ?? cacheHost,
       ...(noDefaultFeatures ? ['--no-default-features'] : []),
       ...features.map((f) => '--features=' + f),
     ],

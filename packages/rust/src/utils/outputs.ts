@@ -10,9 +10,9 @@ import { cachePolicy } from './cache';
 import { inside, type Action } from './options';
 
 export function checkDestination(root: string, destination: string) {
-  if (!inside(root, destination) || destination === root)
+  if (!inside(root, destination) || !relative(root, destination))
     throw new Error(`Invalid nx-rust output ${destination}`);
-  for (let path = destination; path !== root; path = dirname(path)) {
+  for (let path = destination; relative(root, path); path = dirname(path)) {
     const stat = lstatSync(path, { throwIfNoEntry: false });
     if (stat && (path === destination ? !stat.isFile() : !stat.isDirectory()))
       throw new Error(
@@ -154,6 +154,7 @@ export function outputValidator(context: CreateDependenciesContext) {
     );
     if (
       !resolved ||
+      resolved.cache !== policy.cache ||
       !isDeepStrictEqual(resolved.inputs, policy.inputs) ||
       !isDeepStrictEqual(resolved.outputs, policy.outputs) ||
       !isDeepStrictEqual(resolved.options ?? {}, policy.options) ||

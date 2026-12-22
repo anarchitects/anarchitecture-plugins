@@ -1,0 +1,90 @@
+name: Rust native consumers
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rust-native-${{ github.ref }}
+  cancel-in-progress: true
+
+# Native toolchains must match the runner. Keep these fresh proofs outside
+# the Linux Nx Cloud pool and never share compiled addons between hosts.
+env:
+  NX_NO_CLOUD: 'true'
+  NX_DAEMON: 'false'
+  NX_DISABLE_REMOTE_CACHE: 'true'
+
+jobs:
+  select:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      required: ${{ steps.selection.outputs.required }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: corepack enable
+      - run: yarn install --immutable
+      - id: selection
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.sha }}
+        run: node tools/testing/select-rust-portability.mjs
+
+  packed:
+    needs: select
+    if: needs.select.outputs.required == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            host: aarch64-apple-darwin
+          - runner: ubuntu-24.04
+            host: x86_64-unknown-linux-gnu
+          - runner: windows-2025
+            host: x86_64-pc-windows-msvc
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    env:
+      EXPECT_RUST_HOST: ${{ matrix.host }}
+      RUSTUP_TOOLCHAIN: '1.100.1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - run: corepack enable
+      - run: yarn install --immutable
+      - run: rustup toolchain install 1.100.1 --profile minimal --component clippy,rustfmt
+      - run: cargo fetch --locked --manifest-path tools/testing/rust-native/Cargo.toml
+      - run: yarn nx run nx-rust:test-portability --output-style=static
+
+  result:
+    needs: [select, packed]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - env:
+          SELECTED: ${{ needs.select.outputs.required }}
+          SELECTION: ${{ needs.select.result }}
+          CONSUMERS: ${{ needs.packed.result }}
+        run: |
+          test "$SELECTION" = success
+          case "$SELECTED/$CONSUMERS" in
+            true/success) echo "All three native checks passed" ;;
+            false/skipped) echo "No affected Rust consumer inputs" ;;
+            *) exit 1 ;;
+          esac

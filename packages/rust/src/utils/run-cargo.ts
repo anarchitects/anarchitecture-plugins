@@ -1,7 +1,7 @@
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { platform, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import type { cargoCommand } from './command';
@@ -17,6 +17,7 @@ export async function runCargo(
     member,
     native,
     library,
+    host,
     root,
     action,
   }: ReturnType<typeof cargoCommand>,
@@ -27,16 +28,17 @@ export async function runCargo(
   let addon: ReturnType<typeof nativeStage> | undefined;
   try {
     if (native && library && action !== 'test')
-      addon = nativeStage(root, member, library, native);
+      addon = nativeStage(root, member, library, native, host);
     const snapshot =
       addon && native?.stage
         ? selectBuild(root, { ...native, stage: native.stage })
         : undefined;
     const child = spawn('cargo', args, {
       cwd,
-      stdio: addon ? ['inherit', 'pipe', 'inherit'] : 'inherit',
+      windowsHide: true,
+      stdio: addon || stage ? ['inherit', 'pipe', 'inherit'] : 'inherit',
       env: {
-        ...(stage
+        ...(stage?.env
           ? { ...stage.env, CARGO_HOME: join(scratch, 'home') }
           : snapshot
           ? localEnvironment(cwd)
@@ -54,18 +56,36 @@ export async function runCargo(
         CARGO_BUILD_BUILD_DIR: scratch,
       },
     });
-    if (addon && child.stdout) {
-      createInterface({ input: child.stdout }).on('line', addon.message);
+    const artifacts = addon ?? stage;
+    if (artifacts && child.stdout) {
+      createInterface({ input: child.stdout }).on('line', artifacts.message);
     }
 
     // A worker can be signalled independently of Cargo. Wait for Cargo before
     // removing its scratch, even when it handles the signal and exits zero.
     let interrupted: NodeJS.Signals | undefined;
     function interrupt(signal: NodeJS.Signals) {
+      if (interrupted) return;
       interrupted = signal;
+      // On Windows killing Cargo alone can leave compiler children holding
+      // the scratch directory open. Target only this live process tree.
+      if (platform() === 'win32') {
+        if (child.exitCode !== null || !child.pid) return;
+        if (process.env.SystemRoot) {
+          const stop = spawnSync(
+            join(process.env.SystemRoot, 'System32', 'taskkill.exe'),
+            ['/PID', String(child.pid), '/T', '/F'],
+            { windowsHide: true, timeout: 5000, stdio: 'ignore' }
+          );
+          if (stop.status === 0) return;
+        }
+        child.kill('SIGTERM');
+        return;
+      }
       child.kill(signal);
     }
-    const signals = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const;
+    const signals: NodeJS.Signals[] = ['SIGINT', 'SIGTERM', 'SIGHUP'];
+    if (platform() === 'win32') signals.push('SIGBREAK');
     for (const signal of signals) process.on(signal, interrupt);
     try {
       const [code, signal] = await once(child, 'close');
@@ -90,7 +110,7 @@ export async function runCargo(
     try {
       addon?.cleanup();
     } finally {
-      rmSync(scratch, { recursive: true, force: true });
+      rmSync(scratch, { recursive: true, force: true, maxRetries: 3 });
     }
   }
 }

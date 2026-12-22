@@ -26,10 +26,12 @@ no changes to `nx.json` or Cargo files. See the
 [0.0.1 release notes](https://github.com/anarchitects/anarchitecture-plugins/releases/tag/nx-rust%400.0.1)
 and [versioned guide](https://github.com/anarchitects/anarchitecture-plugins/blob/nx-rust%400.0.1/packages/rust/README.md).
 
-The plugin's Cargo executor currently requires macOS ARM64
-(`aarch64-apple-darwin`). On other hosts, keep project-owned targets
-for Cargo commands and native builds. Declaring a target explicitly
-takes precedence over inference.
+Leave `target` unset to use the active Rust host on each machine. Run
+`rustc -vV` in the Cargo workspace to see its host triple. This build has
+been exercised on macOS ARM64 and Linux x64 with glibc. Windows MSVC,
+macOS x64, Linux ARM64 and musl still need separate verification. Versions
+0.0.1 and 0.0.2 require macOS ARM64 for inferred execution. Keep explicit
+targets for unsupported configurations. They take precedence over inference.
 
 The following combinations were tested with Node.js 24.24.0 and Yarn's
 `node-modules` linker. The plugin does not require a specific Yarn version.
@@ -40,10 +42,10 @@ The following combinations were tested with Node.js 24.24.0 and Yarn's
 | 24.1.1        | 4.18.1 |
 
 Have Rust and Cargo 1.100.1 on `PATH`, edition 2024, resolver 3, a native
-linker and the macOS SDK. Install Clippy for lint and rustfmt for format.
+linker and the SDK for your host. Install Clippy for lint and rustfmt for format.
 Each Cargo workspace needs a current `Cargo.lock` and locally available
 dependencies for **all** features and target conditions before registration.
-Cross-compilation and other package managers are unverified.
+Use explicit targets for cross-compilation.
 
 ## Install and check a crate
 
@@ -190,8 +192,8 @@ producer or take ownership of the dependent target.
 
 Nx applies `targetDefaults` to inferred targets. Invocation options override
 those defaults for ordinary tasks. All actions except format accept
-`features` (a list), `noDefaultFeatures` (a boolean) and `target` (only
-`aarch64-apple-darwin` in this release). Omit them for the package's default
+`features` (a list), `noDefaultFeatures` (a boolean) and `target` (the active
+Rust host triple). Omit them for the package's default
 features and native host. The plugin selects the actual Cargo package,
 manifest and profile. Scope feature options to packages that support them.
 
@@ -250,14 +252,14 @@ Run `NX_NO_CLOUD=true yarn nx run core-native:cargo-build`. Inspect
 `yarn nx show project core-native --json` for the exact `outputs`.
 The example library produces
 `crates/modeling-core/dist/nx-rust/aarch64-apple-darwin/dev/default/libmodeling_core.rlib`.
-Release uses the separate `release` directory. Binaries keep their Cargo
-target names. Only consume the listed files after a successful task.
+Release uses the separate `release` directory. Executables use their Cargo
+target names with `.exe` on Windows. Only consume the listed files after a successful task.
 Keep downstream edges and `dependsOn` explicit. Nx can restore those
 files without restoring Cargo's temporary directories.
 
 For a crate that defines an `extra` feature, you can fix the selection with
 `"cacheBuilds": { "features": ["extra"], "noDefaultFeatures": true }`.
-The optional `target` accepts only `aarch64-apple-darwin`. Non-default
+The optional `target` must match the installed Rust host. Non-default
 feature selections get separate directories named by a digest. The
 selection applies to both build profiles. Remove conflicting defaults,
 configurations or CLI overrides. Use ordinary uncached builds for ad hoc
@@ -265,9 +267,9 @@ options. Project-owned targets still win.
 
 ### When to opt in
 
-- Use the verified macOS ARM64 toolchain with local caching only.
-  Set `NX_NO_CLOUD=true`. Remote cache, distributed execution and other
-  target triples are unverified.
+- Local caching requires macOS ARM64 and `NX_NO_CLOUD=true`. On other
+  recognized hosts the same selection stages the files on every build
+  with caching disabled. Keep these tasks outside distributed execution.
 - Use only inferred workspace dependencies and unconditional binary or ordinary
   Rust library targets. A build script, procedural macro, external
   dependency or feature-gated binary in the dependency chain prevents
@@ -279,6 +281,7 @@ options. Project-owned targets still win.
   undeclared inputs such as external `include_bytes!` files, and code that
   embeds temporary paths. Reserve the declared outputs for one producer.
 - Cached builds use a fresh Cargo home and a limited environment.
+  Cargo must be able to resolve the whole workspace without a registry.
   The key includes the checkout, plugin implementation, Cargo, compiler,
   sysroot, native tools, linker, SDK and deployment target. Use the
   workspace's `.cargo/config.toml` only for `net.offline`. Ancestor Cargo
@@ -490,15 +493,15 @@ In the [binding registration](#identify-a-node-api-binding), set
   "addon": "example.node",
   "declarations": ["packages/example/types/index.d.ts"],
   "profile": "dev",
-  "target": "aarch64-apple-darwin",
   "features": ["selected"],
   "noDefaultFeatures": true
 }
 ```
 
 Omit `features` and `noDefaultFeatures` for Cargo defaults. The profile
-defaults to `dev` and also accepts `release`. Only the native triple above
-is supported. Run the following from the Nx root.
+defaults to `dev` and also accepts `release`. The Node architecture must
+match Rust. On Linux the Node and Rust libc families must also agree.
+A glibc check does not establish musl support. Run the following from the Nx root.
 
 ```sh
 yarn nx run example-node:node-test
@@ -509,8 +512,8 @@ yarn nx run example-node:node-prepare
   and triple. It never stages files.
 - `node-build` builds the selected library. It matches one Cargo
   compiler artifact by package ID, manifest, library and `cdylib` type.
-  It copies the macOS library to `dist/example/example.node` and the
-  selected declaration to `dist/example/index.d.ts`.
+  It checks the native library format and CPU before staging the `.dylib`,
+  `.so` or `.dll` as `dist/example/example.node` with `dist/example/index.d.ts`.
 - `node-prepare` waits for that build. Keep the existing assembly
   dependency shown above and read the files only after success.
 
@@ -527,7 +530,8 @@ disjoint directories. Use a single `.node` filename. Optional declarations
 are source files outside `dist` with distinct basenames and extensions
 `.d.ts`, `.d.mts` or `.d.cts`. Symlinks and overlapping outputs are rejected.
 
-Starting a build invalidates the previously staged set. The complete new
+Close processes that still hold the old addon open before replacing it,
+especially on Windows. Starting a build invalidates the previously staged set. The complete new
 directory appears only after compilation and all copies succeed. If a
 writer lock remains after an abrupt termination, confirm no writer is
 active before clearing the reported temporary directory. For an absent or
@@ -556,7 +560,8 @@ outputs.
 }
 ```
 
-Use a trusted local workspace and cache on the macOS ARM64 toolchain above.
+Use `localStage` only with a trusted local workspace and cache on macOS
+ARM64. Omit it on other hosts and use the fresh `node-build` output.
 Provision a clean Cargo home with the frozen crates.io archives, index
 and matching sources, without custom Cargo configuration. Keep each local
 crate in a dedicated subdirectory. From the workspace root, run these as

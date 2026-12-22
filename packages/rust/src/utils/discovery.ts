@@ -1,9 +1,15 @@
 import { readFileSync } from 'node:fs';
-import { dirname, relative, resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { parse } from 'smol-toml';
 import { locateWorkspace, readWorkspace } from './cargo';
 import { buildSelection } from './cache';
-import { defaults, inside, selectors, type RustPluginOptions } from './options';
+import {
+  defaults,
+  nxRelative,
+  inside,
+  selectors,
+  type RustPluginOptions,
+} from './options';
 
 function exclusions(manifest: string): string[] {
   let workspace;
@@ -95,7 +101,7 @@ export function discover(
           ...new Set(
             local
               .filter((dep) => includeDev || !dep.devOnly)
-              .map((dep) => relative(root, dep.manifest_path))
+              .map((dep) => nxRelative(root, dep.manifest_path))
           ),
         ].sort();
       const external = pkg.dependencies
@@ -103,12 +109,12 @@ export function discover(
         .map((dep) => `${dep.name}@${dep.version}`);
       projects.push({
         file,
-        root: relative(root, dirname(path)) || '.',
+        root: nxRelative(root, dirname(path)) || '.',
         projectName: member?.projectName,
         binding: member?.nodeApi ? { pkg, options: member.nodeApi } : undefined,
         selection:
           member?.cacheBuilds &&
-          buildSelection(pkg, inferred, member.cacheBuilds),
+          buildSelection(pkg, inferred, member.cacheBuilds, dirname(manifest)),
         targetNames: {
           ...defaults,
           ...options.targetNames,
@@ -118,7 +124,7 @@ export function discover(
         cargo: {
           packageName: pkg.name,
           packageVersion: pkg.version,
-          workspaceManifest: relative(root, manifest),
+          workspaceManifest: nxRelative(root, manifest),
           defaultMember: pkg.defaultMember,
           localDependencies: dependencies(true),
           externalDependencies: [...new Set(external)].sort(),

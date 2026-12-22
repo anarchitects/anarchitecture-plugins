@@ -272,6 +272,13 @@ to choose a host for native tasks.
 
 For Node-API development, provision the locked crates with
 `cargo fetch --locked --manifest-path tools/testing/rust-native/Cargo.toml`.
+Run `yarn nx run nx-rust:test-portability` on each host being qualified.
+The [native consumer workflow](.github/workflows/rust-portability.yml)
+uses Nx affected selection plus changes to shared test and toolchain inputs.
+It tests a packed consumer on each priority host outside the Linux agent
+pool. These host checks need a real compiler and fresh native load. Keep
+them uncached and reassess distribution when matching agents are available.
+
 Run `yarn nx run nx-rust:test-node-api` for native builds and local cache
 checks. For changes to package assembly, loading or rollback, see the
 [native-only fixture](tools/testing/rust-modeling/README.md) and the

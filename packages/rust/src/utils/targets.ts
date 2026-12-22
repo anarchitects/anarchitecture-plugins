@@ -1,5 +1,5 @@
 import type { TargetConfiguration } from '@nx/devkit';
-import { dirname, join } from 'node:path';
+import { posix } from 'node:path';
 import type { discover } from './discovery';
 import { cachePolicy } from './cache';
 import {
@@ -31,7 +31,7 @@ export function inferTargets(
   const { cargo, targetNames, buildDependencies } = member;
   const actions: Record<string, Action> = {};
   const targets: Record<string, TargetConfiguration> = {};
-  const workspace = dirname(cargo.workspaceManifest);
+  const workspace = posix.dirname(cargo.workspaceManifest);
   const inputs = [
     '{projectRoot}/**/*',
     '!{projectRoot}/target/**/*',
@@ -39,7 +39,7 @@ export function inferTargets(
     '^default',
     '{workspaceRoot}/nx.json',
     ...['Cargo.toml', 'Cargo.lock', '.cargo/config*', 'rust-toolchain*'].map(
-      (file) => '{workspaceRoot}/' + join(workspace, file)
+      (file) => '{workspaceRoot}/' + posix.join(workspace, file)
     ),
   ];
 
@@ -51,7 +51,7 @@ export function inferTargets(
       const manifests =
         action === 'test' ? cargo.localDependencies : buildDependencies;
       for (const path of manifests) {
-        const dependency = ownerAt(dirname(path));
+        const dependency = ownerAt(posix.dirname(path));
         if (!dependency) {
           throw new Error(
             `${member.file} (${owner.project}:${target}) depends on ${path} without a known Nx owner. Include the crate or declare a project at its exact root.`

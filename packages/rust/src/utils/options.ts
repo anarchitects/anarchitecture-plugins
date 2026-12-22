@@ -111,6 +111,11 @@ function validateTargets(
   }
 }
 
+// Nx graph identities and filesets use forward slashes even on Windows.
+export function nxRelative(root: string, file: string) {
+  return relative(root, file).split(sep).join('/');
+}
+
 export function inside(root: string, path: string): boolean {
   const part = relative(root, path);
   return part !== '..' && !part.startsWith('..' + sep) && !isAbsolute(part);

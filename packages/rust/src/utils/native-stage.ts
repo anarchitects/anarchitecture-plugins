@@ -4,21 +4,23 @@ import {
   lstatSync,
   mkdirSync,
   readdirSync,
+  readFileSync,
   renameSync,
   rmSync,
   rmdirSync,
   unlinkSync,
 } from 'node:fs';
-import { basename, dirname, join, relative } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import {
   artifactNames,
-  packageIdentity,
   receipt,
   validateNativePaths,
   type NativePlan,
 } from './native';
+import { compilerArtifacts } from './artifacts';
+import { nxRelative } from './options';
 import { checkDestination } from './outputs';
-import { nativeTarget } from './command';
+import { artifactName, checkAddon, type Host } from './host';
 
 export function sourceFile(root: string, path: string) {
   checkDestination(root, path);
@@ -34,11 +36,12 @@ export function nativeStage(
   root: string,
   member: string,
   library: string,
-  plan: NativePlan
+  plan: NativePlan,
+  host: Host
 ) {
   const { outputPath, addon, declarations } = plan;
   validateNativePaths(
-    relative(root, dirname(member)) || '.',
+    nxRelative(root, dirname(member)) || '.',
     outputPath,
     addon,
     declarations
@@ -57,7 +60,7 @@ export function nativeStage(
     if (plan.stage) {
       const replay = join(root, plan.stage.outputPath);
       validateNativePaths(
-        relative(root, dirname(member)) || '.',
+        nxRelative(root, dirname(member)) || '.',
         plan.stage.outputPath,
         addon,
         declarations
@@ -71,52 +74,19 @@ export function nativeStage(
     throw error;
   }
 
-  const candidates: string[] = [];
+  const filename = artifactName(host, library, 'cdylib');
+  const records = compilerArtifacts(member, plan.packageId, host, [
+    { file: filename, kind: 'cdylib', name: library },
+  ]);
   return {
     cleanup,
-    message(line: string) {
-      let record;
-      try {
-        record = JSON.parse(line);
-      } catch {
-        console.error(line);
-        return;
-      }
-      if (
-        record?.reason !== 'compiler-artifact' ||
-        record.manifest_path !== member ||
-        typeof record.package_id !== 'string' ||
-        packageIdentity(record.package_id) !== plan.packageId ||
-        record.target?.name !== library ||
-        record.profile?.test ||
-        !Array.isArray(record.target.crate_types) ||
-        !record.target.crate_types.includes('cdylib') ||
-        !Array.isArray(record.filenames)
-      )
-        return;
-      for (const file of record.filenames) {
-        if (
-          typeof file === 'string' &&
-          basename(file) === `lib${library}.dylib`
-        )
-          candidates.push(file);
-      }
-    },
+    message: records.message,
     publish(
       scratch: string,
       release: boolean,
       seal?: (pending: string) => void
     ) {
-      const selected = join(
-        scratch,
-        nativeTarget,
-        release ? 'release' : 'debug',
-        `lib${library}.dylib`
-      );
-      if (candidates.length !== 1 || candidates[0] !== selected)
-        throw new Error(
-          `${member}: expected exactly one Cargo cdylib artifact for ${library} at ${selected}, received ${candidates.length}. Check the target and profile.`
-        );
+      const selected = records.selected(scratch, release, filename);
       checkReservation();
       if (readdirSync(pending).length)
         throw new Error(
@@ -134,6 +104,7 @@ export function nativeStage(
           constants.COPYFILE_EXCL
         );
       }
+      checkAddon(readFileSync(join(pending, addon)), host);
       seal?.(pending);
       commit();
     },
@@ -169,7 +140,7 @@ export function reserveOutput(root: string, output: string, names: string[]) {
   function cleanup() {
     if (published) return;
     checkReservation();
-    rmSync(pending, { recursive: true, force: true });
+    rmSync(pending, { recursive: true, force: true, maxRetries: 3 });
   }
   try {
     // Invalidate only the configured output set. Never recursively delete an
@@ -187,6 +158,15 @@ export function reserveOutput(root: string, output: string, names: string[]) {
     }
   } catch (error) {
     cleanup();
+    if (
+      error instanceof Error &&
+      'code' in error &&
+      ['EPERM', 'EBUSY', 'EACCES'].includes(String(error.code))
+    )
+      throw new Error(
+        `Cannot replace ${output}. Close processes using the native files and retry.`,
+        { cause: error }
+      );
     throw error;
   }
   return {

@@ -1,7 +1,7 @@
 import { existsSync, realpathSync } from 'node:fs';
-import { dirname, join, relative } from 'node:path';
+import { dirname, join } from 'node:path';
 import type { discover } from './discovery';
-import { inside, manifestPath } from './options';
+import { nxRelative, inside, manifestPath } from './options';
 import type { Owner } from './targets';
 
 type Binding = NonNullable<ReturnType<typeof discover>[number]['binding']>;
@@ -13,7 +13,7 @@ export function nodeApiMetadata(
   { pkg, options }: Binding,
   ownerAt: (path: string) => Owner | undefined
 ) {
-  const file = relative(root, pkg.manifest_path);
+  const file = nxRelative(root, pkg.manifest_path);
   const targets = Array.isArray(pkg.targets)
     ? pkg.targets.filter(
         (target) =>
@@ -48,7 +48,7 @@ export function nodeApiMetadata(
     : local;
   if (matches.length !== 1 || !inside(root, matches[0].manifest_path)) {
     const choices = local
-      .map((dep) => relative(root, dep.manifest_path))
+      .map((dep) => nxRelative(root, dep.manifest_path))
       .sort();
     throw new Error(
       `${file}: select one direct local normal dependency inside the Nx root with nodeApi.semanticManifest (received ${
@@ -57,7 +57,7 @@ export function nodeApiMetadata(
     );
   }
   const [semantic] = matches;
-  const manifest = relative(root, semantic.manifest_path);
+  const manifest = nxRelative(root, semantic.manifest_path);
   const crate = ownerAt(dirname(manifest));
   if (!crate) {
     throw new Error(
@@ -65,7 +65,7 @@ export function nodeApiMetadata(
     );
   }
 
-  const packageJson = relative(
+  const packageJson = nxRelative(
     root,
     manifestPath(root, options.packageJson, 'package.json')
   );
