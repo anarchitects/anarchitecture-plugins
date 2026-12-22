@@ -8,16 +8,22 @@ You keep control of binding APIs, packaging and releases.
 
 The plugin has no generators or migrations.
 
+**Using the published 0.0.2 package?** Follow the
+[0.0.2 guide](https://github.com/anarchitects/anarchitecture-plugins/blob/nx-rust%400.0.2/packages/rust/README.md)
+for Cargo on macOS ARM64. For Node-API, Linux or Windows, use a release
+that includes these features or [install a local archive](#choose-one-installation-method)
+of this build.
+
 ## Compatibility
 
 Install `nx` and `@nx/devkit` in your workspace at the same stable version.
 Keep other first-party Nx packages aligned. Check which plugin you have
 before upgrading Nx.
 
-| Plugin                                                                         | Accepted versions of both peers |
-| ------------------------------------------------------------------------------ | ------------------------------- |
-| [Published 0.0.1](https://www.npmjs.com/package/@anarchitects/nx-rust/v/0.0.1) | `24.1.0` or `24.1.1`            |
-| Source build with updated peers                                                | `>=24.1.0 <25`                  |
+| Plugin                                                                                                                | Accepted versions of both peers |
+| --------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| [Published 0.0.1](https://www.npmjs.com/package/@anarchitects/nx-rust/v/0.0.1)                                        | `24.1.0` or `24.1.1`            |
+| [Published 0.0.2](https://github.com/anarchitects/anarchitecture-plugins/releases/tag/nx-rust%400.0.2) and this build | `>=24.1.0 <25`                  |
 
 The wider range applies only when the package's `peerDependencies` declare
 it. If you have 0.0.1, keep Nx on one of its two supported versions until
@@ -28,21 +34,25 @@ and [versioned guide](https://github.com/anarchitects/anarchitecture-plugins/blo
 
 Leave `target` unset to use the active Rust host on each machine. Run
 `rustc -vV` in the Cargo workspace to see its host triple. This build has
-been exercised on macOS ARM64 and Linux x64 with glibc. Windows MSVC,
-macOS x64, Linux ARM64 and musl still need separate verification. Versions
-0.0.1 and 0.0.2 require macOS ARM64 for inferred execution. Keep explicit
-targets for unsupported configurations. They take precedence over inference.
+run Cargo tasks and loaded a staged addon on macOS ARM64, Linux x64
+with glibc and Windows x64 with MSVC. macOS x64, Linux ARM64 with glibc,
+Linux x64 with musl and Windows ARM64 with MSVC remain unverified.
+Published 0.0.1 and 0.0.2 require macOS ARM64 for inferred execution.
+Keep explicit targets for unsupported configurations. They take precedence
+over inference.
 
-The following combinations were tested with Node.js 24.24.0 and Yarn's
-`node-modules` linker. The plugin does not require a specific Yarn version.
+The following combinations were tested on macOS ARM64 with Node.js
+24.24.0 and Yarn's `node-modules` linker. The plugin does not require a
+specific Yarn version.
 
 | Nx and devkit | Yarn   |
 | ------------- | ------ |
 | 24.1.0        | 4.19.0 |
 | 24.1.1        | 4.18.1 |
 
-Have Rust and Cargo 1.100.1 on `PATH`, edition 2024, resolver 3, a native
-linker and the SDK for your host. Install Clippy for lint and rustfmt for format.
+Have Rust and Cargo on `PATH`, a native linker and the SDK for your host.
+The checks used Rust and Cargo 1.100.1, edition 2024 and resolver 3.
+Install Clippy for lint and rustfmt for format.
 Each Cargo workspace needs a current `Cargo.lock` and locally available
 dependencies for **all** features and target conditions before registration.
 Use explicit targets for cross-compilation.
@@ -369,9 +379,19 @@ Use this option with a plugin build that supports `nodeApi`. Versions
 0.0.1 and 0.0.2 do not recognize it. By default it adds discovery metadata only.
 Keep your existing addon build, staging, loader, exports and package tasks.
 
-Suppose `packages/example` owns the npm package and its private binding
-depends on the library in `packages/example/rust`. Merge this registration
-into `nx.json`. All paths start at the Nx workspace root.
+Suppose `packages/example` owns the npm package `@sample/example` and
+its Nx project is `example-js`. Its private binding depends on the library
+in `packages/example/rust`. Pick the member key for your layout.
+
+| Layout | Binding key in `members`                    | npm manifest in `nodeApi.packageJson` |
+| ------ | ------------------------------------------- | ------------------------------------- |
+| Nested | `packages/example/bindings/napi/Cargo.toml` | `packages/example/package.json`       |
+| Split  | `bindings/node/Cargo.toml`                  | `packages/example/package.json`       |
+
+Merge the nested example below into the existing plugin entry in
+`nx.json`. For the split layout, substitute the second key and keep
+`projectName` and both `nodeApi` paths unchanged. All paths start at
+the Nx workspace root.
 
 ```json
 {
@@ -420,6 +440,10 @@ compatibility claim.
 
 ## Schedule binding tasks
 
+Choose one producer for the addon. Use `tasks` below to schedule a build
+you already own, or [use `native`](#build-and-stage-a-node-api-addon) to
+have Cargo build and stage the binding through the plugin.
+
 If the binding already has a target called `compile-addon` that writes
 the files for packaging, set `nodeApi.tasks` to this object in the
 registration above.
@@ -452,9 +476,12 @@ Explicit tasks and included package scripts keep their entire configuration.
 Set a key to another target name or `false` to rename or disable inference
 for it. If two plugins claim a target, rename it or use disjoint plugin filters.
 
-Keep assembly on the distribution. For example, an existing `assemble`
-target that reads `dist/addon` and writes `dist/package.json` can use
-this configuration. Merge the dependency into your existing target.
+Keep assembly on the distribution. A hand-authored package needs no JS
+plugin. Give it an Nx project in `packages/example/project.json` with
+`name` set to `example-js`. The following `targets.assemble` fragment
+assumes your workspace already has an `assemble.cjs` script that reads
+`dist/addon` and writes `dist/package.json`. If you already have an
+assembly target, merge just the dependency into it.
 
 ```json
 {
@@ -474,9 +501,10 @@ before removing `tasks`.
 ## Build and stage a Node-API addon
 
 Use this option with a plugin build that supports `nodeApi.native`.
-The published 0.0.1 and 0.0.2 versions do not support it. The packed
-native example was verified on macOS ARM64 with Nx 24.1.0, Yarn 4.19.0
-and the Node and Rust toolchain above.
+The published 0.0.1 and 0.0.2 versions do not support it. The examples
+below use Node.js 24.24.0 with Node-API 10. Building the addon requires
+the Rust toolchain. Installing a package that ships the matching prebuilt
+addon can work without a compiler.
 
 Keep the binding's existing `build.rs` with `napi_build::setup()`, its
 `#[napi]` exports, and its own TypeScript declarations. Cargo runs the
@@ -514,8 +542,9 @@ yarn nx run example-node:node-prepare
   compiler artifact by package ID, manifest, library and `cdylib` type.
   It checks the native library format and CPU before staging the `.dylib`,
   `.so` or `.dll` as `dist/example/example.node` with `dist/example/index.d.ts`.
-- `node-prepare` waits for that build. Keep the existing assembly
-  dependency shown above and read the files only after success.
+- `node-prepare` waits for that build. Keep the assembly dependency
+  shown above. Change your script to read `dist/example` instead of
+  `dist/addon` and consume the files only after success.
 
 The native option enables these tasks without a separate producer.
 Use `nodeApi.tasks` to rename them or disable test or preparation.
@@ -607,16 +636,31 @@ origin for an untrusted build.
 
 ### Keep the Node import stable
 
-Keep the public package name and exports in the npm project when moving
-a private binding. For example, compile the loader with `@nx/js:tsc` and
-make assembly wait for that task, `node-stage` and any separate browser
-build. Pack the addon, declarations and entry points together.
+Keep the public package name, exports and synchronous root import in the
+npm project. Make assembly wait for the JS build, `node-prepare` (or
+`node-stage` for local replay) and any separate browser build. Package
+the selected addon with its declarations, loader and entry points. Never
+include the local snapshot file. Keep each producer's output directory
+separate from the assembly directory.
 
-Your loader decides what happens when the addon cannot load. For a
-native-only Node package, the root and `/native` can load the same binary
-synchronously and fail on an unsupported host or a missing or unloadable
-binary. Expose browser assets separately, for example through `/wasm`.
-The plugin imposes no subpath names or fallback policy.
+The following two loader policies were tested with TypeScript 6.0.3
+and Yarn 4.19.0. Choose and implement the policy in your package.
+
+- **Native only** — A loader compiled with `@nx/js:tsc` 24.1.0 on Nx
+  24.1.0 exposes the same addon at the root and `/native`. Unsupported
+  hosts, missing files and unloadable binaries fail with diagnostics.
+  Separate browser assets can use a subpath such as `/wasm`.
+- **JavaScript fallback** — A distribution built with Nx, `@nx/js` and
+  `@nx/vite` 24.1.1 and Vite 8.0.9 selects native code on macOS ARM64
+  and JavaScript on Linux x64. On the native host, disabling addons or
+  supplying an unloadable binary selects JavaScript. A missing file
+  raises `MODULE_NOT_FOUND` so a packaging error stays visible.
+
+These are examples of package behavior. The plugin neither selects a
+loader nor publishes npm packages or Cargo crates. Your release process
+chooses the binaries for each platform, versions, tags and channels.
+If a clean install fails, check the installed export map, addon path and
+Node-API level, then match the binary to the consumer's OS, CPU and libc.
 
 After an export map change, rebuild the snapshot because the package
 manifest is a build input. Test the packed archive in a clean app without

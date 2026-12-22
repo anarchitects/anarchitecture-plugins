@@ -203,10 +203,9 @@ export function verifyGovernance(ws, plugin) {
   };
   checkChanges();
   run('explicit');
-  const digests = () =>
-    [library, addon].map((file) =>
-      createHash('sha256').update(bytes(file)).digest('hex')
-    );
+  const digest = (file) =>
+    createHash('sha256').update(bytes(file)).digest('hex');
+  const digests = () => [library, addon].map(digest);
   const expected = digests();
   const integration = registration(plugin);
   write('nx.json', { ...config, plugins: [integration, ...config.plugins] });
@@ -236,6 +235,7 @@ export function verifyGovernance(ws, plugin) {
   checkChanges();
   const inferred = run('inferred');
   assert.equal(inferred(chain[1]).args.status, 'success');
+  console.log('Inferred addon SHA-256', addon, digest(addon));
   const source = napi + '/src/lib.rs';
   const original = bytes(source);
   write(source, 'compile_error!("intentional Governance failure");');
