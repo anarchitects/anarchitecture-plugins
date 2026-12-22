@@ -85,10 +85,41 @@ export function outputValidator(context: CreateDependenciesContext) {
   const { projects } = context;
   const root = realpathSync(context.workspaceRoot);
   let claims: ReturnType<typeof claimsFor> | undefined;
+  function checkClaim(source: string, target: string, path: string) {
+    claims ??= claimsFor(context);
+    const canonical = path.normalize().toLowerCase();
+    for (const { other, key, claim, base } of claims) {
+      if (other === source && key === target) continue;
+      if (inside(base, canonical) || inside(canonical, base))
+        throw new Error(
+          `${source}:${target} output ${relative(
+            root,
+            path
+          )} overlaps ${other}:${key} (${claim}). Assign disjoint outputs or disable staging.`
+        );
+    }
+  }
   return (source: string, target: string, action: Action) => {
     const project = projects[source];
     const resolved = project.targets?.[target];
     const metadata = project.metadata;
+    const native = metadata?.nxRust?.nodeTasks?.native;
+    if (native?.build === target) {
+      if (
+        resolved?.cache ||
+        !isDeepStrictEqual(resolved?.outputs, [
+          '{workspaceRoot}/' + native.outputPath,
+        ])
+      ) {
+        throw new Error(
+          `${source}:${target} requires the declared native output directory and cache: false. Narrow targetDefaults.`
+        );
+      }
+      const directory = resolve(root, native.outputPath);
+      checkDestination(root, join(directory, native.addon));
+      checkClaim(source, target, directory);
+      return;
+    }
     if (!metadata?.nxRust?.selection)
       throw new Error('Missing cacheBuilds metadata');
     const policy = cachePolicy(
@@ -113,18 +144,7 @@ export function outputValidator(context: CreateDependenciesContext) {
         output.replace('{projectRoot}', () => project.root)
       );
       checkDestination(root, path);
-      claims ??= claimsFor(context);
-      const canonical = path.normalize().toLowerCase();
-      for (const { other, key, claim, base } of claims) {
-        if (other === source && key === target) continue;
-        if (inside(base, canonical) || inside(canonical, base))
-          throw new Error(
-            `${source}:${target} output ${relative(
-              root,
-              path
-            )} overlaps ${other}:${key} (${claim}). Assign disjoint outputs or remove cacheBuilds.`
-          );
-      }
+      checkClaim(source, target, path);
     }
   };
 }

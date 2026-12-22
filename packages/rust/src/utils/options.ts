@@ -29,6 +29,14 @@ export type NodeTasks = Partial<
   producer?: string;
 };
 
+export interface NativeOptions extends CargoOptions {
+  /** Dedicated directory relative to the Nx workspace. */
+  outputPath: string;
+  addon: string;
+  declarations?: string[];
+  profile?: 'dev' | 'release';
+}
+
 export interface RustMemberOptions {
   enabled?: boolean;
   projectName?: string;
@@ -40,6 +48,7 @@ export interface RustMemberOptions {
         packageJson: string;
         semanticManifest?: string;
         tasks?: NodeTasks;
+        native?: NativeOptions;
       };
   /** Opt in to one fixed, locally cacheable build selection per profile. */
   cacheBuilds?: CargoOptions;
@@ -188,7 +197,19 @@ export function selectors(
         'packageJson',
         'semanticManifest',
         'tasks',
+        'native',
       ]);
+      if (member.nodeApi.native !== undefined) {
+        fields(member.nodeApi.native, context + '.native', [
+          'outputPath',
+          'addon',
+          'declarations',
+          'profile',
+          'features',
+          'noDefaultFeatures',
+          'target',
+        ]);
+      }
       validateName(member.nodeApi.packageJson, context + '.packageJson');
       const { tasks } = member.nodeApi;
       if (tasks !== undefined) {

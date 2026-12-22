@@ -1,0 +1,9 @@
+[workspace]
+resolver = "3"
+members = ["engine", "packages/first/native", "crates/second"]
+
+[workspace.dependencies]
+engine = { path = "engine" }
+napi = { version = "=3.17.0", default-features = false, features = ["napi10"] }
+napi-derive = "=3.8.0"
+napi-build = "=2.7.0"

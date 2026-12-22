@@ -170,8 +170,9 @@ export function localEdges(
       }
       const action = expected.actions[target];
       if (
-        expected.selection &&
-        (action === 'build' || action === 'buildRelease')
+        expected.nodeTasks?.native?.build === target ||
+        (expected.selection &&
+          (action === 'build' || action === 'buildRelease'))
       ) {
         checkOutputs(source, target, action);
       } else if (resolved.cache) {
@@ -223,7 +224,7 @@ export function localEdges(
     }
   }
   for (const source of sources) {
-    const { nodeApi, nodeTasks } = projects[source].metadata!.nxRust;
+    const { nodeApi, nodeTasks } = projects[source].metadata?.nxRust ?? {};
     if (!nodeTasks) continue;
     const owner = checkNodeTasks(
       context,
