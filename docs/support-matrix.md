@@ -40,10 +40,11 @@ its [published manifest](https://registry.npmjs.org/@anarchitects/nx-rust/0.0.1)
 accepts only Nx and devkit 24.1.0 or 24.1.1. Use the same version of both
 packages in your workspace so the plugin shares your Nx installation.
 
-The [source build](../packages/rust/README.md#compatibility) accepts stable
-versions from 24.1.0, the earliest verified host, up to but excluding Nx 25.
-Install a plugin version that declares the wider range before upgrading
-beyond 24.1.1. Your existing registration and Cargo configuration still work.
+[0.0.2](https://github.com/anarchitects/anarchitecture-plugins/releases/tag/nx-rust%400.0.2)
+and the [source build](../packages/rust/README.md#compatibility) accept
+stable versions of both peers from 24.1.0 up to but excluding Nx 25.
+The host workspace supplies both. Moving to the wider range preserves
+existing registration and Cargo configuration.
 
 These tested combinations cover the minimum and latest stable Nx 24
 versions available on 21 December 2026. The plugin has no Yarn version
@@ -67,22 +68,45 @@ The packed consumer uses Nx and devkit 24.1.0, Node.js 24.24.0
 range above still applies. Published 0.0.1 and 0.0.2 retain their
 original macOS ARM64 execution limit.
 
-| Rust host                   | Cargo tasks and addon loading          | Local cache restoration                                      |
-| --------------------------- | -------------------------------------- | ------------------------------------------------------------ |
-| `aarch64-apple-darwin`      | Verified locally                       | Verified for eligible Cargo builds and selected addon copies |
-| `x86_64-unknown-linux-gnu`  | Verified in Debian x64 under emulation | Disabled                                                     |
-| `x86_64-pc-windows-msvc`    | Pending Windows runner verification    | Disabled                                                     |
-| `x86_64-apple-darwin`       | Unverified                             | Disabled                                                     |
-| `aarch64-unknown-linux-gnu` | Unverified                             | Disabled                                                     |
-| `x86_64-unknown-linux-musl` | Unverified                             | Disabled                                                     |
-| `aarch64-pc-windows-msvc`   | Unverified                             | Disabled                                                     |
+| Rust host                   | Cargo tasks and addon loading              | Local cache restoration                                      |
+| --------------------------- | ------------------------------------------ | ------------------------------------------------------------ |
+| `aarch64-apple-darwin`      | Verified on macOS 15 ARM64                 | Verified for eligible Cargo builds and selected addon copies |
+| `x86_64-unknown-linux-gnu`  | Verified on Ubuntu 24.04 x64 (glibc)       | Disabled                                                     |
+| `x86_64-pc-windows-msvc`    | Verified on Windows Server 2025 x64 (MSVC) | Disabled                                                     |
+| `x86_64-apple-darwin`       | Unverified                                 | Disabled                                                     |
+| `aarch64-unknown-linux-gnu` | Unverified                                 | Disabled                                                     |
+| `x86_64-unknown-linux-musl` | Unverified                                 | Disabled                                                     |
+| `aarch64-pc-windows-msvc`   | Unverified                                 | Disabled                                                     |
 
-The check builds a native library and executable, runs Cargo check,
-Clippy, rustfmt and tests, stages a release addon and loads it with
-no compiler on the search path. It checks failure cleanup and locally
+The [three hosted checks](https://github.com/anarchitects/anarchitecture-plugins/actions/runs/51109593722)
+each build a native library and executable, run Cargo check,
+Clippy, rustfmt and tests, stage a release addon and load it with
+no compiler on the search path. They check failure cleanup and locally
 restored file digests where caching is enabled. Each package still owns
 its distributed binaries, loader and JavaScript fallback. This check
 does not extend any consumer's supported platform list.
+
+### Node-API package integration
+
+These are tested combinations for the [opt-in binding](../packages/rust/README.md#identify-a-node-api-binding).
+Both use the Node-API, NAPI-RS and Rust versions above with TypeScript
+6.0.3 and Yarn 4.19.0. The Nx version in each row also applies to
+`@nx/devkit` and the listed first-party plugins.
+
+| Consumer                                                          | Nx and JS tooling                               | Installed package behavior                                                                                                                            |
+| ----------------------------------------------------------------- | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Native only](../tools/testing/rust-modeling/README.md)           | 24.1.0 with `@nx/js:tsc`                        | macOS ARM64 loads the addon through the root and `/native`. Unsupported hosts, missing files and unloadable binaries produce errors.                  |
+| [JavaScript fallback](../tools/testing/rust-governance/README.md) | 24.1.1 with `@nx/js`, `@nx/vite` and Vite 8.0.9 | macOS ARM64 loads the addon. Disabled or unloadable addons select JavaScript. A missing file fails. Linux x64 uses JavaScript even without the addon. |
+
+Both distributions own assembly, imports, declarations and rollback.
+The first exercises nested and split bindings. The second keeps the
+existing Rust library producer and replaces only the nested addon build.
+The [hand-authored option](../packages/rust/README.md#schedule-binding-tasks)
+also works without JS inference. Its scheduling check uses a stand-in
+producer. The native tests above use real Cargo builds.
+
+See the [Node-API verification results](audits/nx-rust-release-readiness/node-api.md)
+for archive identities, task order, limitations and the release preview.
 
 ## TypeScript 5 policy
 
