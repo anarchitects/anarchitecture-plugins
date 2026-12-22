@@ -2,7 +2,7 @@ import type { TargetConfiguration } from '@nx/devkit';
 import { dirname, join } from 'node:path';
 import type { discover } from './discovery';
 import { cachePolicy } from './cache';
-import { defaults, name, type Action } from './options';
+import { defaults, name, nodeDefaults, type Action } from './options';
 
 type Member = ReturnType<typeof discover>[number];
 type Names = Member['targetNames'];
@@ -75,7 +75,76 @@ export function inferTargets(
       metadata: { technologies: ['rust'], description: descriptions[action] },
     };
   }
-  return { targets, actions };
+  const tasks = member.binding?.options.tasks;
+  const nodeTasks = tasks && inferNodeTasks(member, owner, targets, tasks);
+  return { targets, actions, nodeTasks };
+}
+
+// Keep the declared files on their single real producer. These aggregate
+// targets schedule existing work and never own a second copy of the output.
+function inferNodeTasks(
+  member: Member,
+  owner: Owner,
+  targets: Record<string, TargetConfiguration>,
+  tasks: import('./options').NodeTasks
+) {
+  const { build, test, prepare, producer } = { ...nodeDefaults, ...tasks };
+  const aliases: Record<string, string> = {};
+  const inferred = new Set<string>();
+  const context = `${member.file} (${owner.project}) nodeApi.tasks`;
+  for (const target of [build, test, prepare]) {
+    if (!target) continue;
+    if (inferred.has(target) || Object.hasOwn(targets, target)) {
+      throw new Error(
+        `${context}: multiple actions claim ${target}. Rename or disable one action.`
+      );
+    }
+    inferred.add(target);
+  }
+  function schedule(
+    target: string | false,
+    dependency: string | false,
+    description: string
+  ) {
+    if (!target || owner.explicit.has(target)) return;
+    if (!dependency || dependency === target) {
+      throw new Error(
+        `${context}: ${target} needs a distinct producer. Configure the underlying target or disable this action.`
+      );
+    }
+    aliases[target] = dependency;
+    targets[target] = {
+      executor: 'nx:noop',
+      dependsOn: [dependency],
+      cache: false,
+      outputs: [],
+      metadata: { technologies: ['rust', 'node'], description },
+    };
+  }
+  const source = producer ?? member.targetNames.build;
+  schedule(build, source, 'Build the Node-API binding.');
+  schedule(test, member.targetNames.test, 'Test the Node-API binding.');
+  schedule(
+    prepare,
+    build || source,
+    'Wait for binding artifacts before assembly.'
+  );
+  const artifact =
+    prepare && Object.hasOwn(aliases, prepare)
+      ? build && owner.explicit.has(build)
+        ? build
+        : source
+      : undefined;
+  if (
+    source &&
+    Object.hasOwn(aliases, source) &&
+    (artifact || (build && Object.hasOwn(aliases, build)))
+  ) {
+    throw new Error(
+      `${context}: ${source} is an inferred alias. Select an independent producer.`
+    );
+  }
+  return { aliases, artifact };
 }
 
 const descriptions: Record<Action, string> = {

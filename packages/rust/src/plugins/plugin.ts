@@ -109,10 +109,15 @@ export const createNodes: CreateNodes<RustPluginOptions> = [
       const nodeApi =
         member.binding &&
         nodeApiMetadata(workspaceRoot, member.binding, ownerAt);
-      const { targets, actions } = inferTargets(member, owner, ownerAt, {
-        ...defaults,
-        ...options.targetNames,
-      });
+      const { targets, actions, nodeTasks } = inferTargets(
+        member,
+        owner,
+        ownerAt,
+        {
+          ...defaults,
+          ...options.targetNames,
+        }
+      );
       checkRegistrations(
         nxJsonConfiguration.plugins,
         name,
@@ -135,6 +140,7 @@ export const createNodes: CreateNodes<RustPluginOptions> = [
                   actions,
                   selection: member.selection,
                   ...(nodeApi && { nodeApi }),
+                  ...(nodeTasks && { nodeTasks }),
                 },
               },
             },

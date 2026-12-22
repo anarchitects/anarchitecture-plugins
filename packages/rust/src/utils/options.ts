@@ -16,12 +16,31 @@ export const defaults = {
 export type Action = keyof typeof defaults;
 type TargetNames = Partial<Record<Action, string | false>>;
 
+export const nodeDefaults = {
+  build: 'node-build',
+  test: 'node-test',
+  prepare: 'node-prepare',
+};
+
+export type NodeTasks = Partial<
+  Record<keyof typeof nodeDefaults, string | false>
+> & {
+  /** Existing binding target that produces the files for assembly. */
+  producer?: string;
+};
+
 export interface RustMemberOptions {
   enabled?: boolean;
   projectName?: string;
   targetNames?: TargetNames;
   /** Map this private binding to its distribution. Both paths are Nx-root-relative. */
-  nodeApi?: false | { packageJson: string; semanticManifest?: string };
+  nodeApi?:
+    | false
+    | {
+        packageJson: string;
+        semanticManifest?: string;
+        tasks?: NodeTasks;
+      };
   /** Opt in to one fixed, locally cacheable build selection per profile. */
   cacheBuilds?: CargoOptions;
 }
@@ -165,8 +184,28 @@ export function selectors(
     ]);
     if (member.nodeApi !== undefined && member.nodeApi !== false) {
       const context = file + ' nodeApi';
-      fields(member.nodeApi, context, ['packageJson', 'semanticManifest']);
+      fields(member.nodeApi, context, [
+        'packageJson',
+        'semanticManifest',
+        'tasks',
+      ]);
       validateName(member.nodeApi.packageJson, context + '.packageJson');
+      const { tasks } = member.nodeApi;
+      if (tasks !== undefined) {
+        fields(tasks, context + '.tasks', [
+          ...Object.keys(nodeDefaults),
+          'producer',
+        ]);
+        for (const [key, value] of Object.entries(tasks)) {
+          if (key !== 'producer' && value === false) continue;
+          validateName(value, context + '.tasks.' + key);
+          if (value === '__proto__' || /[\s:*?!^,]/.test(String(value))) {
+            throw new Error(
+              `${context}.tasks.${key} requires a literal target name`
+            );
+          }
+        }
+      }
       if (member.nodeApi.semanticManifest !== undefined)
         validateName(
           member.nodeApi.semanticManifest,
