@@ -22,7 +22,10 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { setImmediate } from 'node:timers/promises';
 import { packageArchive } from './package-archive.mjs';
 import { verifyGraph, workspace } from './rust-graph.mjs';
-import { verifyNative } from './rust-native.mjs';
+import { provisionRegistry, verifyNative } from './rust-native.mjs';
+import { verifyModeling } from './rust-modeling.mjs';
+
+const modeling = process.argv.includes('--modeling');
 
 const repo = resolve(import.meta.dirname, '../..');
 const temp = mkdtempSync(join(tmpdir(), 'nx-rust-'));
@@ -339,6 +342,7 @@ function verify(archive, nx, yarn, full) {
       packageManager: 'yarn@' + yarn,
       devDependencies: {
         ...host,
+        ...(modeling && { '@types/node': '20.19.9' }),
         typescript: '6.0.3',
       },
     })
@@ -441,6 +445,25 @@ function verify(archive, nx, yarn, full) {
   assert.equal(typeof createDependencies, 'function');
   assert.equal(createNodes, createNodesV2);
   assert.equal(createNodes[0], '**/Cargo.toml');
+  const bin = join(root, 'node_modules/nx', require('nx/package.json').bin.nx);
+  if (modeling || process.argv.includes('--node-api')) {
+    provisionRegistry(home);
+    for (const layout of modeling ? ['nested', 'split'] : ['native']) {
+      const dir = root + '-' + layout;
+      mkdirSync(dir);
+      symlinkSync(join(root, 'node_modules'), join(dir, 'node_modules'), 'dir');
+      const localEnv = {
+        ...env,
+        NX_PROFILE: join(dir, 'trace.json'),
+        NX_DISABLE_REMOTE_CACHE: 'true',
+      };
+      const ws = workspace(dir, bin, localEnv);
+      ws.write('package.json', pkg);
+      if (modeling) verifyModeling(ws, plugin, layout);
+      else verifyNative(ws, plugin, home, localEnv);
+    }
+    return;
+  }
   quickStart(root, run, specifier);
   assert.deepEqual(snapshot(root), before);
 
@@ -452,7 +475,6 @@ function verify(archive, nx, yarn, full) {
     join(root, 'nx.json'),
     JSON.stringify({ plugins: [{ plugin, options }] })
   );
-  const bin = join(root, 'node_modules/nx', require('nx/package.json').bin.nx);
   const cli = (...args) =>
     JSON.parse(
       run(process.execPath, [bin, 'show', ...args, '--json'], join(root, core))
@@ -516,20 +538,6 @@ function verify(archive, nx, yarn, full) {
     console.log(
       'Verified JS coexistence, Cargo edge, inferred check and explicit build override'
     );
-  }
-  if (process.argv.includes('--node-api')) {
-    const dir = root + '-native';
-    mkdirSync(dir);
-    symlinkSync(join(root, 'node_modules'), join(dir, 'node_modules'), 'dir');
-    const localEnv = {
-      ...env,
-      NX_PROFILE: join(dir, 'trace.json'),
-      NX_DISABLE_REMOTE_CACHE: 'true',
-    };
-    const ws = workspace(dir, bin, localEnv);
-    ws.write('package.json', pkg);
-    verifyNative(ws, plugin, home, localEnv);
-    return;
   }
   if (!full) {
     console.log(`Smoke passed for Nx/devkit ${nx} and Yarn ${yarn}`);
@@ -672,7 +680,7 @@ try {
       tool === 'ld' ? JSON.parse(info).version : info.split('\n')[0]
     );
   }
-  const native = process.argv.includes('--node-api');
+  const native = modeling || process.argv.includes('--node-api');
   const full = mode === 'full' && !native;
   if (full) nativeCheck();
   if (native) {
