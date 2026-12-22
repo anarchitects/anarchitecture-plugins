@@ -336,8 +336,9 @@ one implicit edge because workspace settings and locks can change resolution
 without changing a member manifest. Check the task schedule separately.
 
 Keep edges from npm or Python distributions to their input projects in
-the distribution's `implicitDependencies`. Binding metadata does not add
-these edges or assign release roles. Keep project edges and task order separate. The following
+the distribution's `implicitDependencies` unless you opt into the
+[Node-API tasks](#schedule-binding-tasks) below. Discovery alone adds no
+distribution edge. Keep project edges and task order separate. The following
 layouts can all use the same Nx project name `core-native`.
 
 | Layout | Crate root                      | Consumer-owned relationships                                                                                                                      |
@@ -358,7 +359,7 @@ relationships. The plugin supplies no Node-API, WASM or Python packaging.
 ## Identify a Node-API binding
 
 Use this option with a plugin build that supports `nodeApi`. Versions
-0.0.1 and 0.0.2 do not recognize it. It adds discovery metadata only.
+0.0.1 and 0.0.2 do not recognize it. By default it adds discovery metadata only.
 Keep your existing addon build, staging, loader, exports and package tasks.
 
 Suppose `packages/example` owns the npm package and its private binding
@@ -409,6 +410,59 @@ The reference manifests use Node-API 10 with `napi` 3.17.0, `napi-derive`
 required pins. Discovery uses offline Cargo metadata on the hosts above.
 It requires no NAPI-RS CLI or Nx JS plugin and makes no native binary
 compatibility claim.
+
+## Schedule binding tasks
+
+If the binding already has a target called `compile-addon` that writes
+the files for packaging, set `nodeApi.tasks` to this object in the
+registration above.
+
+```json
+{
+  "producer": "compile-addon"
+}
+```
+
+Declare the files on that target, for example with
+`"outputs": ["{workspaceRoot}/dist/addon"]`. Keep its existing command,
+inputs, cache policy and prerequisites, including any required semantic
+builds. The plugin adds an edge from `example-js` to `example-node`. Cargo
+dependencies already connect the binding to the semantic crate and any
+shared Rust crates. Declare other shared glue and app dependencies through
+your existing JS imports or Nx project dependencies.
+
+| Key       | Default target | Waits for                                                          |
+| --------- | -------------- | ------------------------------------------------------------------ |
+| `build`   | `node-build`   | `producer`, defaulting to the member's Cargo build target          |
+| `test`    | `node-test`    | The member's Cargo test target                                     |
+| `prepare` | `node-prepare` | The binding build, or the producer directly if `build` is disabled |
+
+These are uncached scheduling targets. They do not generate or stage files.
+The ordinary inferred Cargo build discards its temporary files. Select a
+producer with declared outputs or set `prepare` to `false`. If the binding
+already owns `node-build` with declared outputs, use `"tasks": {}`.
+Explicit tasks and included package scripts keep their entire configuration.
+Set a key to another target name or `false` to rename or disable inference
+for it. If two plugins claim a target, rename it or use disjoint plugin filters.
+
+Keep assembly on the distribution. For example, an existing `assemble`
+target that reads `dist/addon` and writes `dist/package.json` can use
+this configuration. Merge the dependency into your existing target.
+
+```json
+{
+  "command": "node assemble.cjs",
+  "dependsOn": [{ "projects": ["example-node"], "target": "node-prepare" }],
+  "outputs": ["{workspaceRoot}/dist/package.json"],
+  "cache": false
+}
+```
+
+Make the app depend on the distribution and order its smoke test after
+`example-js:assemble`. Check the schedule with `yarn nx run example-js:assemble --graph`.
+Keep loaders, exports and package identity in the distribution. To return
+to manual scheduling, restore explicit project and task dependencies
+before removing `tasks`.
 
 ## Migrate and roll back
 

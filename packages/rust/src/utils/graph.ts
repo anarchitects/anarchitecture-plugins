@@ -6,9 +6,11 @@ import {
   type PluginConfiguration,
 } from '@nx/devkit';
 import { existsSync, realpathSync } from 'node:fs';
-import { join, matchesGlob, relative } from 'node:path';
+import { dirname, join, matchesGlob, relative } from 'node:path';
 import { inside } from './options';
 import { outputValidator } from './outputs';
+import type { inferTargets } from './targets';
+import type { nodeApiMetadata } from './node-api';
 
 // Nx exposes the final identity, but not a name overwritten by a later
 // provider. Don't overwrite a possible earlier claim on a Cargo manifest.
@@ -65,6 +67,61 @@ function manifestOwners(
     owners.set(manifest, name);
   }
   return owners;
+}
+
+function checkNodeTasks(
+  context: CreateDependenciesContext,
+  source: string,
+  { distribution }: ReturnType<typeof nodeApiMetadata>,
+  {
+    aliases,
+    artifact,
+  }: NonNullable<ReturnType<typeof inferTargets>['nodeTasks']>,
+  providers: string[]
+) {
+  const { projects } = context;
+  const owner = distribution.project;
+  const project = projects[source];
+  if (projects[owner]?.root !== dirname(distribution.packageJson)) {
+    throw new Error(
+      `${source}: expected ${owner} at ${distribution.packageJson}. Register the distribution as an Nx project and align its name.`
+    );
+  }
+  for (const [target, dependency] of Object.entries(aliases)) {
+    const resolved = project.targets?.[target];
+    if (
+      resolved?.executor !== 'nx:noop' ||
+      resolved.cache ||
+      resolved.outputs?.length ||
+      resolved.dependsOn?.length !== 1 ||
+      resolved.dependsOn[0] !== dependency ||
+      resolved.options?.command ||
+      resolved.options?.commands
+    ) {
+      throw new Error(
+        `${source}:${target} conflicts with the binding task among ${providers.join(
+          ', '
+        )}. Rename or disable it in nodeApi.tasks, narrow targetDefaults or filter competing plugins.`
+      );
+    }
+    if (!Object.hasOwn(project.targets ?? {}, dependency)) {
+      throw new Error(
+        `${source}:${target} needs ${source}:${dependency}. Declare the target or adjust nodeApi.tasks.`
+      );
+    }
+  }
+  if (artifact) {
+    const producer = project.targets?.[artifact];
+    if (
+      !producer?.outputs?.some((output) => output && !output.startsWith('!')) ||
+      producer.executor === 'nx:noop'
+    ) {
+      throw new Error(
+        `${source}:${artifact} must declare outputs for ${owner}. Select a binding producer in nodeApi.tasks or disable prepare.`
+      );
+    }
+  }
+  return owner;
 }
 
 export function localEdges(
@@ -138,6 +195,11 @@ export function localEdges(
   });
   const owners = manifestOwners(root, projects, selected);
   const edges: ImplicitDependency[] = [];
+  function connect(source: string, target: string) {
+    const edge = { source, target, type: DependencyType.implicit } as const;
+    validateDependency(edge, context);
+    edges.push(edge);
+  }
   for (const { source, file, dependencies } of members) {
     if (owners.get(join(root, file)) !== source) {
       throw new Error(
@@ -157,9 +219,29 @@ export function localEdges(
       }
       // A shared lock or workspace manifest can change the resolution without
       // changing the member file. Rebuild the union from every fresh snapshot.
-      const edge = { source, target, type: DependencyType.implicit } as const;
-      validateDependency(edge, context);
-      edges.push(edge);
+      connect(source, target);
+    }
+  }
+  for (const source of sources) {
+    const { nodeApi, nodeTasks } = projects[source].metadata!.nxRust;
+    if (!nodeTasks) continue;
+    const owner = checkNodeTasks(
+      context,
+      source,
+      nodeApi,
+      nodeTasks,
+      registrations ?? [provider]
+    );
+    if (edges.some((edge) => edge.source === source && edge.target === owner)) {
+      throw new Error(
+        `${source} already depends on ${owner}. Separate the Cargo and distribution projects or remove nodeApi.tasks.`
+      );
+    }
+    if (
+      !projects[owner].implicitDependencies?.includes(source) &&
+      !edges.some((edge) => edge.source === owner && edge.target === source)
+    ) {
+      connect(owner, source);
     }
   }
   return edges;

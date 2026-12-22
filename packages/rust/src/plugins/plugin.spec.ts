@@ -13,7 +13,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import type { RustPluginOptions } from '../utils/options';
+import type { NodeTasks, RustPluginOptions } from '../utils/options';
 import { createNodes, createNodesV2, createDependencies, name } from './plugin';
 
 const manifest = 'Cargo.toml';
@@ -806,6 +806,130 @@ describe('opt-in Node-API discovery', () => {
       packageName: '@sample/renamed',
       project: 'js-owner',
     });
+  });
+
+  async function scheduled(tasks: NodeTasks) {
+    const result = await graph({
+      targetNames: { test: 'verify-rust' },
+      members: { [manifest]: { nodeApi: { packageJson, tasks } } },
+    });
+    result.projects.distribution = { root: 'js' };
+    return { ...result, targets: result.projects['rust-parent'].targets! };
+  }
+
+  it('connects the owning distribution and schedules renamed tasks without claiming files', async () => {
+    const { projects, edges, targets } = await scheduled({
+      build: 'compile',
+      test: 'verify',
+      prepare: 'ready',
+      producer: 'native',
+    });
+    targets.native = {
+      executor: 'nx:run-commands',
+      outputs: ['{projectRoot}/dist/native'],
+    };
+    expect(targets.compile).toMatchObject({
+      dependsOn: ['native'],
+      cache: false,
+      outputs: [],
+      executor: 'nx:noop',
+    });
+    expect(targets.verify.dependsOn).toEqual(['verify-rust']);
+    expect(targets.ready.dependsOn).toEqual(['compile']);
+    expect(edges()).toContainEqual({
+      source: 'distribution',
+      target: 'rust-parent',
+      type: 'implicit',
+    });
+    projects.distribution.implicitDependencies = ['rust-parent'];
+    expect(edges()).toHaveLength(1);
+    projects.distribution.root = 'other';
+    expect(edges).toThrow(/distribution.*js\/package.json/);
+  });
+
+  it('keeps explicit binding tasks and included package scripts authoritative', async () => {
+    write(
+      'project.json',
+      JSON.stringify({
+        name: 'rust-parent',
+        targets: { 'node-build': { command: 'node build.js' } },
+      })
+    );
+    write(
+      'package.json',
+      JSON.stringify({ scripts: { 'node-test': 'node test.js' } })
+    );
+    const { targets, edges } = await scheduled({});
+    expect(targets['node-build']).toBeUndefined();
+    expect(targets['node-test']).toBeUndefined();
+    expect(targets['node-prepare'].dependsOn).toEqual(['node-build']);
+    targets['node-build'] = {
+      executor: 'nx:run-commands',
+      outputs: ['{projectRoot}/dist'],
+    };
+    expect(edges()).toHaveLength(2);
+  });
+
+  it('allows direct producer scheduling and requires declared outputs only for inferred preparation', async () => {
+    const { targets, edges } = await scheduled({
+      build: false,
+      test: false,
+      producer: 'stage',
+    });
+    expect(targets['node-build']).toBeUndefined();
+    expect(targets['node-test']).toBeUndefined();
+    expect(targets['node-prepare'].dependsOn).toEqual(['stage']);
+    expect(edges).toThrow(/needs rust-parent:stage/);
+    targets.stage = { executor: 'nx:run-commands', outputs: [] };
+    expect(edges).toThrow(/stage must declare outputs/);
+    expect((await scheduled({})).edges).toThrow(
+      /cargo-build must declare outputs/
+    );
+    expect((await scheduled({ prepare: false })).edges()).toHaveLength(2);
+  });
+
+  it('rejects a replaced alias even if its executor name survives merging', async () => {
+    const { targets, edges } = await scheduled({ prepare: false });
+    targets['node-build'].dependsOn = ['unexpected'];
+    expect(edges).toThrow(/node-build.*nx-rust.*other.*filter/);
+  });
+
+  it('does not make the semantic crate depend on its own binding', async () => {
+    write('nested/lib/package.json', '{"name":"@sample/core"}');
+    const { edges } = await graph({
+      members: {
+        [manifest]: {
+          nodeApi: {
+            packageJson: 'nested/lib/package.json',
+            tasks: { prepare: false },
+          },
+        },
+      },
+    });
+    expect(edges).toThrow(/rust-parent already depends on @sample\/core/);
+  });
+
+  it('requires an enabled test producer unless the binding test is opted out', async () => {
+    const config = (tasks: NodeTasks): RustPluginOptions => ({
+      targetNames: { test: false },
+      members: { [manifest]: { nodeApi: { packageJson, tasks } } },
+    });
+    await expect(graph(config({ prepare: false }))).rejects.toThrow(
+      /node-test needs a distinct producer/
+    );
+    const { projects } = await graph(config({ prepare: false, test: false }));
+    expect(projects['rust-parent'].targets).not.toHaveProperty('node-test');
+  });
+
+  it.each([
+    [{ build: 'cargo-build' }, /multiple actions/],
+    [{ build: 'node-test' }, /multiple actions/],
+    [{ producer: 'node-prepare' }, /independent producer/],
+    [{ producer: 'node-build' }, /distinct producer/],
+    [{ prepare: '^build' }, /literal target name/],
+    [{ test: '' }, /nonempty/],
+  ] as const)('rejects ambiguous task settings %j', async (tasks, error) => {
+    await expect(scheduled(tasks)).rejects.toThrow(error);
   });
 
   it('keeps the manifest alias separate from the import, package and Nx names', async () => {

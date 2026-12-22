@@ -12,6 +12,7 @@ import {
 } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { verifySplitTasks, prepareNestedTasks } from './rust-targets.mjs';
+import { verifyNodeTasks } from './rust-node-tasks.mjs';
 import { verifyExecution } from './rust-execution.mjs';
 import { verifyCache } from './rust-cache.mjs';
 import { verifyRollback } from './rust-rollback.mjs';
@@ -189,7 +190,7 @@ export function verifyGraph({ root, bin, env, plugin, nx, core, metamodel }) {
     fixture.write('package.json', ws.read('package.json'));
     return fixture;
   }
-  nodeApiDiscovery(isolated('node-api'), plugin);
+  nodeApiDiscovery(isolated, plugin, join(root, 'yarn.lock'));
   distributions(isolated('nested'), plugin);
   const split = isolated('split', {
     ...env,
@@ -248,7 +249,8 @@ export function verifyGraph({ root, bin, env, plugin, nx, core, metamodel }) {
 
 // Exercise the packed guide against real Cargo resolution. A local stand-in
 // supplies only the napi package identity so discovery needs no registry.
-function nodeApiDiscovery({ root, write, read, cargo, graph, check }, plugin) {
+function nodeApiDiscovery(isolated, plugin, lockfile) {
+  const { root, write, read, cargo, graph, check } = isolated('node-api');
   const guide = readFileSync(
     join(root, 'node_modules', plugin, 'README.md'),
     'utf8'
@@ -355,6 +357,19 @@ shared.workspace = true
     assert.equal(readFileSync(join(root, path, 'Cargo.toml'), 'utf8'), source);
     assert.equal(readFileSync(join(root, 'Cargo.lock'), 'utf8'), lock);
     assert(!existsSync(join(root, 'target')));
+    const ws = isolated(path === nested ? 'node-nested' : 'node-split');
+    for (const dir of [
+      'packages',
+      'support',
+      'shared',
+      'Cargo.toml',
+      'Cargo.lock',
+      ...(path === nested ? [] : ['bindings']),
+    ]) {
+      cpSync(join(root, dir), join(ws.root, dir), { recursive: true });
+    }
+    if (path === nested) cpSync(lockfile, join(ws.root, 'yarn.lock'));
+    verifyNodeTasks(ws, registration, path, section);
   }
   console.log(
     'Verified packed Node-API discovery across relocation and rebranding'
