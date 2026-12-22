@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
   cpSync,
+  existsSync,
   mkdirSync,
   readFileSync,
   renameSync,
@@ -188,6 +189,7 @@ export function verifyGraph({ root, bin, env, plugin, nx, core, metamodel }) {
     fixture.write('package.json', ws.read('package.json'));
     return fixture;
   }
+  nodeApiDiscovery(isolated('node-api'), plugin);
   distributions(isolated('nested'), plugin);
   const split = isolated('split', {
     ...env,
@@ -242,6 +244,121 @@ export function verifyGraph({ root, bin, env, plugin, nx, core, metamodel }) {
   assert(owner.targets.verify);
   assert.equal(owner.metadata?.nxRust, undefined);
   if (nx === '24.1.1') boundaries(ws, registration, core, metamodel);
+}
+
+// Exercise the packed guide against real Cargo resolution. A local stand-in
+// supplies only the napi package identity so discovery needs no registry.
+function nodeApiDiscovery({ root, write, read, cargo, graph, check }, plugin) {
+  const guide = readFileSync(
+    join(root, 'node_modules', plugin, 'README.md'),
+    'utf8'
+  );
+  const section = guide.split('## Identify a Node-API binding')[1];
+  const registration = JSON.parse(
+    section.split('```json\n')[1].split('\n```')[0]
+  );
+  const members = registration.plugins[0].options.members;
+  const nested = 'packages/example/bindings/napi';
+  const owner = 'packages/example';
+  const binding = members[nested + '/Cargo.toml'];
+  const distribution = {
+    name: '@sample/example',
+    nx: { name: 'example-js' },
+    exports: { '.': './loader.js' },
+  };
+  const loader = 'throw new Error("Discovery executed the loader");';
+  write(owner + '/package.json', distribution);
+  write(owner + '/project.json', { name: 'example-js' });
+  write(owner + '/loader.js', loader);
+  write(owner + '/rust/project.json', { name: 'semantic' });
+  write(nested + '/project.json', { name: 'example-node' });
+  write(
+    nested + '/build.rs',
+    'compile_error!("Discovery compiled the binding");'
+  );
+  write(nested + '/src/lib.rs', '');
+  for (const [dir, name] of [
+    ['support/napi', 'napi'],
+    ['shared', 'shared'],
+  ]) {
+    write(dir + '/Cargo.toml', manifest(name));
+    write(dir + '/src/lib.rs', '');
+  }
+  write(owner + '/rust/src/lib.rs', '');
+  for (const path of [nested, 'bindings/node']) {
+    if (path !== nested) {
+      mkdirSync(join(root, 'bindings'));
+      renameSync(join(root, nested), join(root, path));
+      delete members[nested + '/Cargo.toml'];
+      members[path + '/Cargo.toml'] = binding;
+    }
+    const name = path === nested ? 'original' : 'branded-core';
+    write(owner + '/rust/Cargo.toml', manifest(name));
+    write(
+      'Cargo.toml',
+      `[workspace]
+resolver = "3"
+members = ["${path}", "packages/example/rust", "support/napi", "shared"]
+[workspace.dependencies]
+my-engine = { package = "${name}", path = "packages/example/rust" }
+api = { package = "napi", path = "support/napi" }
+shared = { path = "shared" }
+`
+    );
+    const source =
+      manifest('private-addon') +
+      `publish = false
+[lib]
+name = "adapter"
+crate-type = ["cdylib"]
+[dependencies]
+my-engine.workspace = true
+api.workspace = true
+shared.workspace = true
+`;
+    write(path + '/Cargo.toml', source);
+    cargo('generate-lockfile', '--offline');
+    const lock = readFileSync(join(root, 'Cargo.lock'), 'utf8');
+    if (path === nested) {
+      const ambiguous = structuredClone(registration);
+      delete ambiguous.plugins[0].options.members[path + '/Cargo.toml'].nodeApi
+        .semanticManifest;
+      write('nx.json', ambiguous);
+      const error = check(['show', 'projects', '--verbose'], 1);
+      assert.match(error, /nodeApi\.semanticManifest/);
+      assert.match(error, /packages\/example\/rust\/Cargo.toml/);
+      assert.match(error, /shared\/Cargo.toml/);
+    }
+    write('nx.json', registration);
+    const { nodes } = graph();
+    const project = nodes['example-node'].data;
+    assert.equal(project.root, path);
+    assert.equal(project.metadata.cargo.packageName, 'private-addon');
+    assert.deepEqual(project.metadata.nxRust.nodeApi, {
+      target: 'adapter',
+      semantic: {
+        manifest: owner + '/rust/Cargo.toml',
+        packageName: name,
+        dependencyName: 'my_engine',
+        alias: 'my-engine',
+        project: 'semantic',
+      },
+      distribution: {
+        packageJson: owner + '/package.json',
+        packageName: distribution.name,
+        project: 'example-js',
+      },
+    });
+    assert.equal(nodes['example-js'].data.root, owner);
+    assert.deepEqual(read(owner + '/package.json'), distribution);
+    assert.equal(readFileSync(join(root, owner, 'loader.js'), 'utf8'), loader);
+    assert.equal(readFileSync(join(root, path, 'Cargo.toml'), 'utf8'), source);
+    assert.equal(readFileSync(join(root, 'Cargo.lock'), 'utf8'), lock);
+    assert(!existsSync(join(root, 'target')));
+  }
+  console.log(
+    'Verified packed Node-API discovery across relocation and rebranding'
+  );
 }
 
 function competingProviders(ws, registration, core) {

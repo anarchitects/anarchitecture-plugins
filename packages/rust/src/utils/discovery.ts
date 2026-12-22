@@ -1,4 +1,4 @@
-import { readFileSync, realpathSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
 import { parse } from 'smol-toml';
 import { locateWorkspace, readWorkspace } from './cargo';
@@ -31,7 +31,6 @@ export function discover(
   files: readonly string[],
   options: RustPluginOptions
 ) {
-  root = realpathSync(root);
   const { candidates, roots, overrides } = selectors(root, files, options);
   // One invocation owns one snapshot. Never retain resolution across graph rebuilds.
   const visited = new Set<string>();
@@ -106,6 +105,7 @@ export function discover(
         file,
         root: relative(root, dirname(path)) || '.',
         projectName: member?.projectName,
+        binding: member?.nodeApi ? { pkg, options: member.nodeApi } : undefined,
         selection:
           member?.cacheBuilds &&
           buildSelection(pkg, inferred, member.cacheBuilds),

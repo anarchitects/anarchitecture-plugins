@@ -20,6 +20,8 @@ export interface RustMemberOptions {
   enabled?: boolean;
   projectName?: string;
   targetNames?: TargetNames;
+  /** Map this private binding to its distribution. Both paths are Nx-root-relative. */
+  nodeApi?: false | { packageJson: string; semanticManifest?: string };
   /** Opt in to one fixed, locally cacheable build selection per profile. */
   cacheBuilds?: CargoOptions;
 }
@@ -80,26 +82,32 @@ export function inside(root: string, path: string): boolean {
   return part !== '..' && !part.startsWith('..' + sep) && !isAbsolute(part);
 }
 
-export function manifestPath(root: string, file: string): string {
+export function manifestPath(
+  root: string,
+  file: string,
+  filename: 'Cargo.toml' | 'package.json' = 'Cargo.toml'
+): string {
   validateName(file, 'Manifest path');
   if (
     isAbsolute(file) ||
-    basename(file) !== 'Cargo.toml' ||
+    basename(file) !== filename ||
     !inside(root, resolve(root, file))
   ) {
-    throw new Error(`${file}: use an Nx-root-relative path to Cargo.toml`);
+    throw new Error(`${file}: use an Nx-root-relative path to ${filename}`);
   }
   let path: string;
   try {
     path = realpathSync(resolve(root, file));
   } catch (error) {
     throw new Error(
-      `${file}: cannot resolve Cargo manifest (${error}). Check the path relative to the Nx root.`
+      `${file}: cannot resolve ${
+        filename === 'Cargo.toml' ? 'Cargo manifest' : filename
+      } (${error}). Check the path relative to the Nx root.`
     );
   }
-  if (!inside(root, path) || basename(path) !== 'Cargo.toml') {
+  if (!inside(root, path) || basename(path) !== filename) {
     throw new Error(
-      `${file} resolves to ${path}. Select a Cargo.toml inside the Nx root.`
+      `${file} resolves to ${path}. Select a ${filename} inside the Nx root.`
     );
   }
   return path;
@@ -153,7 +161,18 @@ export function selectors(
       'enabled',
       'targetNames',
       'cacheBuilds',
+      'nodeApi',
     ]);
+    if (member.nodeApi !== undefined && member.nodeApi !== false) {
+      const context = file + ' nodeApi';
+      fields(member.nodeApi, context, ['packageJson', 'semanticManifest']);
+      validateName(member.nodeApi.packageJson, context + '.packageJson');
+      if (member.nodeApi.semanticManifest !== undefined)
+        validateName(
+          member.nodeApi.semanticManifest,
+          context + '.semanticManifest'
+        );
+    }
     if (member.cacheBuilds !== undefined)
       fields(member.cacheBuilds, file + ' cacheBuilds', [
         'features',

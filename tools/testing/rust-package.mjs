@@ -9,6 +9,7 @@ import {
   readFileSync,
   readdirSync,
   realpathSync,
+  renameSync,
   copyFileSync,
   rmSync,
   symlinkSync,

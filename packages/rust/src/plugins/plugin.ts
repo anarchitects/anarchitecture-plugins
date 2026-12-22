@@ -3,9 +3,10 @@ import {
   type CreateNodes,
   type CreateDependencies,
 } from '@nx/devkit';
-import { existsSync } from 'node:fs';
+import { existsSync, realpathSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { discover } from '../utils/discovery';
+import { nodeApiMetadata } from '../utils/node-api';
 import { checkRegistrations, localEdges } from '../utils/graph';
 import {
   name,
@@ -29,7 +30,7 @@ function explicitProject(workspaceRoot: string, root: string) {
     resolve(workspaceRoot, config.root) !== resolve(directory)
   ) {
     throw new Error(
-      `${project} claims ${config.root}, but Cargo owns ${root}. Align the project root or separate the projects.`
+      `${project} claims ${config.root}, but its directory is ${root}. Align the project root or separate the projects.`
     );
   }
   if (
@@ -46,6 +47,7 @@ function explicitProject(workspaceRoot: string, root: string) {
   );
   return {
     name: projectName ?? packageJson?.nx?.name ?? packageJson?.name,
+    packageName: packageJson?.name,
     explicit: new Set([
       ...Object.keys(config?.targets ?? {}),
       ...Object.keys(packageJson?.nx?.targets ?? {}),
@@ -57,12 +59,17 @@ function explicitProject(workspaceRoot: string, root: string) {
 export const createNodes: CreateNodes<RustPluginOptions> = [
   '**/Cargo.toml',
   (files, options = {}, { workspaceRoot, nxJsonConfiguration }) => {
+    workspaceRoot = realpathSync(workspaceRoot);
     const names = new Map<string, string>();
     const members = discover(workspaceRoot, files, options);
     const owners = new Map<string, Owner>();
     const resolved = members.map((member) => {
       const { file, root, projectName, cargo, targetNames } = member;
-      const { name: owner, explicit } = explicitProject(workspaceRoot, root);
+      const {
+        name: owner,
+        explicit,
+        packageName,
+      } = explicitProject(workspaceRoot, root);
       if (owner && projectName && owner !== projectName) {
         throw new Error(
           `${file}: configured project ${projectName} conflicts with explicit owner ${owner}. Update the member mapping.`
@@ -76,7 +83,7 @@ export const createNodes: CreateNodes<RustPluginOptions> = [
           )} both claim ${project}. Assign unique project names.`
         );
       names.set(project, file);
-      const identity = { project, explicit, targetNames };
+      const identity = { project, explicit, targetNames, packageName };
       owners.set(root, identity);
       return { member, owner: identity };
     });
@@ -85,9 +92,13 @@ export const createNodes: CreateNodes<RustPluginOptions> = [
       const owner = owners.get(root);
       if (owner) return owner;
       if (!inside(workspaceRoot, resolve(workspaceRoot, root))) return;
-      const { name: project, explicit } = explicitProject(workspaceRoot, root);
+      const {
+        name: project,
+        explicit,
+        packageName,
+      } = explicitProject(workspaceRoot, root);
       if (!project) return;
-      const external = { project, explicit };
+      const external = { project, explicit, packageName };
       owners.set(root, external);
       return external;
     }
@@ -95,6 +106,9 @@ export const createNodes: CreateNodes<RustPluginOptions> = [
     return resolved.map(({ member, owner }) => {
       const { file, root, cargo } = member;
       const { project } = owner;
+      const nodeApi =
+        member.binding &&
+        nodeApiMetadata(workspaceRoot, member.binding, ownerAt);
       const { targets, actions } = inferTargets(member, owner, ownerAt, {
         ...defaults,
         ...options.targetNames,
@@ -115,7 +129,13 @@ export const createNodes: CreateNodes<RustPluginOptions> = [
               targets,
               metadata: {
                 cargo,
-                nxRust: { project, root, actions, selection: member.selection },
+                nxRust: {
+                  project,
+                  root,
+                  actions,
+                  selection: member.selection,
+                  ...(nodeApi && { nodeApi }),
+                },
               },
             },
           },

@@ -336,8 +336,8 @@ one implicit edge because workspace settings and locks can change resolution
 without changing a member manifest. Check the task schedule separately.
 
 Keep edges from npm or Python distributions to their input projects in
-the distribution's `implicitDependencies`. The plugin assigns no binding
-or release roles. Keep project edges and task order separate. The following
+the distribution's `implicitDependencies`. Binding metadata does not add
+these edges or assign release roles. Keep project edges and task order separate. The following
 layouts can all use the same Nx project name `core-native`.
 
 | Layout | Crate root                      | Consumer-owned relationships                                                                                                                      |
@@ -354,6 +354,61 @@ containing it. Declare shared inputs and producer targets explicitly on
 consumer tasks. Use `dependsOn` to wait for each binding build before
 assembly and for assembly before smoke tests. These are ordinary project
 relationships. The plugin supplies no Node-API, WASM or Python packaging.
+
+## Identify a Node-API binding
+
+Use this option with a plugin build that supports `nodeApi`. Versions
+0.0.1 and 0.0.2 do not recognize it. It adds discovery metadata only.
+Keep your existing addon build, staging, loader, exports and package tasks.
+
+Suppose `packages/example` owns the npm package and its private binding
+depends on the library in `packages/example/rust`. Merge this registration
+into `nx.json`. All paths start at the Nx workspace root.
+
+```json
+{
+  "plugins": [
+    {
+      "plugin": "@anarchitects/nx-rust",
+      "options": {
+        "members": {
+          "packages/example/bindings/napi/Cargo.toml": {
+            "projectName": "example-node",
+            "nodeApi": {
+              "packageJson": "packages/example/package.json",
+              "semanticManifest": "packages/example/rust/Cargo.toml"
+            }
+          }
+        }
+      }
+    }
+  ]
+}
+```
+
+Run `yarn nx show project example-node --json`. In `metadata.nxRust.nodeApi`,
+`target` names the Cargo library. `semantic` identifies the selected crate,
+its Nx project and its resolved Rust import name (`dependencyName`).
+For a renamed dependency, `alias` preserves the manifest spelling, such
+as `my-engine` for the Rust import `my_engine`.
+`distribution` identifies the npm package and its Nx project. The npm
+package name remains the root import. Discovery never loads the addon.
+
+- Use a private binding (`publish = false`) with a `cdylib` library and a
+  direct normal dependency on the `napi` crate. Keep the npm project at its
+  own root. Existing explicit Nx names must agree with the mapping.
+- Omit `semanticManifest` when there is exactly one direct local normal
+  dependency other than `napi`. If several qualify, choose one of the
+  reported manifests. Build and development dependencies do not qualify.
+- To move the binding to a separate directory, update the member key and
+  Cargo workspace paths. Keep the project name and distribution mapping.
+  Remove `nodeApi` or set it to `false` to return to ordinary Cargo discovery.
+
+The reference manifests use Node-API 10 with `napi` 3.17.0, `napi-derive`
+3.8.0 and `napi-build` 2.7.0 (MIT). These are reference versions, not
+required pins. Discovery uses offline Cargo metadata on the hosts above.
+It requires no NAPI-RS CLI or Nx JS plugin and makes no native binary
+compatibility claim.
 
 ## Migrate and roll back
 

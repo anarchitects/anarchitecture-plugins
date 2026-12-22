@@ -9,6 +9,7 @@ type Names = Member['targetNames'];
 
 export interface Owner {
   project: string;
+  packageName?: string;
   explicit: Set<string>;
   // Absent for a filtered or disabled member under explicit ownership.
   targetNames?: Names;
