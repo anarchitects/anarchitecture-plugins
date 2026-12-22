@@ -24,8 +24,11 @@ import { packageArchive } from './package-archive.mjs';
 import { verifyGraph, workspace } from './rust-graph.mjs';
 import { provisionRegistry, verifyNative } from './rust-native.mjs';
 import { verifyModeling } from './rust-modeling.mjs';
+import { verifyGovernance } from './rust-governance.mjs';
 
 const modeling = process.argv.includes('--modeling');
+const governance = process.argv.includes('--governance');
+const native = governance || modeling || process.argv.includes('--node-api');
 
 const repo = resolve(import.meta.dirname, '../..');
 const temp = mkdtempSync(join(tmpdir(), 'nx-rust-'));
@@ -342,7 +345,13 @@ function verify(archive, nx, yarn, full) {
       packageManager: 'yarn@' + yarn,
       devDependencies: {
         ...host,
-        ...(modeling && { '@types/node': '20.19.9' }),
+        ...((modeling || governance) && { '@types/node': '20.19.9' }),
+        ...(governance && {
+          '@nx/vite': nx,
+          vite: '8.0.9',
+          'vite-plugin-dts': '4.5.4',
+          tslib: '2.9.1',
+        }),
         typescript: '6.0.3',
       },
     })
@@ -446,7 +455,7 @@ function verify(archive, nx, yarn, full) {
   assert.equal(createNodes, createNodesV2);
   assert.equal(createNodes[0], '**/Cargo.toml');
   const bin = join(root, 'node_modules/nx', require('nx/package.json').bin.nx);
-  if (modeling || process.argv.includes('--node-api')) {
+  if (native) {
     provisionRegistry(home);
     for (const layout of modeling ? ['nested', 'split'] : ['native']) {
       const dir = root + '-' + layout;
@@ -459,7 +468,10 @@ function verify(archive, nx, yarn, full) {
       };
       const ws = workspace(dir, bin, localEnv);
       ws.write('package.json', pkg);
-      if (modeling) verifyModeling(ws, plugin, layout);
+      if (governance) {
+        copyFileSync(join(root, 'yarn.lock'), join(dir, 'yarn.lock'));
+        verifyGovernance(ws, plugin);
+      } else if (modeling) verifyModeling(ws, plugin, layout);
       else verifyNative(ws, plugin, home, localEnv);
     }
     return;
@@ -680,11 +692,10 @@ try {
       tool === 'ld' ? JSON.parse(info).version : info.split('\n')[0]
     );
   }
-  const native = modeling || process.argv.includes('--node-api');
   const full = mode === 'full' && !native;
   if (full) nativeCheck();
   if (native) {
-    verify(archive, '24.1.0', '4.19.0', false);
+    verify(archive, governance ? '24.1.1' : '24.1.0', '4.19.0', false);
   } else if (mode === 'governance') {
     verify(archive, '24.1.1', '4.19.0', false);
   } else {
