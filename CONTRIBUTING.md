@@ -273,8 +273,9 @@ to choose a host for native tasks.
 For Node-API development, provision the locked crates with
 `cargo fetch --locked --manifest-path tools/testing/rust-native/Cargo.toml`.
 Run `yarn nx run nx-rust:test-node-api` for native builds and local cache
-checks. For changes to package assembly, loading or rollback, follow the
-[packed consumer fixture instructions](tools/testing/rust-modeling/README.md).
+checks. For changes to package assembly, loading or rollback, see the
+[native-only fixture](tools/testing/rust-modeling/README.md) and the
+[JavaScript fallback fixture](tools/testing/rust-governance/README.md).
 
 ### First npm upload
 
