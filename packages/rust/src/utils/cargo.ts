@@ -9,11 +9,17 @@ export interface CargoPackage {
   manifest_path: string;
   source: string | null;
   targets?: unknown;
+  publish?: unknown;
 }
 
 export interface CargoMember extends CargoPackage {
   defaultMember: boolean;
-  dependencies: (CargoPackage & { devOnly: boolean })[];
+  dependencies: (CargoPackage & {
+    devOnly: boolean;
+    normal: boolean;
+    dependencyName: string;
+    alias?: string;
+  })[];
 }
 
 function cargo(manifest: string, command: string, ...args: string[]): string {
@@ -100,7 +106,8 @@ function parseWorkspace(data: unknown, manifest: string): CargoMember[] {
   check(Array.isArray(data.packages), 'missing packages');
   const packages = new Map<string, CargoPackage>();
   const paths = new Map<string, string>();
-  const declaredPaths = new Map<string, string[]>();
+  type LocalDependency = { path: string; alias?: string };
+  const declaredPaths = new Map<string, LocalDependency[]>();
   for (const pkg of data.packages) {
     check(
       object(pkg) &&
@@ -130,7 +137,7 @@ function parseWorkspace(data: unknown, manifest: string): CargoMember[] {
         }. Use distinct crate roots`
       );
       paths.set(path, pkg.id);
-      const local: string[] = [];
+      const local: LocalDependency[] = [];
       for (const dep of pkg.dependencies) {
         check(object(dep), `invalid dependency in ${path}`);
         if (dep.path === undefined && nonempty(dep.source)) continue;
@@ -138,7 +145,11 @@ function parseWorkspace(data: unknown, manifest: string): CargoMember[] {
           nonempty(dep.path) && isAbsolute(dep.path),
           `invalid dependency path in ${path}`
         );
-        local.push(dep.path);
+        local.push({
+          path: dep.path,
+          alias:
+            dep.kind === null && nonempty(dep.rename) ? dep.rename : undefined,
+        });
       }
       declaredPaths.set(pkg.id, local);
     }
@@ -149,6 +160,7 @@ function parseWorkspace(data: unknown, manifest: string): CargoMember[] {
       manifest_path: path,
       source: pkg.source,
       targets: pkg.targets,
+      publish: pkg.publish,
     });
   }
 
@@ -185,7 +197,7 @@ function parseWorkspace(data: unknown, manifest: string): CargoMember[] {
         Array.isArray(node.deps),
       'invalid resolution node'
     );
-    const resolved = node.deps.map((dep) => {
+    const resolved: CargoMember['dependencies'] = node.deps.map((dep) => {
       const pkg = object(dep) && nonempty(dep.pkg) && packages.get(dep.pkg);
       check(pkg, `unresolved dependency of ${node.id}`);
       check(
@@ -197,6 +209,8 @@ function parseWorkspace(data: unknown, manifest: string): CargoMember[] {
       );
       return {
         ...pkg,
+        dependencyName: dep.name,
+        normal: dep.dep_kinds.some((condition) => condition.kind === null),
         devOnly: dep.dep_kinds.every((condition) => condition.kind === 'dev'),
       };
     });
@@ -208,13 +222,25 @@ function parseWorkspace(data: unknown, manifest: string): CargoMember[] {
       `inconsistent dependency IDs for ${node.id}`
     );
     if (members.has(node.id)) {
-      for (const directory of declaredPaths.get(node.id) ?? []) {
-        const path = realpathSync(join(directory, 'Cargo.toml'));
+      for (const declaration of declaredPaths.get(node.id) ?? []) {
+        const path = realpathSync(join(declaration.path, 'Cargo.toml'));
         const id = paths.get(path);
         check(
           id && ids.has(id),
           `${node.id} has unresolved local dependency ${path}`
         );
+        // Cargo normalizes hyphens in resolve.nodes[].deps[].name. Keep
+        // the original manifest spelling too, including inherited aliases.
+        const alias = declaration.alias;
+        if (alias) {
+          const edge = resolved.find(
+            (dep) =>
+              dep.id === id &&
+              dep.normal &&
+              dep.dependencyName === alias.replaceAll('-', '_')
+          );
+          if (edge) edge.alias = alias;
+        }
       }
     }
     dependencies.set(node.id, resolved);

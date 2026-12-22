@@ -480,6 +480,22 @@ it.each([
   [{ targetNames: { test: '' } }, /nonempty/],
   [{ targetNames: { test: '__proto__' } }, /different target name/],
   [{ members: { [nested]: { enabled: 0 } } }, /boolean/],
+  [{ members: { [nested]: { nodeApi: true } } }, /nodeApi must be an object/],
+  [{ members: { [nested]: { nodeApi: {} } } }, /nodeApi.packageJson/],
+  [
+    {
+      members: {
+        [nested]: {
+          nodeApi: { packageJson: 'js/package.json', semanticManifest: '' },
+        },
+      },
+    },
+    /nodeApi.semanticManifest/,
+  ],
+  [
+    { members: { [nested]: { nodeApi: { build: true } } } },
+    /Unknown option.*nodeApi.build/,
+  ],
 ] as const)('rejects invalid options %j', (options, pattern) => {
   expect(() => nodes(options as RustPluginOptions)).toThrow(pattern);
   expect(spawn).not.toHaveBeenCalled();
@@ -705,4 +721,209 @@ it('permits disjoint registrations and rejects an overlapping manifest', async (
   expect(() => createNodes[1]([nested], {}, context)).toThrow(
     /nested.*nx-rust.*nx-rust.*disjoint/
   );
+});
+
+describe('opt-in Node-API discovery', () => {
+  const packageJson = 'js/package.json';
+  const options = { members: { [manifest]: { nodeApi: { packageJson } } } };
+  const cdylib = { name: 'adapter', kind: ['cdylib'], crate_types: ['cdylib'] };
+
+  function binding() {
+    const data = metadata();
+    const napi = {
+      ...data.packages[1],
+      id: 'opaque-napi',
+      name: 'napi',
+      source: 'registry+https://example.invalid',
+      manifest_path: join(root, 'registry/napi/Cargo.toml'),
+    };
+    const [parent, lib] = data.packages;
+    const node = data.resolve.nodes[0];
+    const api = { ...node.deps[0], pkg: napi.id, name: 'node_api' };
+    return {
+      ...data,
+      packages: [
+        { ...parent, publish: [] as string[], targets: [cdylib] },
+        lib,
+        napi,
+      ],
+      resolve: {
+        nodes: [
+          {
+            ...node,
+            dependencies: [lib.id, napi.id],
+            deps: [...node.deps, api],
+          },
+          data.resolve.nodes[1],
+          { id: napi.id, dependencies: [], deps: [] },
+        ],
+      },
+    };
+  }
+
+  beforeEach(() => {
+    write(packageJson, '{"name":"@sample/js","nx":{"name":"distribution"}}');
+    output = JSON.stringify(binding());
+  });
+
+  it('only adds metadata on opt-in and uses one snapshot per discovery', async () => {
+    const project = 'rust-parent';
+    const initial = (await graph()).projects[project];
+    expect(initial.metadata?.nxRust).not.toHaveProperty('nodeApi');
+    expect(
+      (await graph({ members: { [manifest]: { nodeApi: false } } })).projects[
+        project
+      ]
+    ).toEqual(initial);
+    spawn.mockClear();
+    const active = (await graph(options)).projects[project];
+    expect(active.targets).toEqual(initial.targets);
+    expect(active.metadata?.nxRust.nodeApi).toEqual({
+      target: 'adapter',
+      semantic: {
+        manifest: nested,
+        packageName: 'lib',
+        dependencyName: 'alias',
+        project: 'rust-lib',
+      },
+      distribution: {
+        packageJson,
+        packageName: '@sample/js',
+        project: 'distribution',
+      },
+    });
+    expect(spawn.mock.calls.map(([cmd, args]) => [cmd, args[0]])).toEqual([
+      ['cargo', 'locate-project'],
+      ['cargo', 'metadata'],
+    ]);
+    write(packageJson, '{"name":"@sample/renamed"}');
+    write('js/project.json', '{"name":"js-owner"}');
+    expect(
+      (await graph(options)).projects[project].metadata?.nxRust.nodeApi
+        .distribution
+    ).toEqual({
+      packageJson,
+      packageName: '@sample/renamed',
+      project: 'js-owner',
+    });
+  });
+
+  it('keeps the manifest alias separate from the import, package and Nx names', async () => {
+    const data = binding();
+    data.resolve.nodes[0].deps[0].name = 'my_engine';
+    Object.assign(data.packages[0], {
+      dependencies: [
+        { path: join(root, 'nested/lib'), kind: null, rename: 'my-engine' },
+      ],
+    });
+    write('nested/lib/project.json', '{"name":"semantic"}');
+    output = JSON.stringify(data);
+    const { projects } = await graph(options);
+    expect(projects['rust-parent'].metadata?.nxRust.nodeApi.semantic).toEqual({
+      manifest: nested,
+      packageName: 'lib',
+      dependencyName: 'my_engine',
+      alias: 'my-engine',
+      project: 'semantic',
+    });
+  });
+
+  it('respects disabled members even if the package has moved', async () => {
+    const results = await nodes({
+      members: {
+        [manifest]: {
+          enabled: false,
+          nodeApi: { packageJson: 'missing/package.json' },
+        },
+      },
+    });
+    expect(results).toHaveLength(1);
+    expect(results[0][0]).toBe(nested);
+  });
+
+  it.each([
+    { publish: null },
+    { publish: ['private'] },
+    { targets: [] },
+    { targets: [{ ...cdylib, kind: ['example'] }] },
+    { targets: [cdylib, cdylib] },
+  ])('rejects ineligible library metadata %j only on opt-in', (patch) => {
+    const data = binding();
+    Object.assign(data.packages[0], patch);
+    output = JSON.stringify(data);
+    expect(() => nodes()).not.toThrow();
+    expect(() => nodes(options)).toThrow(/Cargo.toml.*publish = false.*cdylib/);
+  });
+
+  it('requires a normal dependency on the actual napi package, even when renamed', () => {
+    const data = binding();
+    const dep = data.resolve.nodes[0].deps[1];
+    Object.assign(dep, {
+      name: 'napi',
+      dep_kinds: [{ kind: 'build', target: null }],
+    });
+    output = JSON.stringify(data);
+    expect(() => nodes(options)).toThrow(/direct normal napi/);
+    Object.assign(dep, { dep_kinds: [{ kind: null, target: null }] });
+    data.packages[2].name = 'other';
+    output = JSON.stringify(data);
+    expect(() => nodes(options)).toThrow(/direct normal napi/);
+  });
+
+  it('requires a local normal dependency and rejects a stale semantic selector', () => {
+    expect(() =>
+      nodes({
+        members: {
+          [manifest]: { nodeApi: { packageJson, semanticManifest: manifest } },
+        },
+      })
+    ).toThrow(/semanticManifest.*Cargo.toml.*nested\/lib/);
+    for (const kind of ['build', 'dev']) {
+      const data = binding();
+      Object.assign(data.resolve.nodes[0].deps[0], {
+        dep_kinds: [{ kind, target: null }],
+      });
+      output = JSON.stringify(data);
+      expect(() => nodes(options)).toThrow(/semanticManifest.*none/);
+    }
+  });
+
+  it('rejects missing, escaping and contradictory distribution mappings', () => {
+    for (const path of [
+      'missing/package.json',
+      '../package.json',
+      join(root, packageJson),
+      'js/other.json',
+    ]) {
+      expect(() =>
+        nodes({ members: { [manifest]: { nodeApi: { packageJson: path } } } })
+      ).toThrow(/package.json/);
+    }
+    const outside = mkdtempSync(join(tmpdir(), 'outside-distribution-'));
+    try {
+      writeFileSync(join(outside, 'package.json'), '{"name":"elsewhere"}');
+      symlinkSync(outside, join(root, 'alias'), 'dir');
+      expect(() =>
+        nodes({
+          members: {
+            [manifest]: { nodeApi: { packageJson: 'alias/package.json' } },
+          },
+        })
+      ).toThrow(/alias\/package.json.*inside the Nx root/);
+      writeFileSync(join(outside, 'project.json'), '{}');
+      symlinkSync(join(outside, 'project.json'), join(root, 'js/project.json'));
+      expect(() => nodes(options)).toThrow(/project.json.*outside the Nx root/);
+      rmSync(join(root, 'js/project.json'));
+    } finally {
+      rmSync(outside, { recursive: true, force: true });
+    }
+    write(packageJson, '{}');
+    expect(() => nodes(options)).toThrow(/npm package name.*js\/package.json/);
+    write(packageJson, '{"name":"@sample/js","nx":{"name":"rust-parent"}}');
+    expect(() => nodes(options)).toThrow(
+      /js\/package.json.*rust-parent.*distinct/
+    );
+    write('js/project.json', '{"name":"conflict"}');
+    expect(() => nodes(options)).toThrow(/conflict.*rust-parent/);
+  });
 });
