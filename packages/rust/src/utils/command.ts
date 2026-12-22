@@ -2,6 +2,7 @@ import type { ExecutorContext } from '@nx/devkit';
 import { readFileSync, realpathSync } from 'node:fs';
 import { arch, platform } from 'node:os';
 import { dirname, join } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { parse } from 'smol-toml';
 import type { BuildSelection } from './cache';
 import { manifestPath, type Action } from './options';
@@ -125,6 +126,13 @@ export function cargoCommand(options: CargoOptions, context: ExecutorContext) {
     if (selection || !owner.nodeApi?.target || args[0] !== 'build')
       throw new Error(
         `${member}: invalid native build metadata. Refresh the Nx graph.`
+      );
+    if (
+      native.stage &&
+      !isDeepStrictEqual(validateBuildOptions(options), native.options)
+    )
+      throw new Error(
+        'localStage requires the configured native build options without overrides.'
       );
     args.push('--lib', '--message-format=json-render-diagnostics');
   }

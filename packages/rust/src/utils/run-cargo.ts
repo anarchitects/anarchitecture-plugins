@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import type { cargoCommand } from './command';
+import { selectBuild } from './local-stage';
+import { localEnvironment } from './native-inputs';
 import { nativeStage } from './native-stage';
 import type { staging } from './stage';
 
@@ -26,12 +28,18 @@ export async function runCargo(
   try {
     if (native && library && action !== 'test')
       addon = nativeStage(root, member, library, native);
+    const snapshot =
+      addon && native?.stage
+        ? selectBuild(root, { ...native, stage: native.stage })
+        : undefined;
     const child = spawn('cargo', args, {
       cwd,
       stdio: addon ? ['inherit', 'pipe', 'inherit'] : 'inherit',
       env: {
         ...(stage
           ? { ...stage.env, CARGO_HOME: join(scratch, 'home') }
+          : snapshot
+          ? localEnvironment(cwd)
           : process.env),
         // This path stages project-owned declarations. Do not write to a
         // surrounding NAPI-RS CLI invocation's declaration scratch area.
@@ -62,7 +70,7 @@ export async function runCargo(
     try {
       const [code, signal] = await once(child, 'close');
       if (!interrupted && !signal && code === 0) {
-        addon?.publish(scratch, action === 'buildRelease');
+        addon?.publish(scratch, action === 'buildRelease', snapshot);
         stage?.publish(scratch);
         return true;
       }

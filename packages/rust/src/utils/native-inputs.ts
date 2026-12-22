@@ -1,0 +1,207 @@
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
+import { homedir, release } from 'node:os';
+import { basename, dirname, join, relative, resolve } from 'node:path';
+import { parse } from 'smol-toml';
+import { buildEnvironment, fingerprint } from './fingerprint';
+import { packageIdentity, type NativePlan } from './native';
+import { inside } from './options';
+import { checkDestination } from './outputs';
+
+export type LocalPlan = NativePlan & {
+  stage: NonNullable<NativePlan['stage']>;
+};
+
+export function digest(data: Buffer | string) {
+  return createHash('sha256').update(data).digest('hex');
+}
+
+export function localEnvironment(cwd: string) {
+  if (
+    process.env.NX_NO_CLOUD !== 'true' ||
+    process.env.NX_DISABLE_REMOTE_CACHE !== 'true' ||
+    process.env.NX_DAEMON !== 'false'
+  )
+    throw new Error(
+      'localStage requires NX_NO_CLOUD=true, NX_DISABLE_REMOTE_CACHE=true and NX_DAEMON=false.'
+    );
+  const home = realpathSync(
+    process.env.CARGO_HOME || join(homedir(), '.cargo')
+  );
+  for (const file of ['config', 'config.toml'])
+    if (existsSync(join(home, file)))
+      throw new Error(
+        'Use a provisioned CARGO_HOME without Cargo configuration for localStage.'
+      );
+  return { ...buildEnvironment(cwd), CARGO_HOME: home };
+}
+
+// Resolve the actual binding selection, including build scripts and proc
+// macros. A lockfile alone cannot detect edits in unpacked dependency trees.
+function* closure(
+  manifest: string,
+  cwd: string,
+  plan: LocalPlan,
+  env: NodeJS.ProcessEnv
+) {
+  const { features, noDefaultFeatures, target } = plan.options;
+  const raw = execFileSync(
+    'cargo',
+    [
+      'metadata',
+      '--frozen',
+      '--format-version',
+      '1',
+      '--manifest-path',
+      manifest,
+      '--filter-platform',
+      target,
+      ...(noDefaultFeatures ? ['--no-default-features'] : []),
+      ...features.map((f) => '--features=' + f),
+    ],
+    { cwd, env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: 60000 }
+  );
+  const data: {
+    packages: {
+      id: string;
+      name: string;
+      version: string;
+      source: string | null;
+      manifest_path: string;
+      targets: { name: string; src_path: string; crate_types: string[] }[];
+    }[];
+    resolve: {
+      root: string;
+      nodes: { id: string; dependencies: string[]; features: string[] }[];
+    };
+  } = JSON.parse(raw);
+  if (packageIdentity(data.resolve.root) !== plan.packageId)
+    throw new Error('Stale native package identity. Refresh the Nx graph.');
+  const ids = new Set([data.resolve.root]);
+  const nodes = new Map(data.resolve.nodes.map((node) => [node.id, node]));
+  const packages = new Map(data.packages.map((pkg) => [pkg.id, pkg]));
+  for (const id of ids) {
+    const node = nodes.get(id);
+    const pkg = packages.get(id);
+    if (!node || !pkg)
+      throw new Error('Incomplete Cargo dependency resolution.');
+    for (const dep of node.dependencies) ids.add(dep);
+    yield { pkg, node };
+  }
+}
+
+export function nativeInputs(root: string, plan: LocalPlan) {
+  const { stage } = plan;
+  const cwd = dirname(join(root, stage.workspaceManifest));
+  const env = localEnvironment(cwd);
+  const hash = createHash('sha256');
+  const add = (value: unknown) => hash.update(JSON.stringify(value) + '\n');
+  add([
+    plan,
+    process.versions.modules,
+    process.versions.napi,
+    release(),
+    env,
+    fingerprint(Buffer.from(cwd).toString('base64url')),
+  ]);
+  function file(path: string) {
+    checkDestination(root, path);
+    const bytes = readFileSync(path);
+    add([path, digest(bytes)]);
+    return bytes;
+  }
+  file(join(root, stage.workspaceManifest));
+  const lock = parse(file(join(cwd, 'Cargo.lock')).toString()) as {
+    package?: {
+      name: string;
+      version: string;
+      source?: string;
+      checksum?: string;
+    }[];
+  };
+  if (!Array.isArray(lock.package))
+    throw new Error('Expected Cargo.lock package checksums.');
+  for (const path of [
+    stage.packageJson,
+    ...plan.declarations,
+    ...stage.sharedInputs,
+  ])
+    file(resolve(root, path));
+  for (const name of [
+    'rust-toolchain',
+    'rust-toolchain.toml',
+    '.cargo/config',
+    '.cargo/config.toml',
+  ]) {
+    if (existsSync(join(cwd, name))) file(join(cwd, name));
+  }
+
+  const excluded = ['target', 'dist', '.git', '.nx', 'node_modules'];
+  function tree(dir: string, local: boolean) {
+    for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
+      a.name.localeCompare(b.name)
+    )) {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (local && excluded.includes(entry.name)) continue;
+        tree(path, local);
+      } else if (entry.isFile()) add([path, digest(readFileSync(path))]);
+      else
+        throw new Error(
+          'Unsupported link or special file in localStage inputs: ' + path
+        );
+    }
+  }
+  for (const { pkg, node } of closure(
+    join(root, stage.manifest),
+    cwd,
+    plan,
+    env
+  )) {
+    const dir = realpathSync(dirname(pkg.manifest_path));
+    add([node, pkg.targets]);
+    if (pkg.source === null) {
+      if (
+        !inside(root, dir) ||
+        dir === root ||
+        pkg.targets.some(
+          (t) =>
+            !inside(dir, t.src_path) ||
+            relative(dir, t.src_path)
+              .split('/')
+              .some((part) => excluded.includes(part))
+        )
+      )
+        throw new Error(
+          'localStage needs local crates in dedicated Nx workspace subdirectories.'
+        );
+    } else {
+      const registry = join(env.CARGO_HOME, 'registry');
+      const archive = join(
+        registry,
+        'cache',
+        basename(dirname(dir)),
+        pkg.name + '-' + pkg.version + '.crate'
+      );
+      const entry = lock.package.find(
+        (item) =>
+          item.name === pkg.name &&
+          item.version === pkg.version &&
+          item.source === pkg.source
+      );
+      if (
+        pkg.source !==
+          'registry+https://github.com/rust-lang/crates.io-index' ||
+        !inside(join(registry, 'src'), dir) ||
+        !entry?.checksum ||
+        digest(readFileSync(archive)) !== entry.checksum
+      )
+        throw new Error(
+          'localStage requires verified, locked crates.io archives: ' + pkg.name
+        );
+    }
+    tree(dir, pkg.source === null);
+  }
+  return hash.digest('hex');
+}

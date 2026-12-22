@@ -35,6 +35,12 @@ export interface NativeOptions extends CargoOptions {
   addon: string;
   declarations?: string[];
   profile?: 'dev' | 'release';
+  /** Replay one selected native build into a second, dedicated directory. */
+  localStage?: {
+    outputPath: string;
+    sharedInputs?: string[];
+    targetName?: string;
+  };
 }
 
 export interface RustMemberOptions {
@@ -204,11 +210,19 @@ export function selectors(
           'outputPath',
           'addon',
           'declarations',
+          'localStage',
           'profile',
           'features',
           'noDefaultFeatures',
           'target',
         ]);
+        const stage = member.nodeApi.native.localStage;
+        if (stage !== undefined)
+          fields(stage, context + '.native.localStage', [
+            'outputPath',
+            'sharedInputs',
+            'targetName',
+          ]);
       }
       validateName(member.nodeApi.packageJson, context + '.packageJson');
       const { tasks } = member.nodeApi;

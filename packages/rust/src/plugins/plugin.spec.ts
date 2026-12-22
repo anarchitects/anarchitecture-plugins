@@ -832,6 +832,78 @@ describe('opt-in Node-API discovery', () => {
     features: ['selected'],
   };
 
+  it('reserves one local copy target with independent verification', async () => {
+    const { targets, edges } = await scheduled(
+      {},
+      {
+        ...native,
+        localStage: {
+          outputPath: 'dist/selected',
+          targetName: 'handoff',
+          sharedInputs: ['shared.txt'],
+        },
+      }
+    );
+    expect(targets['node-build'].cache).toBe(false);
+    expect(targets['node-prepare'].dependsOn).toEqual(['node-build']);
+    expect(targets.handoff).toMatchObject({
+      executor: name + ':stage',
+      cache: false,
+      outputs: [],
+      dependsOn: ['handoff-copy'],
+    });
+    expect(targets['handoff-check']).toMatchObject({
+      cache: false,
+      outputs: [],
+    });
+    const copy = targets['handoff-copy'];
+    expect(copy).toMatchObject({
+      executor: name + ':stage',
+      cache: true,
+      dependsOn: ['handoff-check'],
+      outputs: [
+        '{workspaceRoot}/dist/selected/adapter.node',
+        '{workspaceRoot}/dist/selected/index.d.ts',
+      ],
+      inputs: expect.arrayContaining([
+        {
+          fileset: '{workspaceRoot}/dist/native/.nx-rust.sha256',
+          includeIgnored: true,
+        },
+        { env: 'NX_DISABLE_REMOTE_CACHE' },
+      ]),
+    });
+    expect(edges()).toHaveLength(2);
+    targets.handoff.cache = true;
+    expect(edges).toThrow(/fixed localStage/);
+    targets.handoff.cache = false;
+    copy.inputs = [];
+    expect(edges).toThrow(/fixed localStage/);
+  });
+
+  it('rejects overlapping local output trees even across case aliases', async () => {
+    const { edges } = await scheduled(
+      {},
+      { ...native, localStage: { outputPath: 'dist/NATIVE/stage' } }
+    );
+    expect(edges).toThrow(/overlaps/);
+  });
+
+  it.each([
+    [{ outputPath: 'dist/stage', targetName: 'node-build' }, /already owned/],
+    [{ outputPath: 'dist/stage', targetName: 'bad*' }, /literal/],
+    [{ outputPath: 'dist/stage', sharedInputs: ['../other'] }, /sharedInputs/],
+    [
+      { outputPath: 'dist/stage', sharedInputs: ['dist/output'] },
+      /sharedInputs/,
+    ],
+    [{ outputPath: 'src/staged' }, /outputPath/],
+  ] as const)('rejects unsafe local staging %j', async (localStage, error) => {
+    await expect(
+      scheduled({}, { ...native, localStage } as NativeOptions)
+    ).rejects.toThrow(error);
+  });
+
   it('uses the selected Cargo profile and keeps exactly one uncached native writer', async () => {
     const { targets, projects, edges } = await scheduled(
       { build: 'addon', test: 'check-addon' },
