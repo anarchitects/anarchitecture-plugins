@@ -1,5 +1,7 @@
 # Governance Core release continuity
 
+See the [release route recommendation](../../../docs/architecture/nx-rust-release.md) for both workspaces.
+
 [Plugins #763](https://github.com/anarchitects/anarchitecture-plugins/issues/763) compares Community's release scope with a Core-only workspace in a disposable copy of the same Git history. Community remains the [canonical source and sole publisher](https://github.com/anarchitects/anarchitecture-community/issues/842) pending owner cutover. A real destination needs independently verified history, parity and publication ownership.
 
 ## What the comparison showed
