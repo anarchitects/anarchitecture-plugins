@@ -51,14 +51,14 @@ def snapshot(root, env):
 
 
 @contextmanager
-def pinned_source(env):
-    source = snapshot(MODEL, env)
-    assert source[0] == CURRENT and not source[2], "Use the pinned clean Modeling checkout"
-    assert run(MODEL, env, "git", "rev-parse", "--is-shallow-repository") == "false"
+def pinned_source(env, repo, revision):
+    source = snapshot(repo, env)
+    assert source[0] == revision and not source[2], f"Use the pinned clean checkout at {revision}"
+    assert run(repo, env, "git", "rev-parse", "--is-shallow-repository") == "false"
     try:
         yield
     finally:
-        assert snapshot(MODEL, env) == source
+        assert snapshot(repo, env) == source
 
 
 def scratch_files(work, env):
@@ -68,7 +68,7 @@ def scratch_files(work, env):
     return changed, {p: (work / p).read_bytes() for p in untracked.splitlines()}
 
 
-def checkout(temp, env, revision):
+def checkout(temp, env, revision, repo=MODEL):
     work = temp / "tree"
     run(
         temp,
@@ -79,7 +79,7 @@ def checkout(temp, env, revision):
         "--no-checkout",
         "--no-hardlinks",
         "--",
-        str(MODEL),
+        str(repo),
         str(work),
     )
     run(work, env, "git", "remote", "remove", "origin")
@@ -417,7 +417,8 @@ def replay(temp, env, host, revision, lane, *, move=False):
     return old, new
 
 
-def main():
+@contextmanager
+def isolated(repo, revision):
     if not __debug__:
         raise RuntimeError("Proof requires Python assertions")
     with tempfile.TemporaryDirectory() as home:
@@ -435,15 +436,15 @@ def main():
             YARN_ENABLE_NETWORK="0",
             npm_config_offline="true",
         )
-        with pinned_source(env):
-            run_matrix(home, env)
+        with pinned_source(env, repo, revision):
+            # Copy the offline registry, never Cargo credentials.
+            registry = Path(os.environ.get("CARGO_HOME", Path.home() / ".cargo")) / "registry"
+            for name in ("index", "cache"):
+                shutil.copytree(registry / name, Path(home) / ".cargo/registry" / name)
+            yield env
 
 
-def run_matrix(home, env):
-    # Only the registry index and cached crates are needed. Never copy Cargo credentials.
-    registry = Path(os.environ.get("CARGO_HOME", Path.home() / ".cargo")) / "registry"
-    for name in ("index", "cache"):
-        shutil.copytree(registry / name, Path(home) / ".cargo/registry" / name)
+def run_matrix(env):
     with tempfile.TemporaryDirectory() as folder:
         archives(Path(folder).resolve(), env)
     for host, version in ((PLUGINS, "24.1.0"), (MODEL, "24.1.1")):
@@ -471,4 +472,5 @@ def run_matrix(home, env):
 
 
 if __name__ == "__main__":
-    main()
+    with isolated(MODEL, CURRENT) as env:
+        run_matrix(env)
