@@ -84,6 +84,13 @@
           "command": "node --test tools/testing/main-ci-workflow.test.cjs"
         }
       },
+      "test-rust-release": {
+        "executor": "nx:run-commands",
+        "cache": false,
+        "options": {
+          "command": "python3 -IB tools/testing/rust-release/proof.py"
+        }
+      },
       "test-release-workflows": {
         "executor": "nx:run-commands",
         "cache": true,
