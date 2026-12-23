@@ -91,6 +91,13 @@
           "command": "python3 -IB tools/testing/rust-release/proof.py"
         }
       },
+      "test-rust-release-governance": {
+        "executor": "nx:run-commands",
+        "cache": false,
+        "options": {
+          "command": "python3 -IB tools/testing/rust-release/governance.py"
+        }
+      },
       "test-release-workflows": {
         "executor": "nx:run-commands",
         "cache": true,

@@ -1,5 +1,7 @@
 # Modeling release replay
 
+For the independent Governance comparison, see [Governance Core release continuity](governance.md).
+
 [Plugins #762](https://github.com/anarchitects/anarchitecture-plugins/issues/762) tests how far Nx Release can take the existing [Modeling release route](https://github.com/anarchitects/anarchitecture-modeling/tree/95d83d26d8b492f246beb1044d8bd7c1cbc6e07a/tools/release). **Keep that route in place.** Nx selected independent histories and reproduced the reviewed edits. Automatic release attribution for a private binding fix remains unproved.
 
 ## Run locally
