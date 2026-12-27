@@ -1,8 +1,11 @@
 import { execFileSync, spawn } from 'node:child_process';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { compilerArtifacts } from './artifacts';
-import { validateOutputPath } from './native';
+import { localEnvironment } from './native-inputs';
+import { generator, wasmFiles, wasmReceipt } from './wasm-cache';
+import type { WasmCachePlan } from './wasm-policy';
+import { receipt, validateOutputPath } from './native';
 import { reserveOutput, sourceFile } from './native-stage';
 import { nxRelative } from './options';
 
@@ -10,6 +13,7 @@ import { nxRelative } from './options';
 declare const WebAssembly: { validate(bytes: Uint8Array): boolean };
 
 export interface WasmBuild {
+  cache?: WasmCachePlan;
   library: string;
   target: 'wasm32-unknown-unknown';
   outputPath: string;
@@ -32,21 +36,27 @@ export function wasmStage(
     'wasm.outputPath'
   );
   const input = library + '.wasm';
-  const binary = library + '_bg.wasm';
-  const glue = library + '.js';
-  const declarations = [library + '.d.ts', binary + '.d.ts'];
-  const names = [binary, glue, ...declarations];
+  const names = wasmFiles(library);
+  const [binary, glue, ...declarations] = names;
   const records = compilerArtifacts(member, packageId, target, [
     { file: input, name: library, kind: 'cdylib' },
   ]);
-  const tool = process.env.WASM_BINDGEN ?? 'wasm-bindgen';
-  const env = {
-    ...process.env,
-    RUSTUP_AUTO_INSTALL: '0',
-    CARGO_NET_OFFLINE: 'true',
-  };
+  const tool = plan.cache
+    ? generator(cwd)
+    : process.env.WASM_BINDGEN ?? 'wasm-bindgen';
+  const env = plan.cache
+    ? localEnvironment(cwd, 'wasm')
+    : {
+        ...process.env,
+        RUSTUP_AUTO_INSTALL: '0',
+        CARGO_NET_OFFLINE: 'true',
+      };
   // Invalidate only the previous owned files, even if the CLI has disappeared.
-  const stage = reserveOutput(root, join(root, outputPath), names);
+  const stage = reserveOutput(
+    root,
+    join(root, outputPath),
+    plan.cache ? [...names, receipt] : names
+  );
   try {
     const installed = execFileSync(tool, ['--version'], {
       cwd,
@@ -65,6 +75,7 @@ export function wasmStage(
     );
   }
   return {
+    env,
     message: records.message,
     cleanup: stage.cleanup,
     generate(scratch: string, release: boolean) {
@@ -111,6 +122,12 @@ export function wasmStage(
         if (!/\bexport\s/.test(text(file)))
           throw new Error(`${member}: invalid web declarations in ${file}.`);
       }
+      if (plan.cache)
+        writeFileSync(
+          join(stage.pending, receipt),
+          wasmReceipt(root, plan.cache, stage.pending),
+          { flag: 'wx' }
+        );
       stage.commit();
     },
   };

@@ -3,7 +3,7 @@
     "stage": {
       "implementation": "./dist/executors/stage/executor",
       "schema": "./schemas/stage.json",
-      "description": "Copy or verify a selected local Node-API build."
+      "description": "Check or stage a local Node-API or WASM build."
     },
     "cargo": {
       "implementation": "./dist/executors/cargo/executor",

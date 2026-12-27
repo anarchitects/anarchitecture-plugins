@@ -208,7 +208,13 @@ export function localEdges(
           (action === 'build' || action === 'buildRelease'))
       ) {
         checkOutputs(source, target, action);
-      } else if (resolved.cache) {
+      } else if (
+        resolved.cache &&
+        !(
+          expected.wasmTasks?.execution?.cache &&
+          expected.wasmTasks.execution.build === target
+        )
+      ) {
         throw new Error(
           `${source}:${target} cannot cache unverified Cargo outputs. Narrow targetDefaults or define an explicit target.`
         );

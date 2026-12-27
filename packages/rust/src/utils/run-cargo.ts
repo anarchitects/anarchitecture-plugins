@@ -46,7 +46,7 @@ export async function runCargo(
           ? { ...stage.env, CARGO_HOME: join(scratch, 'home') }
           : snapshot
           ? localEnvironment(cwd)
-          : process.env),
+          : web?.env ?? process.env),
         // This path stages project-owned declarations. Do not write to a
         // surrounding NAPI-RS CLI invocation's declaration scratch area.
         ...(native && {

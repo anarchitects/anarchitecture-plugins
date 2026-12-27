@@ -865,6 +865,53 @@ describe('opt-in binding discovery', () => {
       expect(edges).toThrow(/single output/);
     });
 
+    it('checks, caches generation and verifies the public WASM output in order', async () => {
+      const { projects, edges } = await graph({
+        members: {
+          [manifest]: {
+            wasm: {
+              ...wasm,
+              tasks: { build: 'web' },
+              execution: { localCache: true },
+            },
+          },
+        },
+      });
+      projects.distribution = { root: 'js' };
+      const { targets } = projects['rust-parent'];
+      if (!targets) throw new Error('Expected WASM targets');
+      expect(targets).toMatchObject({
+        'web-check': {
+          cache: false,
+          outputs: ['{workspaceRoot}/dist/web-inputs'],
+        },
+        'web-generate': {
+          cache: true,
+          dependsOn: ['web-check'],
+          outputs: ['{workspaceRoot}/dist/web-generated'],
+        },
+        web: {
+          cache: false,
+          dependsOn: ['web-generate'],
+          outputs: ['{workspaceRoot}/dist/web'],
+        },
+        'wasm-prepare': { dependsOn: ['web'] },
+      });
+      expect(edges).not.toThrow();
+      for (const dir of ['web', 'web-generated', 'web-inputs']) {
+        projects.distribution.targets = {
+          copy: { outputs: ['{workspaceRoot}/dist/' + dir + '/file'] },
+        };
+        expect(edges).toThrow(/overlaps distribution:copy/);
+      }
+      projects.distribution.targets = {};
+      targets.web.cache = true;
+      expect(edges).toThrow(/fixed WASM/);
+      targets.web.cache = false;
+      targets['web-generate'].inputs = [];
+      expect(edges).toThrow(/fixed WASM/);
+    });
+
     it('defaults to dev and preserves explicit test ownership', async () => {
       write(
         'project.json',
@@ -1028,6 +1075,14 @@ describe('opt-in binding discovery', () => {
       [{ tool: 'wasm-pack' }, /wasm.tool/],
       [{ execution: { profile: 'custom' } }, /dev or release/],
       [{ execution: { features: [''] } }, /nonempty strings/],
+      [{ execution: { localCache: 'yes' } }, /must be boolean/],
+      [
+        {
+          execution: { localCache: true },
+          tasks: { test: 'wasm-build-check' },
+        },
+        /already owned/,
+      ],
       [{ execution: { target: 'native' } }, /Unknown option/],
       [{ execution: {}, tasks: false }, /requires enabled/],
       [{ execution: {}, tasks: { build: false } }, /own enabled build/],

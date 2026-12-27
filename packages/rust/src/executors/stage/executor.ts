@@ -1,6 +1,8 @@
 import type { ExecutorContext } from '@nx/devkit';
 import { realpathSync } from 'node:fs';
 import { checkSnapshot, stageFiles } from '../../utils/local-stage';
+import { checkWasmInputs, stageWasm } from '../../utils/wasm-cache';
+import type { WasmCachePlan } from '../../utils/wasm-policy';
 import type { LocalPlan } from '../../utils/native-inputs';
 
 export default async function stage(
@@ -8,9 +10,21 @@ export default async function stage(
   context: ExecutorContext
 ) {
   const { projectName, targetName, projectGraph } = context;
-  const plan: LocalPlan | undefined = projectName
-    ? projectGraph.nodes[projectName]?.data.metadata?.nxRust?.nodeTasks?.native
+  const metadata = projectName
+    ? projectGraph.nodes[projectName]?.data.metadata?.nxRust
     : undefined;
+  const web: WasmCachePlan | undefined = metadata?.wasmTasks?.execution?.cache;
+  if (
+    web &&
+    !Object.keys(options).length &&
+    (targetName === web.build || targetName === web.build + '-check')
+  ) {
+    const root = realpathSync(context.root);
+    if (targetName === web.build) stageWasm(root, web);
+    else checkWasmInputs(root, web);
+    return { success: true };
+  }
+  const plan: LocalPlan | undefined = metadata?.nodeTasks?.native;
   const target = plan?.stage?.targetName;
   if (
     !plan ||

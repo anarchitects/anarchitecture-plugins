@@ -4,6 +4,8 @@ import { createHash } from 'node:crypto';
 import { cpSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { verifyCache } from './rust-wasm-cache.mjs';
+
 const owner = 'packages/example';
 const engine = owner + '/rust';
 const native = owner + '/bindings/napi';
@@ -210,12 +212,13 @@ try {
   write('unexpected.mjs', 'throw Error("unexpected capability rebuild");');
 }
 
-export function verifyBrowser(ws, plugin, layout) {
+export function verifyBrowser(ws, plugin, layout, cacheEnv) {
   const { root, graph, check, read, affected, write } = ws;
   const binding =
     layout === 'nested' ? owner + '/bindings/wasm' : 'bridges/web';
   sources(ws, binding);
   configure(ws, plugin, binding);
+  if (cacheEnv) return verifyCache(ws, cacheEnv, binding);
   const local = graph();
   assert.match(
     local.nodes.app.data.targets.build.options.command,

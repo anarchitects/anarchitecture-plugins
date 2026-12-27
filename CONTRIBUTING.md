@@ -285,6 +285,12 @@ The test bypasses the disposable consumer's cache to measure actual task
 order and HTTP requests. It uses loopback ports and closes the servers
 after verification. It requires no browser automation settings.
 
+Run `yarn nx run nx-rust:test-wasm-cache` on macOS ARM64 with the same
+prerequisites. It compares a fresh nested build with a local cache fill,
+deletes the outputs and opens the restored Vite build in Safari. The
+disposable workspace also checks parallel builds, invalidation, damaged
+files and failed builds. Leave its inner Nx cache controls intact.
+
 For Node-API development, provision the locked crates with
 `cargo fetch --locked --manifest-path tools/testing/rust-native/Cargo.toml`.
 Run `yarn nx run nx-rust:test-portability` on each host being qualified.

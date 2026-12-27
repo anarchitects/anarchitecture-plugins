@@ -1,6 +1,7 @@
 import type { TargetConfiguration } from '@nx/devkit';
 import { posix } from 'node:path';
 import type { discover } from './discovery';
+import { wasmCacheTargets, type WasmCachePlan } from './wasm-policy';
 import { cachePolicy } from './cache';
 import {
   defaults,
@@ -27,7 +28,8 @@ export function inferTargets(
   member: Member,
   owner: Owner,
   ownerAt: (root: string) => Owner | undefined,
-  pluginNames: Names
+  pluginNames: Names,
+  library?: string
 ) {
   const { cargo, targetNames, buildDependencies } = member;
   const actions: Record<string, Action> = {};
@@ -89,7 +91,7 @@ export function inferTargets(
   const wasm = member.wasm?.options;
   const bindingTasks =
     node?.tasks || node?.native || wasm?.tasks || wasm?.execution
-      ? inferBindingTasks(member, owner, targets, cargoTarget)
+      ? inferBindingTasks(member, owner, targets, cargoTarget, library)
       : undefined;
   return {
     targets,
@@ -104,7 +106,8 @@ function inferBindingTasks(
   member: Member,
   owner: Owner,
   targets: Record<string, TargetConfiguration>,
-  cargoTarget: (target: string, action: Action) => void
+  cargoTarget: (target: string, action: Action) => void,
+  library?: string
 ) {
   const wasm = member.wasm?.options;
   const kind = wasm ? 'wasm' : 'nodeApi';
@@ -149,7 +152,7 @@ function inferBindingTasks(
       throw new Error(
         `${context}: execution needs its own enabled build target. Rename it or remove wasm.execution to use an existing producer or cacheBuilds.`
       );
-    const { profile = 'dev', ...features } = wasm.execution;
+    const { profile = 'dev', localCache, ...features } = wasm.execution;
     if (profile !== 'dev' && profile !== 'release')
       throw new Error('wasm.execution.profile must be dev or release.');
     const { pkg } = member.wasm;
@@ -161,16 +164,49 @@ function inferBindingTasks(
         `${context}: execution requires one resolved wasm-bindgen version.`
       );
     const options = validateBuildOptions(features);
-    const execution = {
-      build,
+    const action = profile === 'release' ? 'buildRelease' : 'build';
+    const generate = localCache ? build + '-generate' : build;
+    if (localCache) {
+      for (const key of [generate, build + '-check'])
+        if (
+          inferred.has(key) ||
+          owner.explicit.has(key) ||
+          Object.hasOwn(targets, key)
+        )
+          throw new Error(
+            context + ': ' + key + ' is already owned. Rename the WASM build.'
+          );
+    }
+    cargoTarget(generate, action);
+    const selection = {
       profile,
       options,
       packageId: packageIdentity(pkg.id),
       version: runtimes[0].version,
     };
-    cargoTarget(build, profile === 'release' ? 'buildRelease' : 'build');
-    targets[build].options = options;
-    targets[build].outputs = ['{workspaceRoot}/' + wasm.outputPath];
+    let cache: WasmCachePlan | undefined;
+    if (localCache) {
+      if (!library) throw new Error('Missing WASM library name.');
+      cache = {
+        ...selection,
+        build,
+        library,
+        target: 'wasm32-unknown-unknown',
+        workspaceManifest: member.cargo.workspaceManifest,
+        manifest: member.file,
+        outputPath: wasm.outputPath,
+        dependencies: targets[generate].dependsOn,
+      };
+      Object.assign(targets, wasmCacheTargets(cache));
+    } else {
+      targets[build].options = options;
+      targets[build].outputs = ['{workspaceRoot}/' + wasm.outputPath];
+    }
+    const execution = {
+      ...selection,
+      build: generate,
+      ...(cache && { cache }),
+    };
     targets[build].metadata = {
       technologies: ['rust', 'wasm'],
       description:

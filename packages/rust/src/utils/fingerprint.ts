@@ -7,7 +7,7 @@ import { parse } from 'smol-toml';
 
 function unsupported(detail: string): never {
   throw new Error(
-    `${detail}. Remove cacheBuilds or localStage to use ordinary uncached tasks.`
+    `${detail}. Remove cacheBuilds, localStage or localCache to use ordinary uncached tasks.`
   );
 }
 
@@ -62,6 +62,10 @@ export function buildEnvironment(cwd: string) {
       execFileSync('/usr/bin/which', [tool], { cwd, encoding: 'utf8' }).trim()
     )
   );
+  // Preserve PATH precedence when Cargo and rustc live in different
+  // directories and the Cargo directory also contains another compiler.
+  const order = caller.PATH?.split(':') ?? [];
+  paths.sort((a, b) => order.indexOf(a) - order.indexOf(b));
   const env: NodeJS.ProcessEnv = {
     PATH: [...new Set([...paths, '/usr/bin', '/bin'])].join(':'),
     HOME: caller.HOME,

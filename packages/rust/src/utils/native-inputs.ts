@@ -6,6 +6,7 @@ import { basename, dirname, join, relative, resolve } from 'node:path';
 import { parse } from 'smol-toml';
 import { buildEnvironment, fingerprint } from './fingerprint';
 import { packageIdentity, type NativePlan } from './native';
+import type { WasmCachePlan } from './wasm-policy';
 import { cacheHost } from './host';
 import { inside } from './options';
 import { checkDestination } from './outputs';
@@ -18,22 +19,26 @@ export function digest(data: Buffer | string) {
   return createHash('sha256').update(data).digest('hex');
 }
 
-export function localEnvironment(cwd: string) {
+export function localEnvironment(
+  cwd: string,
+  mode: 'native' | 'wasm' = 'native'
+) {
   if (
     process.env.NX_NO_CLOUD !== 'true' ||
     process.env.NX_DISABLE_REMOTE_CACHE !== 'true' ||
     process.env.NX_DAEMON !== 'false'
   )
     throw new Error(
-      'localStage requires NX_NO_CLOUD=true, NX_DISABLE_REMOTE_CACHE=true and NX_DAEMON=false.'
+      'Local binding cache requires NX_NO_CLOUD=true, NX_DISABLE_REMOTE_CACHE=true and NX_DAEMON=false.'
     );
-  const home = realpathSync(
-    process.env.CARGO_HOME || join(homedir(), '.cargo')
-  );
+  // Debug WASM can embed registry source paths. Keep the compiler's
+  // spelling of CARGO_HOME, even across a /var -> /private/var alias.
+  const path = process.env.CARGO_HOME || join(homedir(), '.cargo');
+  const home = mode === 'wasm' ? resolve(cwd, path) : realpathSync(path);
   for (const file of ['config', 'config.toml'])
     if (existsSync(join(home, file)))
       throw new Error(
-        'Use a provisioned CARGO_HOME without Cargo configuration for localStage.'
+        'Use a provisioned CARGO_HOME without Cargo configuration for local binding caching.'
       );
   return { ...buildEnvironment(cwd), CARGO_HOME: home };
 }
@@ -43,7 +48,7 @@ export function localEnvironment(cwd: string) {
 function* closure(
   manifest: string,
   cwd: string,
-  plan: LocalPlan,
+  plan: LocalPlan | WasmCachePlan,
   env: NodeJS.ProcessEnv
 ) {
   const { features, noDefaultFeatures, target } = plan.options;
@@ -56,8 +61,9 @@ function* closure(
       '1',
       '--manifest-path',
       manifest,
-      '--filter-platform',
-      target ?? cacheHost,
+      // WASM also runs host-side build dependencies and proc macros.
+      // Include both platforms in the frozen resolution.
+      ...('stage' in plan ? ['--filter-platform', target ?? cacheHost] : []),
       ...(noDefaultFeatures ? ['--no-default-features'] : []),
       ...features.map((f) => '--features=' + f),
     ],
@@ -70,7 +76,12 @@ function* closure(
       version: string;
       source: string | null;
       manifest_path: string;
-      targets: { name: string; src_path: string; crate_types: string[] }[];
+      targets: {
+        name: string;
+        kind: string[];
+        src_path: string;
+        crate_types: string[];
+      }[];
     }[];
     resolve: {
       root: string;
@@ -78,7 +89,7 @@ function* closure(
     };
   } = JSON.parse(raw);
   if (packageIdentity(data.resolve.root) !== plan.packageId)
-    throw new Error('Stale native package identity. Refresh the Nx graph.');
+    throw new Error('Stale binding package identity. Refresh the Nx graph.');
   const ids = new Set([data.resolve.root]);
   const nodes = new Map(data.resolve.nodes.map((node) => [node.id, node]));
   const packages = new Map(data.packages.map((pkg) => [pkg.id, pkg]));
@@ -93,9 +104,17 @@ function* closure(
 }
 
 export function nativeInputs(root: string, plan: LocalPlan) {
-  const { stage } = plan;
+  const cwd = dirname(join(root, plan.stage.workspaceManifest));
+  return bindingInputs(root, plan, localEnvironment(cwd));
+}
+
+export function bindingInputs(
+  root: string,
+  plan: LocalPlan | WasmCachePlan,
+  env: ReturnType<typeof localEnvironment>
+) {
+  const stage = 'stage' in plan ? plan.stage : plan;
   const cwd = dirname(join(root, stage.workspaceManifest));
-  const env = localEnvironment(cwd);
   const hash = createHash('sha256');
   const add = (value: unknown) => hash.update(JSON.stringify(value) + '\n');
   add([
@@ -123,12 +142,13 @@ export function nativeInputs(root: string, plan: LocalPlan) {
   };
   if (!Array.isArray(lock.package))
     throw new Error('Expected Cargo.lock package checksums.');
-  for (const path of [
-    stage.packageJson,
-    ...plan.declarations,
-    ...stage.sharedInputs,
-  ])
-    file(resolve(root, path));
+  if ('stage' in plan)
+    for (const path of [
+      plan.stage.packageJson,
+      ...plan.declarations,
+      ...plan.stage.sharedInputs,
+    ])
+      file(resolve(root, path));
   for (const name of [
     'rust-toolchain',
     'rust-toolchain.toml',
@@ -150,7 +170,7 @@ export function nativeInputs(root: string, plan: LocalPlan) {
       } else if (entry.isFile()) add([path, digest(readFileSync(path))]);
       else
         throw new Error(
-          'Unsupported link or special file in localStage inputs: ' + path
+          'Unsupported link or special file in binding inputs: ' + path
         );
     }
   }
@@ -164,6 +184,16 @@ export function nativeInputs(root: string, plan: LocalPlan) {
     add([node, pkg.targets]);
     if (pkg.source === null) {
       if (
+        !('stage' in plan) &&
+        pkg.targets.some(
+          (t) =>
+            t.kind.includes('custom-build') || t.kind.includes('proc-macro')
+        )
+      )
+        throw new Error(
+          'WASM localCache does not support local build scripts or proc macros.'
+        );
+      if (
         !inside(root, dir) ||
         dir === root ||
         pkg.targets.some(
@@ -175,10 +205,10 @@ export function nativeInputs(root: string, plan: LocalPlan) {
         )
       )
         throw new Error(
-          'localStage needs local crates in dedicated Nx workspace subdirectories.'
+          'Local binding cache needs local crates in dedicated Nx workspace subdirectories.'
         );
     } else {
-      const registry = join(env.CARGO_HOME, 'registry');
+      const registry = join(realpathSync(env.CARGO_HOME), 'registry');
       const archive = join(
         registry,
         'cache',
@@ -199,7 +229,8 @@ export function nativeInputs(root: string, plan: LocalPlan) {
         digest(readFileSync(archive)) !== entry.checksum
       )
         throw new Error(
-          'localStage requires verified, locked crates.io archives: ' + pkg.name
+          'Local binding cache requires verified, locked crates.io archives: ' +
+            pkg.name
         );
     }
     tree(dir, pkg.source === null);

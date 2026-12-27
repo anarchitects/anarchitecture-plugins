@@ -529,7 +529,7 @@ Use `tasks` to rename the targets or disable test or preparation. Explicit
 test and preparation targets take precedence. Give the inferred build its
 own enabled name and leave `cacheBuilds` off for this member.
 
-The uncached build runs frozen Cargo in isolated scratch space and selects
+By default the build runs uncached. It uses frozen Cargo in isolated scratch space and selects
 the adapter's reported library artifact. The CLI generates web output.
 For a library named `example_web`, the dedicated stage contains
 `example_web.js`, `example_web.d.ts`, `example_web_bg.wasm` and
@@ -543,6 +543,51 @@ and npm exports in your distribution and make assembly wait for preparation.
 To return to the existing build, remove `execution` and restore your
 explicit producer and its output declaration. Keep only one writer for
 the stage at a time.
+
+### Reuse generated WASM locally
+
+For a trusted local workspace and cache on macOS ARM64, add
+`"localCache": true` **inside** the preceding `wasm.execution` object.
+Keep the same profile and features. From the workspace root, run
+
+```sh
+export NX_DAEMON=false NX_NO_CLOUD=true NX_DISABLE_REMOTE_CACHE=true
+yarn nx run example-browser:wasm-prepare
+```
+
+Only `wasm-build-generate` can restore the generated binding. Its uncached
+prerequisite `wasm-build-check` fingerprints the live inputs before lookup.
+The public `wasm-build` checks the selection and file digests again before
+staging the four web files. Renaming the build renames both internal targets.
+Keep their dependencies intact. Give each binding its own `outputPath` and
+reserve the sibling paths formed by appending `-inputs` and `-generated`.
+Only package the public stage after success. Run one writer per binding.
+
+The key covers the resolved Rust sources, manifests, Cargo lock and config,
+target libraries, profile, features, compiler, SDK, deployment settings,
+plugin code and matching CLI version and executable. Provision the frozen
+crates.io index, archives and sources in a Cargo home without configuration.
+Use dedicated local crate directories. Source scans include ignored files
+and skip `target`, `dist`, `.git`, `.nx` and `node_modules` directories.
+
+Use only reviewed, reproducible dependencies. Local build scripts, local
+proc macros, links in source trees, Git dependencies, custom compiler flags
+and Cargo settings beyond workspace offline mode are unsupported. Avoid
+undeclared inputs such as files outside the crate trees, changing wrappers,
+clocks and ambient environment variables. A digest cannot authenticate
+an untrusted cache. Keep remote caching and distributed execution off.
+
+Keep the loader, export map, package types and browser assets in their
+owners' inputs. Include staged dependency outputs in assembly and assembly
+outputs in the app build. The [browser fixture](https://github.com/anarchitects/anarchitecture-plugins/blob/main/tools/testing/rust-wasm-browser.mjs)
+uses `dependentTasksOutputFiles` with `transitive: true` across scheduling
+aliases. An app or loader edit can reuse generation. The semantic crate's
+host build retains its own cache policy.
+
+For a fresh run, pass `--skipNxCache`. If a prerequisite fails or the
+workspace falls outside this profile, remove `localCache` to restore the
+uncached producer. Once idle, remove only the two dedicated cache directories
+if no longer needed. Cache bypass alone keeps the profile checks enabled.
 
 ## Identify a Node-API binding
 

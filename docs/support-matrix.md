@@ -91,8 +91,22 @@ for both nested and split binding layouts.
 
 A WASM-only edit rebuilt the package and app without recompiling the
 addon. A shared Rust edit rebuilt both bindings. These runs used fresh
-consumer builds. WASM cache restoration and other browser and bundler
-combinations remain unverified.
+consumer builds.
+
+The [local cache check](../tools/testing/rust-wasm-cache.mjs) used the same
+toolchain and nested layout. Parallel native and WASM builds used separate
+scratch directories. After deleting the staged and assembled outputs,
+Nx restored generation, native staging, assembly and the app locally.
+The file paths and SHA-256 digests matched the uncached build, including
+the npm archive, installed package, loader, exports, declarations, glue,
+binary and Vite assets. Safari fetched the restored module from a fresh
+loopback URL with HTTP caching disabled. The original native build was
+retained for its separate staging check.
+
+[WASM caching](../packages/rust/README.md#reuse-generated-wasm-locally)
+is opt-in. The split layout has fresh browser coverage only. Other hosts,
+browsers, bundlers, remote caches and distributed execution remain outside
+this cache qualification.
 
 [Monodon 3.0.0](https://github.com/Cammisuli/monodon/blob/50a2b5d63ea348fb4df5816964b37b30bb668d3e/packages/rust/src/generators/add-wasm/generator.ts)
 changes the crate and configures a bundler-oriented `wasm-pack` build.
