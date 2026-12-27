@@ -1,0 +1,3 @@
+[workspace]
+members = ["rust", "bindings/wasm"]
+resolver = "3"

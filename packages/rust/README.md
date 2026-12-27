@@ -55,7 +55,8 @@ The checks used Rust and Cargo 1.100.1, edition 2024 and resolver 3.
 Install Clippy for lint and rustfmt for format.
 Each Cargo workspace needs a current `Cargo.lock` and locally available
 dependencies for **all** features and target conditions before registration.
-Use explicit targets for cross-compilation.
+For cross-compilation, use the [optional web build](#build-and-stage-a-browser-wasm-binding)
+for `wasm32-unknown-unknown` or define an explicit target.
 
 ## Install and check a crate
 
@@ -201,7 +202,7 @@ name (or the default name when disabled globally). Otherwise enable the
 producer or take ownership of the dependent target.
 
 Nx applies `targetDefaults` to inferred targets. Invocation options override
-those defaults for ordinary tasks. All actions except format accept
+those defaults for ordinary Cargo tasks. All ordinary actions except format accept
 `features` (a list), `noDefaultFeatures` (a boolean) and `target` (the active
 Rust host triple). Omit them for the package's default
 features and native host. The plugin selects the actual Cargo package,
@@ -379,7 +380,8 @@ Releases through 0.0.3 reject the `wasm` option. Install a
 [local archive](#choose-one-installation-method) of this build and merge
 the member into your existing plugin entry in `nx.json`. This example
 enables discovery only. Keep your current build and staging commands.
-You can [opt into scheduling](#schedule-browser-wasm-tasks) separately.
+You can [schedule your existing producer](#schedule-browser-wasm-tasks)
+or [let the plugin build and stage the binding](#build-and-stage-a-browser-wasm-binding).
 
 Suppose `packages/example` owns the npm package and its private browser
 adapter depends on the Rust library in `packages/example/rust`.
@@ -493,6 +495,54 @@ Have the app build wait for assembly and include its browser assets as inputs.
 Inspect `yarn nx run example-browser:wasm-prepare --graph` and your app's
 build graph. To restore manual scheduling, restore explicit dependencies
 and remove `tasks` or set it to `false`. This preserves discovery.
+
+## Build and stage a browser WASM binding
+
+To let the plugin run Cargo and `wasm-bindgen`, remove `producer` from
+`wasm.tasks` and add `execution` directly to `wasm`. For example, this
+`wasm` object selects an adapter with a Cargo feature named `browser`.
+
+```json
+{
+  "packageJson": "packages/example/package.json",
+  "semanticManifest": "packages/example/rust/Cargo.toml",
+  "outputPath": "dist/example/browser",
+  "execution": {
+    "profile": "release",
+    "features": ["browser"],
+    "noDefaultFeatures": true
+  }
+}
+```
+
+Provision `wasm32-unknown-unknown` for the active Rust compiler and install
+the `wasm-bindgen` CLI matching the direct crate version in `Cargo.lock`.
+Use `PATH` or set `WASM_BINDGEN` to the executable path. Have the locked
+dependencies available offline. The plugin never installs tools or targets.
+
+Run `yarn nx run example-browser:wasm-test` for the host Cargo tests and
+`yarn nx run example-browser:wasm-prepare` for the web build. Both use the
+selected member manifest, Cargo workspace directory and configured features.
+Use `"execution": {}` for the dev profile and Cargo's default features.
+The build fixes these options at inference time. Choose `dev` or `release`.
+Use `tasks` to rename the targets or disable test or preparation. Explicit
+test and preparation targets take precedence. Give the inferred build its
+own enabled name and leave `cacheBuilds` off for this member.
+
+The uncached build runs frozen Cargo in isolated scratch space and selects
+the adapter's reported library artifact. The CLI generates web output.
+For a library named `example_web`, the dedicated stage contains
+`example_web.js`, `example_web.d.ts`, `example_web_bg.wasm` and
+`example_web_bg.wasm.d.ts`. Extra files such as snippets require an
+explicit producer. The previous generated set is cleared before a rebuild.
+The plugin checks the module, the glue's binary reference and the presence
+of declaration exports before moving the complete set into place.
+Unexpected files and links block replacement. Keep loaders, public types
+and npm exports in your distribution and make assembly wait for preparation.
+
+To return to the existing build, remove `execution` and restore your
+explicit producer and its output declaration. Keep only one writer for
+the stage at a time.
 
 ## Identify a Node-API binding
 

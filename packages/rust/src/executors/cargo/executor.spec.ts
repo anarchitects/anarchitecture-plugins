@@ -82,6 +82,140 @@ afterEach(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
+describe('web binding producer', () => {
+  const target = 'wasm32-unknown-unknown';
+  const options = { features: ['browser'], noDefaultFeatures: true };
+  const id = 'opaque-web-package';
+  let ctx: ExecutorContext;
+  let stdout: PassThrough;
+  let stage: string;
+  let pending: string;
+  beforeEach(() => {
+    ctx = context('buildRelease');
+    const owner = ctx.projectGraph.nodes.semantic.data.metadata?.nxRust;
+    owner.wasm = {
+      tool: 'wasm-bindgen',
+      target: 'web',
+      rustTarget: target,
+      outputPath: 'dist/web',
+    };
+    owner.wasmTasks = {
+      execution: {
+        build: 'custom',
+        profile: 'release',
+        version: '0.2.130',
+        packageId: packageIdentity(id),
+        options,
+      },
+    };
+    jest
+      .mocked(childProcess.execFileSync)
+      .mockReturnValueOnce('host: aarch64-apple-darwin\n')
+      .mockReturnValueOnce('wasm-bindgen 0.2.130\n');
+    stdout = new PassThrough();
+    Object.assign(child, { stdout });
+    stage = join(root, 'dist/web');
+    pending = join(root, 'dist/.nx-rust-web');
+  });
+
+  it('rejects feature overrides and protects unrelated files in the stage', async () => {
+    await expect(cargo({}, ctx)).rejects.toThrow(
+      /without target or feature overrides/
+    );
+    mkdirSync(stage, { recursive: true });
+    writeFileSync(join(stage, 'web.js'), 'previous');
+    writeFileSync(join(stage, 'loader.js'), 'owned');
+    await expect(cargo(options, ctx)).rejects.toThrow(/Unexpected file/);
+    expect(readFileSync(join(stage, 'web.js'), 'utf8')).toBe('previous');
+    expect(readFileSync(join(stage, 'loader.js'), 'utf8')).toBe('owned');
+    expect(spawn).not.toHaveBeenCalled();
+  });
+
+  function report(packageId = id) {
+    const scratch = spawn.mock.calls[0][2].env.CARGO_TARGET_DIR;
+    const directory = join(scratch, target, 'release');
+    mkdirSync(directory, { recursive: true });
+    const artifact = join(directory, 'web.wasm');
+    writeFileSync(artifact, 'cargo output');
+    stdout.end(
+      JSON.stringify({
+        reason: 'compiler-artifact',
+        profile: { test: false },
+        package_id: packageId,
+        manifest_path: join(root, projectRoot, 'Cargo.toml'),
+        target: { name: 'web', crate_types: ['cdylib'] },
+        filenames: [artifact],
+      }) + '\n'
+    );
+    child.emit('close', 0, null);
+    return artifact;
+  }
+
+  it('never sends another crate’s matching filename to wasm-bindgen', async () => {
+    const run = cargo(options, ctx);
+    report('other');
+    await expect(run).rejects.toThrow(/exactly one matching Cargo artifact/);
+    expect(spawn).toHaveBeenCalledTimes(1);
+    expect(existsSync(pending)).toBe(false);
+  });
+
+  it.each(['invalid', 'glue', 'declarations', 'exit', 'interrupt'])(
+    'discards failed generation (%s)',
+    async (mode) => {
+      const error = jest
+        .spyOn(console, 'error')
+        .mockImplementation(() => undefined);
+      const on = jest.spyOn(process, 'on');
+      const tool = Object.assign(new EventEmitter(), { kill: jest.fn() });
+      spawn.mockReturnValueOnce(child).mockReturnValueOnce(tool);
+      const run = cargo(options, ctx);
+      const artifact = report();
+      await new Promise((resolve) => setImmediate(resolve));
+      expect(spawn.mock.calls[1][1]).toEqual([
+        artifact,
+        '--target',
+        'web',
+        '--out-name',
+        'web',
+        '--out-dir',
+        pending,
+      ]);
+      for (const suffix of ['.js', '.d.ts', '_bg.wasm', '_bg.wasm.d.ts'])
+        writeFileSync(join(pending, 'web' + suffix), 'invalid');
+      if (mode === 'glue' || mode === 'declarations') {
+        writeFileSync(
+          join(pending, 'web_bg.wasm'),
+          Buffer.from('0061736d01000000', 'hex')
+        );
+        if (mode === 'declarations')
+          writeFileSync(
+            join(pending, 'web.js'),
+            "export const file = 'web_bg.wasm';"
+          );
+      }
+      if (mode === 'interrupt') {
+        on.mock.calls.find(([event]) => event === 'SIGTERM')?.[1]('SIGTERM');
+        expect(tool.kill).toHaveBeenCalledWith('SIGTERM');
+        expect(child.kill).not.toHaveBeenCalled();
+      }
+      tool.emit('close', mode === 'exit' ? 7 : 0, null);
+      if (mode === 'invalid')
+        await expect(run).rejects.toThrow(/invalid WebAssembly module/);
+      else if (mode === 'glue' || mode === 'declarations')
+        await expect(run).rejects.toThrow(new RegExp('invalid web ' + mode));
+      else {
+        await expect(run).resolves.toEqual({ success: false });
+        expect(error).toHaveBeenCalledWith(
+          expect.stringContaining(mode === 'exit' ? 'exit 7' : 'SIGTERM')
+        );
+      }
+      expect(existsSync(stage)).toBe(false);
+      expect(existsSync(pending)).toBe(false);
+      expect(existsSync(artifact)).toBe(false);
+    }
+  );
+});
+
 describe('native addon producer', () => {
   const config = {
     outputPath: 'dist/binding',

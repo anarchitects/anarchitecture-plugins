@@ -270,6 +270,13 @@ to choose a host for native tasks.
   Set `RUST_PACKAGE_CHECK=smoke` or `peers` for focused checks. The optional
   `governance` check exercises Nx 24.1.1 with Yarn 4.19.0 and explicit targets.
 
+For WASM execution changes, provision the `wasm32-unknown-unknown` standard
+library and the `wasm-bindgen` CLI matching the fixture lockfile. Use
+`PATH` or set `WASM_BINDGEN` to the executable. Provision the crates with
+`cargo fetch --locked --manifest-path tools/testing/rust-wasm/Cargo.toml`.
+Run `yarn nx run nx-rust:test-wasm` to check the packed plugin, host tests,
+generated web files and failure handling. Cargo runs offline in the test.
+
 For Node-API development, provision the locked crates with
 `cargo fetch --locked --manifest-path tools/testing/rust-native/Cargo.toml`.
 Run `yarn nx run nx-rust:test-portability` on each host being qualified.

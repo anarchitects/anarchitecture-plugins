@@ -14,7 +14,7 @@ export interface Artifact {
 export function compilerArtifacts(
   member: string,
   packageId: string,
-  host: Host,
+  host: Host | 'wasm32-unknown-unknown',
   expected: Artifact[]
 ) {
   const reported = new Map<string, string[]>();
