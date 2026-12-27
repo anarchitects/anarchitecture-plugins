@@ -191,6 +191,7 @@ export function verifyGraph({ root, bin, env, plugin, nx, core, metamodel }) {
     return fixture;
   }
   nodeApiDiscovery(isolated, plugin, join(root, 'yarn.lock'));
+  wasmDiscovery(isolated('browser'));
   distributions(isolated('nested'), plugin);
   const split = isolated('split', {
     ...env,
@@ -373,6 +374,127 @@ shared.workspace = true
   }
   console.log(
     'Verified packed Node-API discovery across relocation and rebranding'
+  );
+}
+
+// Local crates stand in for the two runtime packages. Discovery reads Cargo
+// identities only, so neither the registry nor a WASM compiler is needed.
+function wasmDiscovery({ root, write, read, cargo, graph, check }) {
+  const guide = readFileSync(
+    join(root, 'node_modules/@anarchitects/nx-rust/README.md'),
+    'utf8'
+  );
+  const registration = JSON.parse(
+    guide
+      .split('## Identify a browser WASM binding')[1]
+      .split('```json\n')[1]
+      .split('\n```')[0]
+  );
+  const members = registration.plugins[0].options.members;
+  const owner = 'packages/example';
+  const nested = owner + '/bindings/wasm';
+  const browser = members[nested + '/Cargo.toml'];
+  const packageJson = owner + '/package.json';
+  const distribution = { name: '@sample/example', nx: { name: 'example-js' } };
+  write(packageJson, distribution);
+  write(owner + '/project.json', { name: 'example-js' });
+  write(owner + '/rust/project.json', { name: 'semantic' });
+  for (const [dir, name] of [
+    [owner + '/rust', 'branded-core'],
+    ['shared', 'shared'],
+    ['support/web', 'wasm-bindgen'],
+    ['support/node', 'napi'],
+  ]) {
+    write(dir + '/Cargo.toml', manifest(name));
+    write(dir + '/src/lib.rs', '');
+  }
+  const adapter = (name, runtime) =>
+    manifest(name) +
+    `publish = false
+[lib]
+crate-type = ["cdylib"]
+[dependencies]
+my-engine.workspace = true
+${runtime}.workspace = true
+`;
+  write('addon/Cargo.toml', adapter('addon', 'native'));
+  write('addon/src/lib.rs', '');
+  members['addon/Cargo.toml'] = { nodeApi: { packageJson } };
+  const source =
+    adapter('browser-adapter', 'web') + 'shared.workspace = true\n';
+  write(nested + '/Cargo.toml', source);
+  write(nested + '/src/lib.rs', '');
+  write(nested + '/build.rs', 'compile_error!("Discovery compiled WASM");');
+  for (const path of [nested, 'bridges/web']) {
+    if (path !== nested) {
+      mkdirSync(join(root, 'bridges'));
+      renameSync(join(root, nested), join(root, path));
+      delete members[nested + '/Cargo.toml'];
+      members[path + '/Cargo.toml'] = browser;
+    }
+    write(
+      'Cargo.toml',
+      `[workspace]
+resolver = "3"
+members = ["${path}", "packages/example/rust", "shared", "support/*", "addon"]
+[workspace.dependencies]
+my-engine = { package = "branded-core", path = "packages/example/rust" }
+web = { package = "wasm-bindgen", path = "support/web" }
+native = { package = "napi", path = "support/node" }
+shared = { path = "shared" }
+`
+    );
+    cargo('generate-lockfile', '--offline');
+    const lock = readFileSync(join(root, 'Cargo.lock'), 'utf8');
+    if (path === nested) {
+      const ambiguous = structuredClone(registration);
+      delete ambiguous.plugins[0].options.members[path + '/Cargo.toml'].wasm
+        .semanticManifest;
+      write('nx.json', ambiguous);
+      assert.match(
+        check(['show', 'projects', '--verbose'], 1),
+        /wasm\.semanticManifest.*shared\/Cargo.toml/
+      );
+    }
+    write('nx.json', registration);
+    const { nodes } = graph();
+    const project = nodes['example-browser'].data;
+    assert.equal(project.root, path);
+    assert.equal(project.metadata.cargo.packageName, 'browser-adapter');
+    assert.deepEqual(project.metadata.nxRust.wasm, {
+      target: 'browser_adapter',
+      tool: 'wasm-bindgen',
+      rustTarget: 'wasm32-unknown-unknown',
+      outputPath: 'dist/example/browser',
+      semantic: {
+        manifest: owner + '/rust/Cargo.toml',
+        packageName: 'branded-core',
+        dependencyName: 'my_engine',
+        alias: 'my-engine',
+        project: 'semantic',
+      },
+      distribution: {
+        packageJson,
+        packageName: distribution.name,
+        project: 'example-js',
+      },
+    });
+    const native = nodes['rust-addon'].data.metadata.nxRust;
+    assert.deepEqual(
+      native.nodeApi.distribution,
+      project.metadata.nxRust.wasm.distribution
+    );
+    assert.equal(native.wasm, undefined);
+    assert.equal(project.metadata.nxRust.nodeApi, undefined);
+    assert.deepEqual(read(packageJson), distribution);
+    assert.deepEqual(read('nx.json'), registration);
+    assert.equal(readFileSync(join(root, path, 'Cargo.toml'), 'utf8'), source);
+    assert.equal(readFileSync(join(root, 'Cargo.lock'), 'utf8'), lock);
+    for (const dir of ['target', 'dist', path + '/target', path + '/dist'])
+      assert(!existsSync(join(root, dir)));
+  }
+  console.log(
+    'Verified packed WASM discovery and relocation alongside Node-API'
   );
 }
 

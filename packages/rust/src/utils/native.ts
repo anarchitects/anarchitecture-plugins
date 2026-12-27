@@ -69,11 +69,10 @@ export function nativePlan(
 
 export type NativePlan = ReturnType<typeof nativePlan>;
 
-export function validateNativePaths(
+export function validateOutputPath(
   project: string,
   output: string,
-  addon: string,
-  declarations: string[]
+  option: string
 ) {
   if (
     !literal(output) ||
@@ -83,8 +82,17 @@ export function validateNativePaths(
     )
   )
     throw new Error(
-      'nodeApi.native.outputPath must be a dedicated subdirectory of workspace or binding dist, relative to the Nx root.'
+      `${option} must be a dedicated subdirectory of workspace or binding dist, relative to the Nx root.`
     );
+}
+
+export function validateNativePaths(
+  project: string,
+  output: string,
+  addon: string,
+  declarations: string[]
+) {
+  validateOutputPath(project, output, 'nodeApi.native.outputPath');
   if (!literal(addon) || basename(addon) !== addon || !addon.endsWith('.node'))
     throw new Error('nodeApi.native.addon must be a single .node filename.');
   if (

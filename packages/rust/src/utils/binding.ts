@@ -1,18 +1,59 @@
-import { existsSync, realpathSync } from 'node:fs';
+import { existsSync, lstatSync, realpathSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { discover } from './discovery';
+import { validateOutputPath } from './native';
 import { nxRelative, inside, manifestPath } from './options';
 import type { Owner } from './targets';
 
-type Binding = NonNullable<ReturnType<typeof discover>[number]['binding']>;
+type Member = ReturnType<typeof discover>[number];
+
+export function bindingMetadata(
+  root: string,
+  member: Member,
+  ownerAt: (path: string) => Owner | undefined
+) {
+  if (member.nodeApi)
+    return {
+      nodeApi: resolveBinding(root, member.nodeApi, ownerAt, 'nodeApi'),
+    };
+  if (!member.wasm) return {};
+
+  const {
+    outputPath,
+    tool = 'wasm-bindgen',
+    rustTarget = 'wasm32-unknown-unknown',
+  } = member.wasm.options;
+  validateOutputPath(member.root, outputPath, 'wasm.outputPath');
+  // The directory need not exist yet. Never follow a link out of the workspace.
+  let directory = root;
+  for (const part of outputPath.split('/')) {
+    directory = join(directory, part);
+    const stat = lstatSync(directory, { throwIfNoEntry: false });
+    if (!stat) break;
+    if (!stat.isDirectory())
+      throw new Error(
+        `${member.file}: wasm.outputPath crosses a file or symlink at ${directory}.`
+      );
+  }
+  return {
+    wasm: {
+      ...resolveBinding(root, member.wasm, ownerAt, 'wasm'),
+      tool,
+      rustTarget,
+      outputPath,
+    },
+  };
+}
 
 // Use the member snapshot after all Nx names are known. A dependency's
 // resolved import name can differ from both its Cargo and Nx package names.
-export function nodeApiMetadata(
+function resolveBinding(
   root: string,
-  { pkg, options }: Binding,
-  ownerAt: (path: string) => Owner | undefined
+  { pkg, options }: NonNullable<Member['nodeApi' | 'wasm']>,
+  ownerAt: (path: string) => Owner | undefined,
+  kind: 'nodeApi' | 'wasm'
 ) {
+  const dependency = kind === 'nodeApi' ? 'napi' : 'wasm-bindgen';
   const file = nxRelative(root, pkg.manifest_path);
   const targets = Array.isArray(pkg.targets)
     ? pkg.targets.filter(
@@ -31,15 +72,15 @@ export function nodeApiMetadata(
     targets.length !== 1 ||
     typeof target !== 'string' ||
     !target.trim() ||
-    !normal.some((dep) => dep.name === 'napi')
+    !normal.some((dep) => dep.name === dependency)
   ) {
     throw new Error(
-      `${file}: nodeApi requires publish = false, one cdylib library and a direct normal napi dependency. Check the binding manifest or remove nodeApi.`
+      `${file}: ${kind} requires publish = false, one cdylib library and a direct normal ${dependency} dependency. Check the binding manifest or remove ${kind}.`
     );
   }
 
   const local = normal.filter(
-    (dep) => dep.source === null && dep.name !== 'napi'
+    (dep) => dep.source === null && dep.name !== dependency
   );
   const selected =
     options.semanticManifest && manifestPath(root, options.semanticManifest);
@@ -51,7 +92,7 @@ export function nodeApiMetadata(
       .map((dep) => nxRelative(root, dep.manifest_path))
       .sort();
     throw new Error(
-      `${file}: select one direct local normal dependency inside the Nx root with nodeApi.semanticManifest (received ${
+      `${file}: select one direct local normal dependency inside the Nx root with ${kind}.semanticManifest (received ${
         options.semanticManifest ?? 'no selection'
       }, candidates: ${choices.join(', ') || 'none'}).`
     );

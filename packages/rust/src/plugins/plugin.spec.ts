@@ -731,39 +731,39 @@ it('permits disjoint registrations and rejects an overlapping manifest', async (
   );
 });
 
-describe('opt-in Node-API discovery', () => {
+describe('opt-in binding discovery', () => {
   const packageJson = 'js/package.json';
   const options = { members: { [manifest]: { nodeApi: { packageJson } } } };
   const cdylib = { name: 'adapter', kind: ['cdylib'], crate_types: ['cdylib'] };
 
-  function binding() {
+  function binding(runtime = 'napi') {
     const data = metadata();
-    const napi = {
+    const dependency = {
       ...data.packages[1],
-      id: 'opaque-napi',
-      name: 'napi',
+      id: 'opaque-runtime',
+      name: runtime,
       source: 'registry+https://example.invalid',
-      manifest_path: join(root, 'registry/napi/Cargo.toml'),
+      manifest_path: join(root, 'registry', runtime, 'Cargo.toml'),
     };
     const [parent, lib] = data.packages;
     const node = data.resolve.nodes[0];
-    const api = { ...node.deps[0], pkg: napi.id, name: 'node_api' };
+    const api = { ...node.deps[0], pkg: dependency.id, name: 'bridge' };
     return {
       ...data,
       packages: [
         { ...parent, publish: [] as string[], targets: [cdylib] },
         lib,
-        napi,
+        dependency,
       ],
       resolve: {
         nodes: [
           {
             ...node,
-            dependencies: [lib.id, napi.id],
+            dependencies: [lib.id, dependency.id],
             deps: [...node.deps, api],
           },
           data.resolve.nodes[1],
-          { id: napi.id, dependencies: [], deps: [] },
+          { id: dependency.id, dependencies: [], deps: [] },
         ],
       },
     };
@@ -772,6 +772,129 @@ describe('opt-in Node-API discovery', () => {
   beforeEach(() => {
     write(packageJson, '{"name":"@sample/js","nx":{"name":"distribution"}}');
     output = JSON.stringify(binding());
+  });
+
+  describe('browser WASM', () => {
+    const wasm = { packageJson, outputPath: 'dist/web' };
+    const active = { members: { [manifest]: { wasm } } };
+
+    beforeEach(() => {
+      output = JSON.stringify(binding('wasm-bindgen'));
+    });
+
+    it('uses the frozen snapshot without adding tasks, invoking tools or changing ownership', async () => {
+      const initial = await graph();
+      const disabled = await graph({
+        members: { [manifest]: { wasm: false } },
+      });
+      expect(disabled.projects).toEqual(initial.projects);
+      expect(
+        initial.projects['rust-parent'].metadata?.nxRust
+      ).not.toHaveProperty('wasm');
+      spawn.mockClear();
+      const { projects, edges } = await graph(active);
+      const adapter = projects['rust-parent'];
+      expect(adapter.targets).toEqual(initial.projects['rust-parent'].targets);
+      projects.distribution = { root: 'js' };
+      expect(edges()).toEqual(initial.edges());
+      expect(adapter.metadata?.nxRust.wasm).toEqual({
+        target: 'adapter',
+        tool: 'wasm-bindgen',
+        rustTarget: 'wasm32-unknown-unknown',
+        outputPath: wasm.outputPath,
+        semantic: {
+          manifest: nested,
+          packageName: 'lib',
+          dependencyName: 'alias',
+          project: 'rust-lib',
+        },
+        distribution: {
+          packageJson,
+          packageName: '@sample/js',
+          project: 'distribution',
+        },
+      });
+      expect(
+        spawn.mock.calls.map(([cmd, args]) => [cmd, ...args.slice(0, 2)])
+      ).toEqual([
+        ['cargo', 'locate-project', '--frozen'],
+        ['cargo', 'metadata', '--frozen'],
+      ]);
+      for (const [, , config] of spawn.mock.calls)
+        expect(config.env.CARGO_NET_OFFLINE).toBe('true');
+    });
+
+    it('requires Nx to resolve the distribution at the configured root', async () => {
+      const { projects, edges } = await graph(active);
+      expect(edges).toThrow(/distribution.*js\/package.json/);
+      projects.distribution = { root: 'elsewhere' };
+      expect(edges).toThrow(/distribution.*js\/package.json/);
+    });
+
+    it('honors disabled members and rejects two binding modes on one crate', async () => {
+      const disabled = { ...wasm, packageJson: 'missing/package.json' };
+      expect(
+        await nodes({
+          members: { [manifest]: { enabled: false, wasm: disabled } },
+        })
+      ).toHaveLength(1);
+      expect(() =>
+        nodes({ members: { [manifest]: { wasm, nodeApi: { packageJson } } } })
+      ).toThrow(/separate members/);
+    });
+
+    it.each([
+      [{ tool: 'wasm-pack' }, /wasm.tool/],
+      [{ rustTarget: 'wasm32-wasip1' }, /wasm.rustTarget/],
+      [{ outputPath: 'dist/../src' }, /wasm.outputPath/],
+      [{ outputPath: 'dist' }, /wasm.outputPath/],
+      [{ outputPath: 'dist/**' }, /wasm.outputPath/],
+      [{ packageJson: '../other/package.json' }, /Nx-root-relative/],
+      [{ packageJson: 'absent/package.json' }, /cannot resolve/],
+      [{ semanticManifest: manifest }, /wasm.semanticManifest/],
+      [{ loader: 'index.js' }, /Unknown option/],
+    ] as const)('rejects invalid mappings %j', (patch, message) => {
+      const invalid = { ...wasm, ...patch };
+      expect(() =>
+        nodes({
+          members: { [manifest]: { wasm: invalid } },
+        } as RustPluginOptions)
+      ).toThrow(message);
+    });
+
+    it('rejects symlinked staging directories', () => {
+      symlinkSync(join(root, 'js'), join(root, 'dist'), 'dir');
+      expect(() => nodes(active)).toThrow(/wasm.outputPath.*symlink/);
+    });
+
+    it('requires a distinct distribution and an eligible private library', () => {
+      write(packageJson, '{"name":"rust-parent"}');
+      expect(() => nodes(active)).toThrow(/distinct Nx project/);
+      for (const patch of [
+        { publish: null },
+        { targets: [] },
+        { targets: [cdylib, cdylib] },
+      ]) {
+        const data = binding('wasm-bindgen');
+        Object.assign(data.packages[0], patch);
+        output = JSON.stringify(data);
+        expect(() => nodes(active)).toThrow(
+          /wasm requires publish = false.*cdylib/
+        );
+      }
+    });
+
+    it('requires the actual wasm-bindgen package through a normal dependency', () => {
+      const data = binding('unrelated');
+      const dep = data.resolve.nodes[0].deps[1];
+      dep.name = 'wasm_bindgen';
+      output = JSON.stringify(data);
+      expect(() => nodes(active)).toThrow(/direct normal wasm-bindgen/);
+      data.packages[2].name = 'wasm-bindgen';
+      Object.assign(dep, { dep_kinds: [{ kind: 'dev', target: null }] });
+      output = JSON.stringify(data);
+      expect(() => nodes(active)).toThrow(/direct normal wasm-bindgen/);
+    });
   });
 
   it('only adds metadata on opt-in and uses one snapshot per discovery', async () => {

@@ -373,6 +373,64 @@ consumer tasks. Use `dependsOn` to wait for each binding build before
 assembly and for assembly before smoke tests. These are ordinary project
 relationships. The plugin supplies no Node-API, WASM or Python packaging.
 
+## Identify a browser WASM binding
+
+This source build adds **discovery only**. Releases through 0.0.3 reject
+the `wasm` option. Install a [local archive](#choose-one-installation-method)
+of this build and merge the member into your existing plugin entry in
+`nx.json`. Keep your current WASM build, tests, staging and distribution
+dependencies.
+
+Suppose `packages/example` owns the npm package and its private browser
+adapter depends on the Rust library in `packages/example/rust`.
+All paths start at the Nx workspace root.
+
+```json
+{
+  "plugins": [
+    {
+      "plugin": "@anarchitects/nx-rust",
+      "options": {
+        "members": {
+          "packages/example/bindings/wasm/Cargo.toml": {
+            "projectName": "example-browser",
+            "wasm": {
+              "packageJson": "packages/example/package.json",
+              "semanticManifest": "packages/example/rust/Cargo.toml",
+              "outputPath": "dist/example/browser"
+            }
+          }
+        }
+      }
+    }
+  ]
+}
+```
+
+Run `yarn nx show project example-browser --json`. In `metadata.nxRust.wasm`,
+`target` names the Cargo library. `semantic` identifies the local crate,
+its Nx owner and its resolved import name, including any Cargo alias.
+`distribution` identifies the npm package and its Nx project. The only
+accepted `tool` and `rustTarget` values are the defaults `wasm-bindgen` and
+`wasm32-unknown-unknown`. Discovery reads frozen Cargo metadata without
+running the binding tool or requiring the WASM target to be installed.
+
+- Use `publish = false`, one `cdylib` library and a direct normal dependency
+  on `wasm-bindgen`. Cargo resolves inherited and renamed dependencies.
+  Omit `semanticManifest` if there is just one other direct local normal
+  dependency. Otherwise select its manifest explicitly.
+- Point `packageJson` at the owning npm package. Nx must resolve its project
+  at that directory and the binding at a separate root.
+  Reserve a dedicated `outputPath` under workspace
+  or binding `dist/`. Discovery records the directory without creating it.
+  Your package controls its loader, initialization, declarations and exports.
+- To move the adapter to `bridges/web`, update the member key and Cargo
+  paths while keeping the Nx name and distribution mapping. An explicit
+  Nx name must agree with `projectName`. Keep Node-API and browser bindings
+  on separate members. WASI targets are outside this browser integration.
+- Omit `wasm` or set it to `false` for ordinary Cargo discovery. Set the
+  member's `enabled` to `false` to skip that member entirely.
+
 ## Identify a Node-API binding
 
 Use this option with a plugin build that supports `nodeApi`. Versions
