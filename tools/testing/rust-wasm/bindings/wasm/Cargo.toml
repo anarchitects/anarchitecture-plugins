@@ -1,0 +1,18 @@
+[package]
+name = "private-adapter"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+name = "example_web"
+crate-type = ["cdylib"]
+
+[features]
+default = ["unwanted"]
+unwanted = []
+browser = []
+
+[dependencies]
+engine = { path = "../../rust" }
+wasm-bindgen = "=0.2.130"

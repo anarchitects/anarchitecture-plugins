@@ -831,6 +831,60 @@ describe('opt-in binding discovery', () => {
       expect(edges).toThrow(/distribution.*js\/package.json/);
     });
 
+    it('owns one uncached web build and uses the selected features for host tests', async () => {
+      const options = { features: ['browser'], noDefaultFeatures: true };
+      const { projects, edges } = await graph({
+        members: {
+          [manifest]: {
+            wasm: {
+              ...wasm,
+              tasks: { build: 'web', test: 'verify' },
+              execution: { profile: 'release', ...options },
+            },
+          },
+        },
+      });
+      projects.distribution = { root: 'js' };
+      const { targets, metadata } = projects['rust-parent'];
+      expect(metadata?.nxRust).toMatchObject({
+        actions: { web: 'buildRelease', verify: 'test' },
+        wasmTasks: { execution: { build: 'web', version: '0.0.1', options } },
+      });
+      const task = { executor: name + ':cargo', cache: false, options };
+      expect(targets).toMatchObject({
+        web: { ...task, outputs: ['{workspaceRoot}/dist/web'] },
+        verify: { ...task, outputs: [] },
+        'wasm-prepare': { dependsOn: ['web'], outputs: [] },
+      });
+      expect(edges).not.toThrow();
+      if (!targets) throw new Error('Expected WASM targets');
+      targets.web.cache = true;
+      expect(edges).toThrow(/cannot cache/);
+      targets.web.cache = false;
+      targets.web.outputs = ['{workspaceRoot}/dist/other'];
+      expect(edges).toThrow(/single output/);
+    });
+
+    it('defaults to dev and preserves explicit test ownership', async () => {
+      write(
+        'project.json',
+        JSON.stringify({
+          name: 'rust-parent',
+          targets: { 'wasm-test': { command: 'node test.js' } },
+        })
+      );
+      const { projects } = await graph({
+        members: { [manifest]: { wasm: { ...wasm, execution: {} } } },
+      });
+      const { metadata, targets } = projects['rust-parent'];
+      expect(metadata?.nxRust.actions['wasm-build']).toBe('build');
+      expect(targets?.['wasm-test']).toBeUndefined();
+      expect(targets?.['wasm-build'].options).toEqual({
+        features: [],
+        noDefaultFeatures: false,
+      });
+    });
+
     async function schedule(tasks: BindingTasks | false) {
       const { projects, edges } = await graph({
         targetNames: { test: 'verify-rust' },
@@ -972,6 +1026,12 @@ describe('opt-in binding discovery', () => {
 
     it.each([
       [{ tool: 'wasm-pack' }, /wasm.tool/],
+      [{ execution: { profile: 'custom' } }, /dev or release/],
+      [{ execution: { features: [''] } }, /nonempty strings/],
+      [{ execution: { target: 'native' } }, /Unknown option/],
+      [{ execution: {}, tasks: false }, /requires enabled/],
+      [{ execution: {}, tasks: { build: false } }, /own enabled build/],
+      [{ execution: {}, tasks: { producer: 'manual' } }, /own enabled build/],
       [{ rustTarget: 'wasm32-wasip1' }, /wasm.rustTarget/],
       [{ outputPath: 'dist/../src' }, /wasm.outputPath/],
       [{ outputPath: 'dist' }, /wasm.outputPath/],

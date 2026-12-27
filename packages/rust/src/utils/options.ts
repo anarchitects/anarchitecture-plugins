@@ -72,8 +72,12 @@ export interface RustMemberOptions {
         outputPath: string;
         tool?: 'wasm-bindgen';
         rustTarget?: 'wasm32-unknown-unknown';
-        /** Schedule existing project targets. Omit for discovery only. */
+        /** Schedule existing targets or customize the inferred execution targets. */
         tasks?: BindingTasks | false;
+        /** Opt in to Cargo and wasm-bindgen web output. */
+        execution?: Pick<CargoOptions, 'features' | 'noDefaultFeatures'> & {
+          profile?: 'dev' | 'release';
+        };
       });
   /** Opt in to one fixed, locally cacheable build selection per profile. */
   cacheBuilds?: CargoOptions;
@@ -242,6 +246,7 @@ export function selectors(
         'tool',
         'rustTarget',
         'tasks',
+        'execution',
       ]);
       if (member.nodeApi)
         throw new Error(`${file}: use separate members for wasm and nodeApi.`);
@@ -253,6 +258,15 @@ export function selectors(
       validateName(outputPath, context + '.outputPath');
       if (member.wasm.tasks !== undefined && member.wasm.tasks !== false)
         validateBindingTasks(context, member.wasm.tasks);
+      if (member.wasm.execution !== undefined) {
+        fields(member.wasm.execution, context + '.execution', [
+          'profile',
+          'features',
+          'noDefaultFeatures',
+        ]);
+        if (member.wasm.tasks === false)
+          throw new Error(`${context}.execution requires enabled WASM tasks.`);
+      }
       if (tool !== undefined && tool !== 'wasm-bindgen')
         throw new Error(`${context}.tool must be wasm-bindgen.`);
       if (rustTarget !== undefined && rustTarget !== 'wasm32-unknown-unknown')

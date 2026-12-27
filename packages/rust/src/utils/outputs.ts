@@ -108,7 +108,8 @@ export function outputValidator(context: CreateDependenciesContext) {
       !task ||
       task.cache ||
       (!task.executor && !task.command) ||
-      task.executor === `${name}:cargo` ||
+      (task.executor === `${name}:cargo` &&
+        project.metadata?.nxRust?.wasmTasks?.execution?.build !== target) ||
       task.executor === 'nx:noop' ||
       task.outputs?.length !== 1 ||
       task.outputs[0].startsWith('!') ||

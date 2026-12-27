@@ -22,11 +22,11 @@ import { nxRelative } from './options';
 import { checkDestination } from './outputs';
 import { artifactName, checkAddon, type Host } from './host';
 
-export function sourceFile(root: string, path: string) {
+export function sourceFile(root: string, path: string, label = 'native input') {
   checkDestination(root, path);
   const stat = lstatSync(path, { throwIfNoEntry: false });
   if (!stat?.isFile() || !stat.size)
-    throw new Error(`Missing or empty native input: ${path}`);
+    throw new Error(`Missing or empty ${label}: ${path}`);
   return path;
 }
 
@@ -133,7 +133,7 @@ export function reserveOutput(root: string, output: string, names: string[]) {
       current.dev !== reservation.dev
     )
       throw new Error(
-        `Native staging directory changed during the build: ${pending}`
+        `Binding staging directory changed during the build: ${pending}`
       );
   }
   let published = false;
@@ -150,7 +150,7 @@ export function reserveOutput(root: string, output: string, names: string[]) {
       for (const file of entries) {
         if (!names.includes(file) || !lstatSync(join(output, file)).isFile())
           throw new Error(
-            `Unexpected file in ${output}: ${file}. Select a dedicated native output directory.`
+            `Unexpected file in ${output}: ${file}. Select a dedicated binding output directory.`
           );
       }
       for (const file of entries) unlinkSync(join(output, file));
@@ -164,7 +164,7 @@ export function reserveOutput(root: string, output: string, names: string[]) {
       ['EPERM', 'EBUSY', 'EACCES'].includes(String(error.code))
     )
       throw new Error(
-        `Cannot replace ${output}. Close processes using the native files and retry.`,
+        `Cannot replace ${output}. Close processes using the binding files and retry.`,
         { cause: error }
       );
     throw error;
@@ -185,7 +185,7 @@ export function reserveOutput(root: string, output: string, names: string[]) {
         )
       )
         throw new Error(
-          `Unexpected files in native staging directory ${pending}`
+          `Unexpected files in binding staging directory ${pending}`
         );
       renameSync(pending, output);
       published = true;

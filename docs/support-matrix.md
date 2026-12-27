@@ -60,7 +60,7 @@ Both use macOS ARM64, native `aarch64-apple-darwin`, Rust and Cargo
 cache restoration were checked. TypeScript 6.0.3 was present in these
 workspaces. The plugin does not require a TypeScript peer.
 
-### Browser WASM discovery and scheduling in the source build
+### Browser WASM in the source build
 
 [Opt-in discovery](../packages/rust/README.md#identify-a-browser-wasm-binding)
 uses the existing offline Cargo requirements. Both Nx and Yarn combinations
@@ -73,13 +73,17 @@ version above with matching `@nx/js` and `@nx/vite` plugins and Vite 8.1.6.
 They check affected projects and task order through package assembly and
 the app build without compiling WASM or launching a browser.
 
-The first planned browser check pairs Safari 27.2 on macOS 27.2.1 ARM64 with
-`@nx/vite`, Nx and Devkit 24.1.0, Vite 8.1.6, TypeScript 6.0.3, Node
-24.24.0 and Yarn 4.19.0 with the node-modules linker. Building that fixture
-requires Rust/Cargo 1.100.1 (edition 2024, resolver 3), the
-`wasm32-unknown-unknown` standard library, matching
-`wasm-bindgen` and CLI 0.2.130, and web output served over HTTP.
-Browser execution, staging and cache restoration remain unverified.
+[Opt-in execution](../packages/rust/README.md#build-and-stage-a-browser-wasm-binding)
+passed packed host tests and uncached dev and release builds on macOS
+27.2.1 ARM64 with Nx and Devkit 24.1.0, Node 24.24.0, Yarn 4.19.0
+(node-modules), Rust and Cargo 1.100.1 (edition 2024, resolver 3),
+`wasm32-unknown-unknown` and `wasm-bindgen` crate and CLI 0.2.130.
+Node loaded the staged module through the generated web glue. The CLI
+version must match the binding's resolved crate version.
+
+The planned browser check adds Safari 27.2, `@nx/vite` 24.1.0, Vite 8.1.6,
+TypeScript 6.0.3 and web output served over HTTP. Browser execution and
+WASM cache restoration remain unverified.
 
 [Monodon 3.0.0](https://github.com/Cammisuli/monodon/blob/50a2b5d63ea348fb4df5816964b37b30bb668d3e/packages/rust/src/generators/add-wasm/generator.ts)
 changes the crate and configures a bundler-oriented `wasm-pack` build.

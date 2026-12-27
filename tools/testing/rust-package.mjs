@@ -18,17 +18,20 @@ import {
 import { createRequire } from 'node:module';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
-import { dirname, join, relative, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 import { setImmediate } from 'node:timers/promises';
 import { packageArchive } from './package-archive.mjs';
 import { verifyGraph, workspace } from './rust-graph.mjs';
 import { provisionRegistry, verifyNative } from './rust-native.mjs';
 import { verifyModeling } from './rust-modeling.mjs';
 import { verifyGovernance } from './rust-governance.mjs';
+import { verifyWasm } from './rust-wasm.mjs';
 
 const modeling = process.argv.includes('--modeling');
 const governance = process.argv.includes('--governance');
-const native = governance || modeling || process.argv.includes('--node-api');
+const wasm = process.argv.includes('--wasm');
+const bindings =
+  wasm || governance || modeling || process.argv.includes('--node-api');
 
 const repo = resolve(import.meta.dirname, '../..');
 const temp = mkdtempSync(join(tmpdir(), 'nx-rust-'));
@@ -456,9 +459,11 @@ function verify(archive, nx, yarn, full) {
   assert.equal(createNodes, createNodesV2);
   assert.equal(createNodes[0], '**/Cargo.toml');
   const bin = join(root, 'node_modules/nx', require('nx/package.json').bin.nx);
-  if (native) {
+  if (bindings) {
     provisionRegistry(home);
-    for (const layout of modeling ? ['nested', 'split'] : ['native']) {
+    for (const layout of modeling
+      ? ['nested', 'split']
+      : [wasm ? 'web' : 'native']) {
       const dir = root + '-' + layout;
       mkdirSync(dir);
       symlinkSync(join(root, 'node_modules'), join(dir, 'node_modules'), 'dir');
@@ -469,7 +474,8 @@ function verify(archive, nx, yarn, full) {
       };
       const ws = workspace(dir, bin, localEnv);
       ws.write('package.json', pkg);
-      if (governance) {
+      if (wasm) verifyWasm(ws, plugin, localEnv);
+      else if (governance) {
         copyFileSync(join(root, 'yarn.lock'), join(dir, 'yarn.lock'));
         verifyGovernance(ws, plugin);
       } else if (modeling) verifyModeling(ws, plugin, layout);
@@ -677,7 +683,10 @@ try {
     process.arch
   );
   for (const [tool, ...args] of [
-    ['rustc', '-vV'],
+    [process.env.RUSTC || 'rustc', '-vV'],
+    ...(wasm
+      ? [[process.env.WASM_BINDGEN || 'wasm-bindgen', '--version']]
+      : []),
     ['cargo', '-vV'],
     ['cargo', 'clippy', '--version'],
     ['rustfmt', '--version'],
@@ -688,14 +697,14 @@ try {
   ]) {
     const info = execFileSync(tool, args, { encoding: 'utf8' }).trim();
     console.log(
-      tool,
+      basename(tool),
       args.join(' '),
       tool === 'ld' ? JSON.parse(info).version : info.split('\n')[0]
     );
   }
-  const full = mode === 'full' && !native;
+  const full = mode === 'full' && !bindings;
   if (full) nativeCheck();
-  if (native) {
+  if (bindings) {
     verify(archive, governance ? '24.1.1' : '24.1.0', '4.19.0', false);
   } else if (mode === 'governance') {
     verify(archive, '24.1.1', '4.19.0', false);

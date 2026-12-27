@@ -9,7 +9,8 @@ import {
   wasmDefaults,
   type Action,
 } from './options';
-import { nativePlan, stageTargets } from './native';
+import { nativePlan, packageIdentity, stageTargets } from './native';
+import { validateBuildOptions } from './command';
 
 type Member = ReturnType<typeof discover>[number];
 type Names = Member['targetNames'];
@@ -85,9 +86,9 @@ export function inferTargets(
     if (target && !owner.explicit.has(target)) cargoTarget(target, action);
   }
   const node = member.nodeApi?.options;
-  const wasm = member.wasm?.options.tasks;
+  const wasm = member.wasm?.options;
   const bindingTasks =
-    node?.tasks || node?.native || wasm
+    node?.tasks || node?.native || wasm?.tasks || wasm?.execution
       ? inferBindingTasks(member, owner, targets, cargoTarget)
       : undefined;
   return {
@@ -105,11 +106,11 @@ function inferBindingTasks(
   targets: Record<string, TargetConfiguration>,
   cargoTarget: (target: string, action: Action) => void
 ) {
-  const wasm = member.wasm?.options.tasks;
+  const wasm = member.wasm?.options;
   const kind = wasm ? 'wasm' : 'nodeApi';
   const binding = wasm ? 'WASM' : 'Node-API';
   const { build, test, prepare, producer } = wasm
-    ? { ...wasmDefaults, ...wasm }
+    ? { ...wasmDefaults, ...(wasm.tasks || {}) }
     : { ...nodeDefaults, ...member.nodeApi?.options.tasks };
   const aliases: Record<string, string> = {};
   const inferred = new Set<string>();
@@ -142,6 +143,49 @@ function inferBindingTasks(
       outputs: [],
       metadata: { technologies: ['rust', wasm ? 'wasm' : 'node'], description },
     };
+  }
+  if (wasm?.execution && member.wasm) {
+    if (!build || producer || owner.explicit.has(build) || member.selection)
+      throw new Error(
+        `${context}: execution needs its own enabled build target. Rename it or remove wasm.execution to use an existing producer or cacheBuilds.`
+      );
+    const { profile = 'dev', ...features } = wasm.execution;
+    if (profile !== 'dev' && profile !== 'release')
+      throw new Error('wasm.execution.profile must be dev or release.');
+    const { pkg } = member.wasm;
+    const runtimes = pkg.dependencies.filter(
+      (dep) => dep.normal && dep.name === 'wasm-bindgen'
+    );
+    if (runtimes.length !== 1)
+      throw new Error(
+        `${context}: execution requires one resolved wasm-bindgen version.`
+      );
+    const options = validateBuildOptions(features);
+    const execution = {
+      build,
+      profile,
+      options,
+      packageId: packageIdentity(pkg.id),
+      version: runtimes[0].version,
+    };
+    cargoTarget(build, profile === 'release' ? 'buildRelease' : 'build');
+    targets[build].options = options;
+    targets[build].outputs = ['{workspaceRoot}/' + wasm.outputPath];
+    targets[build].metadata = {
+      technologies: ['rust', 'wasm'],
+      description:
+        'Build and stage the web binding with Cargo and wasm-bindgen.',
+    };
+    if (test && !owner.explicit.has(test)) {
+      cargoTarget(test, 'test');
+      targets[test].options = options;
+    }
+    schedule(
+      prepare,
+      build,
+      'Wait for the staged web binding before assembly.'
+    );
+    return { aliases, artifact: build, execution };
   }
   if (member.nodeApi?.options.native) {
     const config = member.nodeApi.options.native;

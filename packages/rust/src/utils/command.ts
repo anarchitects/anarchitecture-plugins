@@ -7,6 +7,7 @@ import { nativeTarget, rustHost, checkNodeHost } from './host';
 import type { BuildSelection } from './cache';
 import { manifestPath, type Action } from './options';
 import type { NativePlan } from './native';
+import type { WasmBuild } from './wasm-stage';
 
 export interface CargoOptions {
   features?: string[];
@@ -80,6 +81,30 @@ export function cargoCommand(options: CargoOptions, context: ExecutorContext) {
     );
   }
 
+  const execution = owner.wasmTasks?.execution;
+  let wasm: WasmBuild | undefined;
+  if (execution?.build === targetName) {
+    const binding = owner.wasm;
+    if (
+      !binding ||
+      binding.tool !== 'wasm-bindgen' ||
+      binding.rustTarget !== 'wasm32-unknown-unknown' ||
+      owner.selection ||
+      action !== (execution.profile === 'release' ? 'buildRelease' : 'build') ||
+      !isDeepStrictEqual(validateBuildOptions(options), execution.options)
+    ) {
+      throw new Error(
+        `${member}: use the configured wasm.execution build without target or feature overrides.`
+      );
+    }
+    wasm = {
+      library: binding.target,
+      target: binding.rustTarget,
+      outputPath: binding.outputPath,
+      version: execution.version,
+      packageId: execution.packageId,
+    };
+  }
   const host = rustHost(cwd, options.target);
   const args = [...commands[action], '--manifest-path', member, '--package'];
   if (action === 'format') {
@@ -95,7 +120,12 @@ export function cargoCommand(options: CargoOptions, context: ExecutorContext) {
         );
     }
     const { features, noDefaultFeatures } = validateBuildOptions(options);
-    args.push(`${packageName}@${packageVersion}`, '--frozen', '--target', host);
+    args.push(
+      `${packageName}@${packageVersion}`,
+      '--frozen',
+      '--target',
+      wasm?.target ?? host
+    );
     if (noDefaultFeatures) args.push('--no-default-features');
     for (const feature of features) args.push('--features=' + feature);
   }
@@ -116,6 +146,7 @@ export function cargoCommand(options: CargoOptions, context: ExecutorContext) {
       );
     args.push('--message-format=json-render-diagnostics');
   }
+  if (wasm) args.push('--lib', '--message-format=json-render-diagnostics');
   if (native && native.build === targetName) {
     if (selection || !owner.nodeApi?.target || args[0] !== 'build')
       throw new Error(
@@ -138,6 +169,7 @@ export function cargoCommand(options: CargoOptions, context: ExecutorContext) {
     action,
     selection,
     native,
+    wasm,
     root,
     library: owner.nodeApi?.target as string | undefined,
   } as const;

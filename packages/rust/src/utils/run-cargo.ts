@@ -1,4 +1,4 @@
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { platform, tmpdir } from 'node:os';
@@ -8,6 +8,7 @@ import type { cargoCommand } from './command';
 import { selectBuild } from './local-stage';
 import { localEnvironment } from './native-inputs';
 import { nativeStage } from './native-stage';
+import { wasmStage } from './wasm-stage';
 import type { staging } from './stage';
 
 export async function runCargo(
@@ -16,6 +17,7 @@ export async function runCargo(
     cwd,
     member,
     native,
+    wasm,
     library,
     host,
     root,
@@ -26,17 +28,19 @@ export async function runCargo(
   const scratch = mkdtempSync(join(tmpdir(), 'nx-rust-task-'));
   const task = `${member}: cargo ${args[0]}`;
   let addon: ReturnType<typeof nativeStage> | undefined;
+  let web: ReturnType<typeof wasmStage> | undefined;
   try {
+    if (wasm) web = wasmStage(root, cwd, member, wasm);
     if (native && library && action !== 'test')
       addon = nativeStage(root, member, library, native, host);
     const snapshot =
       addon && native?.stage
         ? selectBuild(root, { ...native, stage: native.stage })
         : undefined;
-    const child = spawn('cargo', args, {
+    let child: ChildProcess = spawn('cargo', args, {
       cwd,
       windowsHide: true,
-      stdio: addon || stage ? ['inherit', 'pipe', 'inherit'] : 'inherit',
+      stdio: addon || stage || web ? ['inherit', 'pipe', 'inherit'] : 'inherit',
       env: {
         ...(stage?.env
           ? { ...stage.env, CARGO_HOME: join(scratch, 'home') }
@@ -56,7 +60,7 @@ export async function runCargo(
         CARGO_BUILD_BUILD_DIR: scratch,
       },
     });
-    const artifacts = addon ?? stage;
+    const artifacts = addon ?? stage ?? web;
     if (artifacts && child.stdout) {
       createInterface({ input: child.stdout }).on('line', artifacts.message);
     }
@@ -90,6 +94,19 @@ export async function runCargo(
     try {
       const [code, signal] = await once(child, 'close');
       if (!interrupted && !signal && code === 0) {
+        if (web) {
+          child = web.generate(scratch, action === 'buildRelease');
+          const [status, reason] = await once(child, 'close');
+          if (interrupted || reason || status !== 0) {
+            console.error(
+              `${member}: wasm-bindgen failed (${
+                interrupted ?? reason ?? 'exit ' + status
+              }).`
+            );
+            return false;
+          }
+          web.publish();
+        }
         addon?.publish(scratch, action === 'buildRelease', snapshot);
         stage?.publish(scratch);
         return true;
@@ -108,6 +125,7 @@ export async function runCargo(
     );
   } finally {
     try {
+      web?.cleanup();
       addon?.cleanup();
     } finally {
       rmSync(scratch, { recursive: true, force: true, maxRetries: 3 });
