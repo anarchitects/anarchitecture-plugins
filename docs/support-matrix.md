@@ -60,12 +60,18 @@ Both use macOS ARM64, native `aarch64-apple-darwin`, Rust and Cargo
 cache restoration were checked. TypeScript 6.0.3 was present in these
 workspaces. The plugin does not require a TypeScript peer.
 
-### Browser WASM discovery in the source build
+### Browser WASM discovery and scheduling in the source build
 
 [Opt-in discovery](../packages/rust/README.md#identify-a-browser-wasm-binding)
 uses the existing offline Cargo requirements. Both Nx and Yarn combinations
 above passed packed discovery with nested and split adapters alongside
 Node-API. Releases through 0.0.3 lack this option.
+
+[Optional scheduling](../packages/rust/README.md#schedule-browser-wasm-tasks)
+uses an existing uncached producer. The packed graph checks pair each Nx
+version above with matching `@nx/js` and `@nx/vite` plugins and Vite 8.1.6.
+They check affected projects and task order through package assembly and
+the app build without compiling WASM or launching a browser.
 
 The first planned browser check pairs Safari 27.2 on macOS 27.2.1 ARM64 with
 `@nx/vite`, Nx and Devkit 24.1.0, Vite 8.1.6, TypeScript 6.0.3, Node

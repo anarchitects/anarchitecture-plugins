@@ -22,7 +22,13 @@ export const nodeDefaults = {
   prepare: 'node-prepare',
 };
 
-export type NodeTasks = Partial<
+export const wasmDefaults = {
+  build: 'wasm-build',
+  test: 'wasm-test',
+  prepare: 'wasm-prepare',
+};
+
+export type BindingTasks = Partial<
   Record<keyof typeof nodeDefaults, string | false>
 > & {
   /** Existing binding target that produces the files for assembly. */
@@ -56,7 +62,7 @@ export interface RustMemberOptions {
   nodeApi?:
     | false
     | (BindingOptions & {
-        tasks?: NodeTasks;
+        tasks?: BindingTasks;
         native?: NativeOptions;
       });
   /** Describe a private browser binding. Discovery does not stage files. */
@@ -66,6 +72,8 @@ export interface RustMemberOptions {
         outputPath: string;
         tool?: 'wasm-bindgen';
         rustTarget?: 'wasm32-unknown-unknown';
+        /** Schedule existing project targets. Omit for discovery only. */
+        tasks?: BindingTasks | false;
       });
   /** Opt in to one fixed, locally cacheable build selection per profile. */
   cacheBuilds?: CargoOptions;
@@ -96,6 +104,17 @@ function fields(value: unknown, context: string, allowed?: string[]) {
 function validateName(value: unknown, context: string) {
   if (typeof value !== 'string' || !value.trim())
     throw new Error(`${context} must be a nonempty name`);
+}
+
+function validateBindingTasks(context: string, tasks: BindingTasks) {
+  fields(tasks, context + '.tasks', [...Object.keys(nodeDefaults), 'producer']);
+  for (const [key, value] of Object.entries(tasks)) {
+    if (key !== 'producer' && value === false) continue;
+    validateName(value, context + '.tasks.' + key);
+    if (value === '__proto__' || /[\s:*?!^,]/.test(String(value))) {
+      throw new Error(`${context}.tasks.${key} requires a literal target name`);
+    }
+  }
 }
 
 function validateTargets(
@@ -222,6 +241,7 @@ export function selectors(
         'outputPath',
         'tool',
         'rustTarget',
+        'tasks',
       ]);
       if (member.nodeApi)
         throw new Error(`${file}: use separate members for wasm and nodeApi.`);
@@ -231,6 +251,8 @@ export function selectors(
       if (semanticManifest !== undefined)
         validateName(semanticManifest, context + '.semanticManifest');
       validateName(outputPath, context + '.outputPath');
+      if (member.wasm.tasks !== undefined && member.wasm.tasks !== false)
+        validateBindingTasks(context, member.wasm.tasks);
       if (tool !== undefined && tool !== 'wasm-bindgen')
         throw new Error(`${context}.tool must be wasm-bindgen.`);
       if (rustTarget !== undefined && rustTarget !== 'wasm32-unknown-unknown')
@@ -266,22 +288,8 @@ export function selectors(
           ]);
       }
       validateName(member.nodeApi.packageJson, context + '.packageJson');
-      const { tasks } = member.nodeApi;
-      if (tasks !== undefined) {
-        fields(tasks, context + '.tasks', [
-          ...Object.keys(nodeDefaults),
-          'producer',
-        ]);
-        for (const [key, value] of Object.entries(tasks)) {
-          if (key !== 'producer' && value === false) continue;
-          validateName(value, context + '.tasks.' + key);
-          if (value === '__proto__' || /[\s:*?!^,]/.test(String(value))) {
-            throw new Error(
-              `${context}.tasks.${key} requires a literal target name`
-            );
-          }
-        }
-      }
+      if (member.nodeApi.tasks !== undefined)
+        validateBindingTasks(context, member.nodeApi.tasks);
       if (member.nodeApi.semanticManifest !== undefined)
         validateName(
           member.nodeApi.semanticManifest,

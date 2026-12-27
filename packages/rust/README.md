@@ -375,11 +375,11 @@ relationships. The plugin supplies no Node-API, WASM or Python packaging.
 
 ## Identify a browser WASM binding
 
-This source build adds **discovery only**. Releases through 0.0.3 reject
-the `wasm` option. Install a [local archive](#choose-one-installation-method)
-of this build and merge the member into your existing plugin entry in
-`nx.json`. Keep your current WASM build, tests, staging and distribution
-dependencies.
+Releases through 0.0.3 reject the `wasm` option. Install a
+[local archive](#choose-one-installation-method) of this build and merge
+the member into your existing plugin entry in `nx.json`. This example
+enables discovery only. Keep your current build and staging commands.
+You can [opt into scheduling](#schedule-browser-wasm-tasks) separately.
 
 Suppose `packages/example` owns the npm package and its private browser
 adapter depends on the Rust library in `packages/example/rust`.
@@ -430,6 +430,69 @@ running the binding tool or requiring the WASM target to be installed.
   on separate members. WASI targets are outside this browser integration.
 - Omit `wasm` or set it to `false` for ordinary Cargo discovery. Set the
   member's `enabled` to `false` to skip that member entirely.
+
+## Schedule browser WASM tasks
+
+The `wasm` mapping alone adds no tasks. To schedule a build you already
+own, set `wasm.tasks` to the following object in the example above.
+
+```json
+{
+  "producer": "compile-web"
+}
+```
+
+In this example, the binding's existing `compile-web` target calls your
+build script. It needs one output matching `wasm.outputPath`, with
+`cache: false` until the complete browser artifacts can be restored safely.
+Here is a target configuration for a workspace that already has
+`tools/build-web.mjs` and a semantic project named `semantic`.
+
+```json
+{
+  "command": "node tools/build-web.mjs",
+  "dependsOn": [{ "projects": ["semantic"], "target": "cargo-build" }],
+  "inputs": [
+    "default",
+    "^default",
+    "{workspaceRoot}/tools/build-web.mjs",
+    "{workspaceRoot}/glue/browser.d.ts"
+  ],
+  "outputs": ["{workspaceRoot}/dist/example/browser"],
+  "cache": false
+}
+```
+
+| Key       | Default target | Waits for                                                        |
+| --------- | -------------- | ---------------------------------------------------------------- |
+| `build`   | `wasm-build`   | The selected binding producer                                    |
+| `test`    | `wasm-test`    | The member's Cargo test target on the host                       |
+| `prepare` | `wasm-prepare` | The binding build, or the producer directly if build is disabled |
+
+These uncached scheduling targets write no files. The producer owns the
+binary, glue and declarations. The host Cargo tests do not exercise a
+browser. Keep browser testing on the app.
+
+Set `build`, `test` or `prepare` to a literal target name or `false`.
+Use an existing target on the binding for `producer`. Explicit binding targets
+and included package scripts take precedence. If the binding already owns
+`wasm-build` with that output, use `"tasks": {}`. The ordinary Cargo build
+discards its temporary output and cannot supply browser assets.
+
+The plugin adds the npm project's dependency on the binding. Keep the
+package's assembly and the app's build with their existing owners.
+Add `{ "projects": ["example-browser"], "target": "wasm-prepare" }` to
+assembly's `dependsOn`. Give assembly its own output outside the binding
+stage. Include the loader, export map and declarations in assembly inputs.
+Add `{ "dependentTasksOutputFiles": "**/*", "transitive": true }` to those
+inputs to reach the producer through the scheduling targets.
+Make the binding depend on shared glue projects and
+the app depend on the package through imports or `implicitDependencies`.
+Have the app build wait for assembly and include its browser assets as inputs.
+
+Inspect `yarn nx run example-browser:wasm-prepare --graph` and your app's
+build graph. To restore manual scheduling, restore explicit dependencies
+and remove `tasks` or set it to `false`. This preserves discovery.
 
 ## Identify a Node-API binding
 

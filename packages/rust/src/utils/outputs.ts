@@ -7,7 +7,7 @@ import { basename, dirname, join, relative, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { stageTargets } from './native';
 import { cachePolicy } from './cache';
-import { inside, type Action } from './options';
+import { inside, name, type Action } from './options';
 
 export function checkDestination(root: string, destination: string) {
   if (!inside(root, destination) || !relative(root, destination))
@@ -52,7 +52,7 @@ function* outputRoots(
         root,
         prefix === expanded || prefix.endsWith('/') ? prefix : dirname(prefix)
       );
-      yield { claim, path };
+      yield { claim, path, literal: prefix === expanded };
     }
   }
 }
@@ -100,7 +100,29 @@ export function outputValidator(context: CreateDependenciesContext) {
         );
     }
   }
-  return (source: string, target: string, action: Action) => {
+  function checkWasm(source: string, target: string, outputPath: string) {
+    const project = projects[source];
+    const task = project.targets?.[target];
+    const directory = resolve(root, outputPath);
+    if (
+      !task ||
+      task.cache ||
+      (!task.executor && !task.command) ||
+      task.executor === `${name}:cargo` ||
+      task.executor === 'nx:noop' ||
+      task.outputs?.length !== 1 ||
+      task.outputs[0].startsWith('!') ||
+      [...outputRoots(root, project.root, source, task)].some(
+        ({ path, literal }) => !literal || path !== directory
+      )
+    ) {
+      throw new Error(
+        `${source}:${target} must be an uncached producer with a single output at ${outputPath}. Check wasm.tasks.producer and wasm.outputPath.`
+      );
+    }
+    checkClaim(source, target, directory);
+  }
+  function checkOutputs(source: string, target: string, action: Action) {
     const project = projects[source];
     const resolved = project.targets?.[target];
     const metadata = project.metadata;
@@ -172,5 +194,6 @@ export function outputValidator(context: CreateDependenciesContext) {
       checkDestination(root, path);
       checkClaim(source, target, path);
     }
-  };
+  }
+  return { checkOutputs, checkWasm };
 }

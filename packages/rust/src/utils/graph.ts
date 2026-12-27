@@ -81,10 +81,11 @@ function distributionOwner(
   return project;
 }
 
-function checkNodeTasks(
+function checkBindingTasks(
   context: CreateDependenciesContext,
   source: string,
   owner: string,
+  kind: 'wasm' | 'nodeApi',
   {
     aliases,
     artifact,
@@ -106,7 +107,7 @@ function checkNodeTasks(
       throw new Error(
         `${source}:${target} conflicts with the binding task among ${providers.join(
           ', '
-        )}. Rename or disable it in nodeApi.tasks, narrow targetDefaults or filter competing plugins.`
+        )}. Rename or disable it in ${kind}.tasks, narrow targetDefaults or filter competing plugins.`
       );
     }
     if (!Object.hasOwn(project.targets ?? {}, dependency)) {
@@ -115,7 +116,7 @@ function checkNodeTasks(
       );
     }
   }
-  if (artifact) {
+  if (kind === 'nodeApi' && artifact) {
     const producer = project.targets?.[artifact];
     if (
       !producer?.outputs?.some((output) => output && !output.startsWith('!')) ||
@@ -124,6 +125,34 @@ function checkNodeTasks(
       throw new Error(
         `${source}:${artifact} must declare outputs for ${owner}. Select a binding producer in nodeApi.tasks or disable prepare.`
       );
+    }
+  }
+}
+
+// Check the return path of the new distribution edge only. Cargo permits
+// dev-dependency cycles elsewhere in the graph.
+function checkWasmCycles(
+  projects: CreateDependenciesContext['projects'],
+  edges: ImplicitDependency[],
+  bindings: Map<string, string>
+) {
+  if (!bindings.size) return;
+  const dependencies = new Map<string, string[]>();
+  for (const { source, target } of edges) {
+    const targets = dependencies.get(source) ?? [];
+    targets.push(target);
+    dependencies.set(source, targets);
+  }
+  for (const [source, owner] of bindings) {
+    const pending = new Set([source]);
+    for (const project of pending) {
+      if (project === owner)
+        throw new Error(
+          `${source} already depends on ${owner}. Remove the cycle before enabling wasm.tasks.`
+        );
+      for (const target of dependencies.get(project) ?? []) pending.add(target);
+      for (const target of projects[project]?.implicitDependencies ?? [])
+        pending.add(target);
     }
   }
 }
@@ -139,7 +168,7 @@ export function localEdges(
   if (!sources.length) return [];
 
   const root = realpathSync(workspaceRoot);
-  const checkOutputs = outputValidator(context);
+  const { checkOutputs, checkWasm } = outputValidator(context);
   const selected = new Set<string>();
   const registrations = nxJsonConfiguration.plugins?.map((p) =>
     typeof p === 'string' ? p : p.plugin
@@ -227,20 +256,32 @@ export function localEdges(
       connect(source, target);
     }
   }
+  const wasmBindings = new Map<string, string>();
   for (const source of sources) {
-    const { nodeApi, nodeTasks, wasm } =
+    const { nodeApi, nodeTasks, wasm, wasmTasks } =
       projects[source].metadata?.nxRust ?? {};
-    if (wasm) distributionOwner(projects, source, wasm.distribution);
-    if (!nodeTasks) continue;
-    const owner = distributionOwner(projects, source, nodeApi.distribution);
-    checkNodeTasks(
+    if (!wasm && !nodeTasks) continue;
+    const owner = distributionOwner(
+      projects,
+      source,
+      (wasm ?? nodeApi).distribution
+    );
+    const tasks = wasmTasks ?? nodeTasks;
+    if (!tasks) continue;
+    checkBindingTasks(
       context,
       source,
       owner,
-      nodeTasks,
+      wasm ? 'wasm' : 'nodeApi',
+      tasks,
       registrations ?? [provider]
     );
-    if (edges.some((edge) => edge.source === source && edge.target === owner)) {
+    if (wasm) {
+      wasmBindings.set(source, owner);
+      if (tasks.artifact) checkWasm(source, tasks.artifact, wasm.outputPath);
+    } else if (
+      edges.some((edge) => edge.source === source && edge.target === owner)
+    ) {
       throw new Error(
         `${source} already depends on ${owner}. Separate the Cargo and distribution projects or remove nodeApi.tasks.`
       );
@@ -252,5 +293,6 @@ export function localEdges(
       connect(owner, source);
     }
   }
+  checkWasmCycles(projects, edges, wasmBindings);
   return edges;
 }

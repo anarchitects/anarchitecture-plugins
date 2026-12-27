@@ -15,7 +15,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type {
   NativeOptions,
-  NodeTasks,
+  BindingTasks,
   RustPluginOptions,
 } from '../utils/options';
 import { createNodes, createNodesV2, createDependencies, name } from './plugin';
@@ -831,6 +831,133 @@ describe('opt-in binding discovery', () => {
       expect(edges).toThrow(/distribution.*js\/package.json/);
     });
 
+    async function schedule(tasks: BindingTasks | false) {
+      const { projects, edges } = await graph({
+        targetNames: { test: 'verify-rust' },
+        members: { [manifest]: { wasm: { ...wasm, tasks } } },
+      });
+      projects.distribution = { root: 'js' };
+      const { targets } = projects['rust-parent'];
+      if (!targets) throw new Error('Expected Cargo targets');
+      return { projects, targets, edges };
+    }
+
+    const producer = {
+      executor: 'nx:run-commands',
+      options: { command: 'node build.mjs' },
+      cache: false,
+      outputs: ['{workspaceRoot}/dist/web'],
+    };
+
+    it('schedules a single producer and respects the renamed Cargo test', async () => {
+      const { projects, targets, edges } = await schedule({
+        build: 'compile',
+        test: 'verify',
+        prepare: 'ready',
+        producer: 'stage',
+      });
+      targets.stage = producer;
+      for (const [alias, dependency] of Object.entries({
+        compile: 'stage',
+        ready: 'compile',
+        verify: 'verify-rust',
+      })) {
+        expect(targets[alias]).toMatchObject({
+          executor: 'nx:noop',
+          cache: false,
+          outputs: [],
+          dependsOn: [dependency],
+        });
+      }
+      expect(edges()).toContainEqual({
+        source: 'distribution',
+        target: 'rust-parent',
+        type: 'implicit',
+      });
+      projects.distribution.implicitDependencies = ['rust-parent'];
+      expect(edges()).toHaveLength(1);
+      targets.ready.dependsOn = ['unexpected'];
+      expect(edges).toThrow(/ready.*wasm.tasks/);
+    });
+
+    it('preserves explicit tasks and package scripts without inferring a second writer', async () => {
+      write(
+        'project.json',
+        JSON.stringify({
+          name: 'rust-parent',
+          targets: { 'wasm-build': producer },
+        })
+      );
+      write('package.json', '{"scripts":{"wasm-test":"node test.js"}}');
+      const { targets, edges } = await schedule({});
+      expect(targets['wasm-build']).toBeUndefined();
+      expect(targets['wasm-test']).toBeUndefined();
+      expect(targets['wasm-prepare'].dependsOn).toEqual(['wasm-build']);
+      targets['wasm-build'] = producer;
+      expect(edges()).toHaveLength(2);
+    });
+
+    it('allows direct preparation and a return to discovery only', async () => {
+      const { targets, edges } = await schedule({
+        producer: 'stage',
+        build: false,
+        test: false,
+      });
+      expect(targets['wasm-build']).toBeUndefined();
+      expect(targets['wasm-test']).toBeUndefined();
+      expect(targets['wasm-prepare'].dependsOn).toEqual(['stage']);
+      expect(edges).toThrow(/needs rust-parent:stage/);
+      targets.stage = producer;
+      expect(edges()).toHaveLength(2);
+      const disabled = await schedule(false);
+      expect(disabled.targets['wasm-prepare']).toBeUndefined();
+      expect(disabled.edges()).toHaveLength(1);
+    });
+
+    it.each([
+      [{}, /wasm-build needs a distinct producer/],
+      [{ producer: 'wasm-prepare' }, /independent producer/],
+      [{ build: 'cargo-build' }, /multiple actions/],
+      [{ test: 'wasm-prepare' }, /multiple actions/],
+      [{ producer: 'other:stage' }, /literal target name/],
+      [{ producer: 'compile*' }, /literal target name/],
+    ] as const)('rejects invalid scheduling %j', async (tasks, message) => {
+      await expect(schedule(tasks)).rejects.toThrow(message);
+    });
+
+    it('rejects a cached, missing, ambiguous or mismatched staging output', async () => {
+      const { targets, edges } = await schedule({ producer: 'stage' });
+      for (const patch of [
+        { cache: true },
+        { executor: undefined },
+        { executor: name + ':cargo' },
+        { executor: 'nx:noop' },
+        { outputs: [] },
+        { outputs: ['{workspaceRoot}/dist/**'] },
+        { outputs: ['{workspaceRoot}/dist/other'] },
+        { outputs: ['{workspaceRoot}/dist/web', '{workspaceRoot}/dist/other'] },
+      ]) {
+        targets.stage = { ...producer, ...patch };
+        expect(edges).toThrow(/stage.*uncached producer.*dist\/web/);
+      }
+    });
+
+    it('rejects output overlaps with another project and transitive return paths', async () => {
+      const { projects, targets, edges } = await schedule({
+        producer: 'stage',
+      });
+      targets.stage = producer;
+      for (const output of ['dist', 'dist/web', 'dist/web/glue.js']) {
+        projects.distribution.targets = {
+          assemble: { outputs: ['{workspaceRoot}/' + output] },
+        };
+        expect(edges).toThrow(/stage.*overlaps distribution:assemble/);
+      }
+      projects.distribution.targets = {};
+      projects['rust-lib'].implicitDependencies = ['distribution'];
+      expect(edges).toThrow(/cycle.*wasm.tasks/);
+    });
+
     it('honors disabled members and rejects two binding modes on one crate', async () => {
       const disabled = { ...wasm, packageJson: 'missing/package.json' };
       expect(
@@ -939,7 +1066,7 @@ describe('opt-in binding discovery', () => {
     });
   });
 
-  async function scheduled(tasks: NodeTasks, native?: NativeOptions) {
+  async function scheduled(tasks: BindingTasks, native?: NativeOptions) {
     const result = await graph({
       targetNames: { test: 'verify-rust' },
       members: { [manifest]: { nodeApi: { packageJson, tasks, native } } },
@@ -1203,7 +1330,7 @@ describe('opt-in binding discovery', () => {
   });
 
   it('requires an enabled test producer unless the binding test is opted out', async () => {
-    const config = (tasks: NodeTasks): RustPluginOptions => ({
+    const config = (tasks: BindingTasks): RustPluginOptions => ({
       targetNames: { test: false },
       members: { [manifest]: { nodeApi: { packageJson, tasks } } },
     });

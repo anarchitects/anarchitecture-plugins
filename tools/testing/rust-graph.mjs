@@ -13,6 +13,7 @@ import {
 import { dirname, join, relative } from 'node:path';
 import { verifySplitTasks, prepareNestedTasks } from './rust-targets.mjs';
 import { verifyNodeTasks } from './rust-node-tasks.mjs';
+import { verifyWasmTasks } from './rust-wasm-tasks.mjs';
 import { verifyExecution } from './rust-execution.mjs';
 import { verifyCache } from './rust-cache.mjs';
 import { verifyRollback } from './rust-rollback.mjs';
@@ -191,7 +192,7 @@ export function verifyGraph({ root, bin, env, plugin, nx, core, metamodel }) {
     return fixture;
   }
   nodeApiDiscovery(isolated, plugin, join(root, 'yarn.lock'));
-  wasmDiscovery(isolated('browser'));
+  wasmDiscovery(isolated, join(root, 'yarn.lock'));
   distributions(isolated('nested'), plugin);
   const split = isolated('split', {
     ...env,
@@ -379,7 +380,8 @@ shared.workspace = true
 
 // Local crates stand in for the two runtime packages. Discovery reads Cargo
 // identities only, so neither the registry nor a WASM compiler is needed.
-function wasmDiscovery({ root, write, read, cargo, graph, check }) {
+function wasmDiscovery(isolated, lockfile) {
+  const { root, write, read, cargo, graph, check } = isolated('browser');
   const guide = readFileSync(
     join(root, 'node_modules/@anarchitects/nx-rust/README.md'),
     'utf8'
@@ -492,6 +494,19 @@ shared = { path = "shared" }
     assert.equal(readFileSync(join(root, 'Cargo.lock'), 'utf8'), lock);
     for (const dir of ['target', 'dist', path + '/target', path + '/dist'])
       assert(!existsSync(join(root, dir)));
+    const fixture = isolated(path === nested ? 'web-nested' : 'web-split');
+    cpSync(lockfile, join(fixture.root, 'yarn.lock'));
+    for (const entry of [
+      'Cargo.toml',
+      'Cargo.lock',
+      'addon',
+      'packages',
+      'shared',
+      'support',
+      ...(path === nested ? [] : ['bridges']),
+    ])
+      cpSync(join(root, entry), join(fixture.root, entry), { recursive: true });
+    verifyWasmTasks(fixture, structuredClone(registration), path, guide);
   }
   console.log(
     'Verified packed WASM discovery and relocation alongside Node-API'
