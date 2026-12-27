@@ -60,6 +60,34 @@ Both use macOS ARM64, native `aarch64-apple-darwin`, Rust and Cargo
 cache restoration were checked. TypeScript 6.0.3 was present in these
 workspaces. The plugin does not require a TypeScript peer.
 
+### Browser WASM discovery in the source build
+
+[Opt-in discovery](../packages/rust/README.md#identify-a-browser-wasm-binding)
+uses the existing offline Cargo requirements. Both Nx and Yarn combinations
+above passed packed discovery with nested and split adapters alongside
+Node-API. Releases through 0.0.3 lack this option.
+
+The first planned browser check pairs Safari 27.2 on macOS 27.2.1 ARM64 with
+`@nx/vite`, Nx and Devkit 24.1.0, Vite 8.1.6, TypeScript 6.0.3, Node
+24.24.0 and Yarn 4.19.0 with the node-modules linker. Building that fixture
+requires Rust/Cargo 1.100.1 (edition 2024, resolver 3), the
+`wasm32-unknown-unknown` standard library, matching
+`wasm-bindgen` and CLI 0.2.130, and web output served over HTTP.
+Browser execution, staging and cache restoration remain unverified.
+
+[Monodon 3.0.0](https://github.com/Cammisuli/monodon/blob/50a2b5d63ea348fb4df5816964b37b30bb668d3e/packages/rust/src/generators/add-wasm/generator.ts)
+changes the crate and configures a bundler-oriented `wasm-pack` build.
+[Modeling’s explicit build](https://github.com/anarchitects/anarchitecture-modeling/blob/95d83d26d8b492f246beb1044d8bd7c1cbc6e07a/bindings/wasm/build.mjs)
+uses locked Cargo and the `wasm-bindgen` CLI with web output. We selected
+that route to preserve the package's loader and declarations. Discovery
+keeps [the original independent implementation](architecture/nx-rust-first-release.md#reuse-and-verification)
+and requires neither `wasm-pack` nor a bundler.
+
+The host supplies these tools. Rust, Cargo and wasm-bindgen use MIT or
+Apache-2.0. Nx, Devkit, Vite, `@nx/vite` and Node.js use MIT. TypeScript
+uses Apache-2.0 and Yarn uses BSD-2-Clause. Safari is proprietary.
+The plugin redistributes none of them.
+
 ### Native execution in the source build
 
 The packed consumer uses Nx and devkit 24.1.0, Node.js 24.24.0

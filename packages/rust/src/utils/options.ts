@@ -43,6 +43,11 @@ export interface NativeOptions extends CargoOptions {
   };
 }
 
+export interface BindingOptions {
+  packageJson: string;
+  semanticManifest?: string;
+}
+
 export interface RustMemberOptions {
   enabled?: boolean;
   projectName?: string;
@@ -50,12 +55,18 @@ export interface RustMemberOptions {
   /** Map this private binding to its distribution. Both paths are Nx-root-relative. */
   nodeApi?:
     | false
-    | {
-        packageJson: string;
-        semanticManifest?: string;
+    | (BindingOptions & {
         tasks?: NodeTasks;
         native?: NativeOptions;
-      };
+      });
+  /** Describe a private browser binding. Discovery does not stage files. */
+  wasm?:
+    | false
+    | (BindingOptions & {
+        outputPath: string;
+        tool?: 'wasm-bindgen';
+        rustTarget?: 'wasm32-unknown-unknown';
+      });
   /** Opt in to one fixed, locally cacheable build selection per profile. */
   cacheBuilds?: CargoOptions;
 }
@@ -201,7 +212,32 @@ export function selectors(
       'targetNames',
       'cacheBuilds',
       'nodeApi',
+      'wasm',
     ]);
+    if (member.wasm !== undefined && member.wasm !== false) {
+      const context = file + ' wasm';
+      fields(member.wasm, context, [
+        'packageJson',
+        'semanticManifest',
+        'outputPath',
+        'tool',
+        'rustTarget',
+      ]);
+      if (member.nodeApi)
+        throw new Error(`${file}: use separate members for wasm and nodeApi.`);
+      const { packageJson, semanticManifest, outputPath, tool, rustTarget } =
+        member.wasm;
+      validateName(packageJson, context + '.packageJson');
+      if (semanticManifest !== undefined)
+        validateName(semanticManifest, context + '.semanticManifest');
+      validateName(outputPath, context + '.outputPath');
+      if (tool !== undefined && tool !== 'wasm-bindgen')
+        throw new Error(`${context}.tool must be wasm-bindgen.`);
+      if (rustTarget !== undefined && rustTarget !== 'wasm32-unknown-unknown')
+        throw new Error(
+          `${context}.rustTarget must be wasm32-unknown-unknown.`
+        );
+    }
     if (member.nodeApi !== undefined && member.nodeApi !== false) {
       const context = file + ' nodeApi';
       fields(member.nodeApi, context, [

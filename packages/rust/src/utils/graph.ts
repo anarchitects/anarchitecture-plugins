@@ -10,7 +10,6 @@ import { dirname, join, matchesGlob, relative } from 'node:path';
 import { inside } from './options';
 import { outputValidator } from './outputs';
 import type { inferTargets } from './targets';
-import type { nodeApiMetadata } from './node-api';
 
 // Nx exposes the final identity, but not a name overwritten by a later
 // provider. Don't overwrite a possible earlier claim on a Cargo manifest.
@@ -69,24 +68,30 @@ function manifestOwners(
   return owners;
 }
 
+function distributionOwner(
+  projects: CreateDependenciesContext['projects'],
+  source: string,
+  { project, packageJson }: { project: string; packageJson: string }
+) {
+  if (projects[project]?.root !== dirname(packageJson)) {
+    throw new Error(
+      `${source}: expected ${project} at ${packageJson}. Register the distribution as an Nx project and align its name.`
+    );
+  }
+  return project;
+}
+
 function checkNodeTasks(
   context: CreateDependenciesContext,
   source: string,
-  { distribution }: ReturnType<typeof nodeApiMetadata>,
+  owner: string,
   {
     aliases,
     artifact,
   }: NonNullable<ReturnType<typeof inferTargets>['nodeTasks']>,
   providers: string[]
 ) {
-  const { projects } = context;
-  const owner = distribution.project;
-  const project = projects[source];
-  if (projects[owner]?.root !== dirname(distribution.packageJson)) {
-    throw new Error(
-      `${source}: expected ${owner} at ${distribution.packageJson}. Register the distribution as an Nx project and align its name.`
-    );
-  }
+  const project = context.projects[source];
   for (const [target, dependency] of Object.entries(aliases)) {
     const resolved = project.targets?.[target];
     if (
@@ -121,7 +126,6 @@ function checkNodeTasks(
       );
     }
   }
-  return owner;
 }
 
 export function localEdges(
@@ -224,12 +228,15 @@ export function localEdges(
     }
   }
   for (const source of sources) {
-    const { nodeApi, nodeTasks } = projects[source].metadata?.nxRust ?? {};
+    const { nodeApi, nodeTasks, wasm } =
+      projects[source].metadata?.nxRust ?? {};
+    if (wasm) distributionOwner(projects, source, wasm.distribution);
     if (!nodeTasks) continue;
-    const owner = checkNodeTasks(
+    const owner = distributionOwner(projects, source, nodeApi.distribution);
+    checkNodeTasks(
       context,
       source,
-      nodeApi,
+      owner,
       nodeTasks,
       registrations ?? [provider]
     );

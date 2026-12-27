@@ -111,7 +111,8 @@ export function discover(
         file,
         root: nxRelative(root, dirname(path)) || '.',
         projectName: member?.projectName,
-        binding: member?.nodeApi ? { pkg, options: member.nodeApi } : undefined,
+        nodeApi: member?.nodeApi ? { pkg, options: member.nodeApi } : undefined,
+        wasm: member?.wasm ? { pkg, options: member.wasm } : undefined,
         selection:
           member?.cacheBuilds &&
           buildSelection(pkg, inferred, member.cacheBuilds, dirname(manifest)),

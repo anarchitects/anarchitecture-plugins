@@ -6,7 +6,7 @@ import {
 import { existsSync, realpathSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { discover } from '../utils/discovery';
-import { nodeApiMetadata } from '../utils/node-api';
+import { bindingMetadata } from '../utils/binding';
 import { checkRegistrations, localEdges } from '../utils/graph';
 import {
   name,
@@ -106,9 +106,7 @@ export const createNodes: CreateNodes<RustPluginOptions> = [
     return resolved.map(({ member, owner }) => {
       const { file, root, cargo } = member;
       const { project } = owner;
-      const nodeApi =
-        member.binding &&
-        nodeApiMetadata(workspaceRoot, member.binding, ownerAt);
+      const binding = bindingMetadata(workspaceRoot, member, ownerAt);
       const { targets, actions, nodeTasks } = inferTargets(
         member,
         owner,
@@ -139,7 +137,7 @@ export const createNodes: CreateNodes<RustPluginOptions> = [
                   root,
                   actions,
                   selection: member.selection,
-                  ...(nodeApi && { nodeApi }),
+                  ...binding,
                   ...(nodeTasks && { nodeTasks }),
                 },
               },

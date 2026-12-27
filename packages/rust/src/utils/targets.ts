@@ -84,7 +84,7 @@ export function inferTargets(
     const target = targetNames[action];
     if (target && !owner.explicit.has(target)) cargoTarget(target, action);
   }
-  const options = member.binding?.options;
+  const options = member.nodeApi?.options;
   const nodeTasks =
     options && (options.tasks || options.native)
       ? inferNodeTasks(member, owner, targets, options.tasks ?? {}, cargoTarget)
@@ -133,8 +133,8 @@ function inferNodeTasks(
       metadata: { technologies: ['rust', 'node'], description },
     };
   }
-  if (member.binding?.options.native) {
-    const config = member.binding.options.native;
+  if (member.nodeApi?.options.native) {
+    const config = member.nodeApi.options.native;
     if (!build || producer || owner.explicit.has(build) || member.selection) {
       throw new Error(
         `${context}: native needs its own enabled build target. Rename the build, or remove native to use an explicit producer or cacheBuilds.`
@@ -144,10 +144,10 @@ function inferNodeTasks(
       config,
       build,
       member.root,
-      member.binding.pkg.id,
+      member.nodeApi.pkg.id,
       test,
       member.cargo.workspaceManifest,
-      member.binding.options.packageJson
+      member.nodeApi.options.packageJson
     );
     cargoTarget(build, config.profile === 'release' ? 'buildRelease' : 'build');
     const task = targets[build];
