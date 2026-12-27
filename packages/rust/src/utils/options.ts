@@ -77,6 +77,7 @@ export interface RustMemberOptions {
         /** Opt in to Cargo and wasm-bindgen web output. */
         execution?: Pick<CargoOptions, 'features' | 'noDefaultFeatures'> & {
           profile?: 'dev' | 'release';
+          localCache?: boolean;
         };
       });
   /** Opt in to one fixed, locally cacheable build selection per profile. */
@@ -259,7 +260,13 @@ export function selectors(
       if (member.wasm.tasks !== undefined && member.wasm.tasks !== false)
         validateBindingTasks(context, member.wasm.tasks);
       if (member.wasm.execution !== undefined) {
+        if (
+          member.wasm.execution?.localCache !== undefined &&
+          typeof member.wasm.execution.localCache !== 'boolean'
+        )
+          throw new Error(context + '.execution.localCache must be boolean.');
         fields(member.wasm.execution, context + '.execution', [
+          'localCache',
           'profile',
           'features',
           'noDefaultFeatures',

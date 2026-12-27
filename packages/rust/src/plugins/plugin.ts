@@ -114,7 +114,8 @@ export const createNodes: CreateNodes<RustPluginOptions> = [
         {
           ...defaults,
           ...options.targetNames,
-        }
+        },
+        binding.wasm?.target
       );
       checkRegistrations(
         nxJsonConfiguration.plugins,

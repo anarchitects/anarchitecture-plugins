@@ -100,7 +100,10 @@ export function cargoCommand(options: CargoOptions, context: ExecutorContext) {
     wasm = {
       library: binding.target,
       target: binding.rustTarget,
-      outputPath: binding.outputPath,
+      outputPath: execution.cache
+        ? binding.outputPath + '-generated'
+        : binding.outputPath,
+      ...(execution.cache && { cache: execution.cache }),
       version: execution.version,
       packageId: execution.packageId,
     };

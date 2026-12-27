@@ -5,6 +5,7 @@ import type {
 import { lstatSync, realpathSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
+import { wasmCacheTargets, type WasmCachePlan } from './wasm-policy';
 import { stageTargets } from './native';
 import { cachePolicy } from './cache';
 import { inside, name, type Action } from './options';
@@ -82,6 +83,22 @@ function claimsFor(context: CreateDependenciesContext) {
   return claims;
 }
 
+function changedPolicy(
+  actual: TargetConfiguration | undefined,
+  policy: TargetConfiguration
+) {
+  return (
+    !actual ||
+    actual.executor !== policy.executor ||
+    actual.cache !== policy.cache ||
+    !isDeepStrictEqual(actual.inputs, policy.inputs) ||
+    !isDeepStrictEqual(actual.outputs, policy.outputs) ||
+    !isDeepStrictEqual(actual.dependsOn ?? [], policy.dependsOn ?? []) ||
+    !isDeepStrictEqual(actual.options ?? {}, policy.options ?? {}) ||
+    Object.keys(actual.configurations ?? {}).length
+  );
+}
+
 export function outputValidator(context: CreateDependenciesContext) {
   const { projects } = context;
   const root = realpathSync(context.workspaceRoot);
@@ -104,6 +121,32 @@ export function outputValidator(context: CreateDependenciesContext) {
     const project = projects[source];
     const task = project.targets?.[target];
     const directory = resolve(root, outputPath);
+    const plan: WasmCachePlan | undefined =
+      project.metadata?.nxRust?.wasmTasks?.execution?.cache;
+    if (plan) {
+      if (plan.build !== target || plan.outputPath !== outputPath)
+        throw new Error('Inconsistent WASM cache ownership.');
+      for (const [key, policy] of Object.entries(wasmCacheTargets(plan))) {
+        const actual = project.targets?.[key];
+        if (changedPolicy(actual, policy))
+          throw new Error(
+            source +
+              ':' +
+              key +
+              ' requires the fixed WASM localCache policy. Check targetDefaults and competing plugins.'
+          );
+        for (const { path } of outputRoots(
+          root,
+          project.root,
+          source,
+          policy
+        )) {
+          checkDestination(root, join(path, 'file'));
+          checkClaim(source, key, path);
+        }
+      }
+      return;
+    }
     if (
       !task ||
       task.cache ||
@@ -144,16 +187,7 @@ export function outputValidator(context: CreateDependenciesContext) {
       checkClaim(source, target, directory);
       for (const [key, policy] of Object.entries(stageTargets(native))) {
         const task = project.targets?.[key];
-        if (
-          !task ||
-          task.executor !== policy.executor ||
-          task.cache !== policy.cache ||
-          !isDeepStrictEqual(task.inputs, policy.inputs) ||
-          !isDeepStrictEqual(task.outputs, policy.outputs) ||
-          !isDeepStrictEqual(task.dependsOn ?? [], policy.dependsOn ?? []) ||
-          Object.keys(task.options ?? {}).length ||
-          Object.keys(task.configurations ?? {}).length
-        )
+        if (changedPolicy(task, policy))
           throw new Error(
             source +
               ':' +

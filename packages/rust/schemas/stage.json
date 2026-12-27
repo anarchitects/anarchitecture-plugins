@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/schema",
-  "title": "Stage a selected Node-API build",
+  "title": "Stage a selected binding build",
   "type": "object",
   "properties": {},
   "additionalProperties": false

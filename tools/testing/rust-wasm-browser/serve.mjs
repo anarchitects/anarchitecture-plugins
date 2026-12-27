@@ -8,11 +8,14 @@ import { createServer } from 'node:http';
 import { extname, join } from 'node:path';
 
 const prefix = '/' + randomUUID() + '/';
-const builds = {
-  baseline: 'dist/baseline',
-  web: 'dist/web-edit',
-  semantic: 'dist/app',
-};
+const restored = process.argv.includes('--restored');
+const builds = restored
+  ? { baseline: 'dist/app' }
+  : {
+      baseline: 'dist/baseline',
+      web: 'dist/web-edit',
+      semantic: 'dist/app',
+    };
 const mime = {
   '.js': 'text/javascript',
   '.html': 'text/html',
@@ -84,7 +87,12 @@ try {
     'http://127.0.0.1:' + server.address().port + prefix,
   ]);
   await done.promise;
-  assert.deepEqual(results, { baseline: '42', web: '43', semantic: '44' });
+  assert.deepEqual(
+    results,
+    restored
+      ? { baseline: '42' }
+      : { baseline: '42', web: '43', semantic: '44' }
+  );
   const hashes = {};
   for (const name of Object.keys(builds)) {
     const files = [...requests].filter((path) =>
