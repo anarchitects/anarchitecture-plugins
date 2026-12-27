@@ -25,13 +25,16 @@ import { verifyGraph, workspace } from './rust-graph.mjs';
 import { provisionRegistry, verifyNative } from './rust-native.mjs';
 import { verifyModeling } from './rust-modeling.mjs';
 import { verifyGovernance } from './rust-governance.mjs';
+import { verifyModelingBrowser } from './rust-wasm-modeling.mjs';
 import { verifyWasm } from './rust-wasm.mjs';
 import { verifyBrowser } from './rust-wasm-browser.mjs';
 
 const modeling = process.argv.includes('--modeling');
 const governance = process.argv.includes('--governance');
 const cache = process.argv.includes('--wasm-cache');
-const browser = cache || process.argv.includes('--wasm-browser');
+const modelingBrowser = process.argv.includes('--wasm-modeling');
+const browser =
+  modelingBrowser || cache || process.argv.includes('--wasm-browser');
 const wasm = browser || process.argv.includes('--wasm');
 const bindings =
   wasm || governance || modeling || process.argv.includes('--node-api');
@@ -464,7 +467,7 @@ function verify(archive, nx, yarn, full) {
   const bin = join(root, 'node_modules/nx', require('nx/package.json').bin.nx);
   if (bindings) {
     provisionRegistry(home);
-    for (const layout of cache
+    for (const layout of modelingBrowser || cache
       ? ['nested']
       : modeling || browser
       ? ['nested', 'split']
@@ -481,7 +484,8 @@ function verify(archive, nx, yarn, full) {
       ws.write('package.json', pkg);
       if (browser || governance)
         copyFileSync(join(root, 'yarn.lock'), join(dir, 'yarn.lock'));
-      if (browser)
+      if (modelingBrowser) verifyModelingBrowser(ws, plugin);
+      else if (browser)
         verifyBrowser(ws, plugin, layout, cache ? localEnv : undefined);
       else if (wasm) verifyWasm(ws, plugin, localEnv);
       else if (governance) verifyGovernance(ws, plugin);
