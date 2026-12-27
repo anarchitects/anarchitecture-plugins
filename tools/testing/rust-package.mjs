@@ -26,10 +26,12 @@ import { provisionRegistry, verifyNative } from './rust-native.mjs';
 import { verifyModeling } from './rust-modeling.mjs';
 import { verifyGovernance } from './rust-governance.mjs';
 import { verifyWasm } from './rust-wasm.mjs';
+import { verifyBrowser } from './rust-wasm-browser.mjs';
 
 const modeling = process.argv.includes('--modeling');
 const governance = process.argv.includes('--governance');
-const wasm = process.argv.includes('--wasm');
+const browser = process.argv.includes('--wasm-browser');
+const wasm = browser || process.argv.includes('--wasm');
 const bindings =
   wasm || governance || modeling || process.argv.includes('--node-api');
 
@@ -348,7 +350,7 @@ function verify(archive, nx, yarn, full) {
       packageManager: 'yarn@' + yarn,
       devDependencies: {
         ...host,
-        ...(full && { '@nx/vite': nx, vite: '8.1.6' }),
+        ...((full || browser) && { '@nx/vite': nx, vite: '8.1.6' }),
         ...((modeling || governance) && { '@types/node': '20.19.9' }),
         ...(governance && {
           '@nx/vite': nx,
@@ -461,7 +463,7 @@ function verify(archive, nx, yarn, full) {
   const bin = join(root, 'node_modules/nx', require('nx/package.json').bin.nx);
   if (bindings) {
     provisionRegistry(home);
-    for (const layout of modeling
+    for (const layout of modeling || browser
       ? ['nested', 'split']
       : [wasm ? 'web' : 'native']) {
       const dir = root + '-' + layout;
@@ -474,11 +476,12 @@ function verify(archive, nx, yarn, full) {
       };
       const ws = workspace(dir, bin, localEnv);
       ws.write('package.json', pkg);
-      if (wasm) verifyWasm(ws, plugin, localEnv);
-      else if (governance) {
+      if (browser || governance)
         copyFileSync(join(root, 'yarn.lock'), join(dir, 'yarn.lock'));
-        verifyGovernance(ws, plugin);
-      } else if (modeling) verifyModeling(ws, plugin, layout);
+      if (browser) verifyBrowser(ws, plugin, layout);
+      else if (wasm) verifyWasm(ws, plugin, localEnv);
+      else if (governance) verifyGovernance(ws, plugin);
+      else if (modeling) verifyModeling(ws, plugin, layout);
       else verifyNative(ws, plugin, home, localEnv);
     }
     return;

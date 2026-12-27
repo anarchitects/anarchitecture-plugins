@@ -277,6 +277,14 @@ library and the `wasm-bindgen` CLI matching the fixture lockfile. Use
 Run `yarn nx run nx-rust:test-wasm` to check the packed plugin, host tests,
 generated web files and failure handling. Cargo runs offline in the test.
 
+For the [browser composition check](docs/support-matrix.md#browser-wasm-in-the-source-build),
+also provision the Node-API crates below. With the WASM-capable compiler on
+`PATH` and an interactive Safari session available, run
+`yarn nx run nx-rust:test-wasm-browser`. It opens one local page per layout.
+The test bypasses the disposable consumer's cache to measure actual task
+order and HTTP requests. It uses loopback ports and closes the servers
+after verification. It requires no browser automation settings.
+
 For Node-API development, provision the locked crates with
 `cargo fetch --locked --manifest-path tools/testing/rust-native/Cargo.toml`.
 Run `yarn nx run nx-rust:test-portability` on each host being qualified.

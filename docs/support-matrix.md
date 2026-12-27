@@ -81,9 +81,18 @@ passed packed host tests and uncached dev and release builds on macOS
 Node loaded the staged module through the generated web glue. The CLI
 version must match the binding's resolved crate version.
 
-The planned browser check adds Safari 27.2, `@nx/vite` 24.1.0, Vite 8.1.6,
-TypeScript 6.0.3 and web output served over HTTP. Browser execution and
-WASM cache restoration remain unverified.
+The [packed browser check](../tools/testing/rust-wasm-browser.mjs) passed
+on the same host and toolchain with Safari 27.2, `@nx/js` and `@nx/vite`
+24.1.0, Vite 8.1.6 and TypeScript 6.0.3. It installed one npm archive
+containing the web binding, declarations, project-owned loader and a
+Node-API addon. Vite resolved the browser entry and emitted the binary
+as a separate asset. Safari fetched the expected bytes over loopback HTTP
+for both nested and split binding layouts.
+
+A WASM-only edit rebuilt the package and app without recompiling the
+addon. A shared Rust edit rebuilt both bindings. These runs used fresh
+consumer builds. WASM cache restoration and other browser and bundler
+combinations remain unverified.
 
 [Monodon 3.0.0](https://github.com/Cammisuli/monodon/blob/50a2b5d63ea348fb4df5816964b37b30bb668d3e/packages/rust/src/generators/add-wasm/generator.ts)
 changes the crate and configures a bundler-oriented `wasm-pack` build.
