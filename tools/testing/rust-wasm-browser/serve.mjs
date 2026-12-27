@@ -23,6 +23,7 @@ const mime = {
 };
 const assets = new Map();
 const requests = new Set();
+let baselineFetches = 0;
 const results = {};
 let safari;
 const done = Promise.withResolvers();
@@ -53,6 +54,11 @@ const server = createServer((req, res) => {
     );
   }
   if (req.method === 'GET' && assets.has(url)) {
+    if (url.startsWith(prefix + 'baseline/') && url.endsWith('.wasm')) {
+      baselineFetches++;
+      // Exercise the guide's one retry on fresh builds.
+      if (!restored && baselineFetches === 1) return res.writeHead(503).end();
+    }
     requests.add(url);
     res.setHeader('Content-Type', mime[extname(url)]);
     return res.end(assets.get(url));
@@ -87,6 +93,7 @@ try {
     'http://127.0.0.1:' + server.address().port + prefix,
   ]);
   await done.promise;
+  assert.equal(baselineFetches, restored ? 1 : 2);
   assert.deepEqual(
     results,
     restored

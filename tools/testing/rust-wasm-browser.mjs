@@ -73,7 +73,7 @@ ${text(fixture('rust-native/Cargo.toml'))
   assert.deepEqual(packages(text(join(root, 'Cargo.lock'))).sort(), external);
 }
 
-function configure({ write }, plugin, binding) {
+function configure({ root, write }, plugin, binding) {
   const packageJson = owner + '/package.json';
   const members = {
     [engine + '/Cargo.toml']: { projectName: 'semantic' },
@@ -118,12 +118,29 @@ function configure({ write }, plugin, binding) {
       },
     },
   });
-  write(
-    owner + '/loader.js',
-    `import init, {answer} from './browser/example_web.js';
-export async function initialize() { await init(); }
-export {answer};`
+  // Keep the installed guide executable without evaluating arbitrary Markdown.
+  const guide = text(join(root, 'node_modules', plugin, 'README.md'))
+    .split('### Load the binding in a browser')[1]
+    .split('\n### ')[0];
+  const loader = `import init, { answer } from './browser/example_web.js';
+
+export async function initialize() {
+  await init();
+}
+export { answer };`;
+  const app = `const api = await import('@sample/example');
+try {
+  await api.initialize();
+} catch {
+  await api.initialize();
+}
+document.body.textContent = String(api.answer(41));`;
+  assert.deepEqual(
+    Array.from(guide.matchAll(/```js\n([\s\S]*?)\n```/g), (match) => match[1]),
+    [loader, app],
+    'Packed browser examples'
   );
+  write(owner + '/loader.js', loader);
   write(
     owner + '/native.cjs',
     `const binding = require('./native/example.node');
@@ -186,14 +203,11 @@ exports.answer = binding.answer;`
   );
   write(
     'app/main.js',
-    `let result = 'failed';
+    `document.body.textContent = 'failed';
 try {
-  const api = await import('@sample/example');
-  await api.initialize();
-  result = String(api.answer(41));
+  ${app}
 } finally {
-  document.body.textContent = result;
-  await fetch('./result/' + result, {method:'POST'});
+  await fetch('./result/' + document.body.textContent, {method:'POST'});
 }`
   );
   write(

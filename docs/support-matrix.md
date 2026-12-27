@@ -40,7 +40,8 @@ its [published manifest](https://registry.npmjs.org/@anarchitects/nx-rust/0.0.1)
 accepts only Nx and devkit 24.1.0 or 24.1.1. Use the same version of both
 packages in your workspace so the plugin shares your Nx installation.
 
-[0.0.2](https://github.com/anarchitects/anarchitecture-plugins/releases/tag/nx-rust%400.0.2)
+[0.0.2](https://github.com/anarchitects/anarchitecture-plugins/releases/tag/nx-rust%400.0.2),
+[0.0.3](https://github.com/anarchitects/anarchitecture-plugins/releases/tag/nx-rust%400.0.3)
 and the [source build](../packages/rust/README.md#compatibility) accept
 stable versions of both peers from 24.1.0 up to but excluding Nx 25.
 The host workspace supplies both. Moving to the wider range preserves
@@ -62,6 +63,11 @@ workspaces. The plugin does not require a TypeScript peer.
 
 ### Browser WASM in the source build
 
+The [WASM assessment](audits/nx-rust-release-readiness/wasm.md) covers
+one optional browser integration. The peer range above still applies.
+Existing Cargo and Node-API projects can upgrade without changing targets
+or installing a browser toolchain.
+
 [Opt-in discovery](../packages/rust/README.md#identify-a-browser-wasm-binding)
 uses the existing offline Cargo requirements. Both Nx and Yarn combinations
 above passed packed discovery with nested and split adapters alongside
@@ -82,12 +88,14 @@ Node loaded the staged module through the generated web glue. The CLI
 version must match the binding's resolved crate version.
 
 The [packed browser check](../tools/testing/rust-wasm-browser.mjs) passed
-on the same host and toolchain with Safari 27.2, `@nx/js` and `@nx/vite`
+on the same host and toolchain with npm 11.21.3, Safari 27.2, `@nx/js` and `@nx/vite`
 24.1.0, Vite 8.1.6 and TypeScript 6.0.3. It installed one npm archive
 containing the web binding, declarations, project-owned loader and a
 Node-API addon. Vite resolved the browser entry and emitted the binary
 as a separate asset. Safari fetched the expected bytes over loopback HTTP
-for both nested and split binding layouts.
+for both nested and split binding layouts. In each layout the
+[packaged loader and app examples](../packages/rust/README.md#load-the-binding-in-a-browser)
+recovered from one HTTP 503 and displayed `42` after the second fetch.
 
 A WASM-only edit rebuilt the package and app without recompiling the
 addon. A shared Rust edit rebuilt both bindings. These runs used fresh

@@ -3,16 +3,16 @@
 Use Nx to select, order and run Cargo tasks in an existing workspace.
 The plugin discovers workspace members and local dependencies and infers
 six standard targets per crate. Cargo owns dependency resolution, compilation
-and testing. You can also opt into Node-API builds for existing bindings.
+and testing. You can opt into Node-API and browser WASM builds for existing bindings.
 You keep control of binding APIs, packaging and releases.
 
 The plugin has no generators or migrations.
 
-**Using the published 0.0.2 package?** Follow the
-[0.0.2 guide](https://github.com/anarchitects/anarchitecture-plugins/blob/nx-rust%400.0.2/packages/rust/README.md)
-for Cargo on macOS ARM64. For Node-API, Linux or Windows, use a release
-that includes these features or [install a local archive](#choose-one-installation-method)
-of this build.
+**Using 0.0.3?** Follow the
+[0.0.3 guide](https://github.com/anarchitects/anarchitecture-plugins/blob/nx-rust%400.0.3/packages/rust/README.md)
+for Cargo and Node-API. For [browser WASM](#identify-a-browser-wasm-binding),
+use a release that includes the feature or
+[install a local archive](#choose-one-installation-method) of this build.
 
 ## Compatibility
 
@@ -20,10 +20,10 @@ Install `nx` and `@nx/devkit` in your workspace at the same stable version.
 Keep other first-party Nx packages aligned. Check which plugin you have
 before upgrading Nx.
 
-| Plugin                                                                                                                | Accepted versions of both peers |
-| --------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
-| [Published 0.0.1](https://www.npmjs.com/package/@anarchitects/nx-rust/v/0.0.1)                                        | `24.1.0` or `24.1.1`            |
-| [Published 0.0.2](https://github.com/anarchitects/anarchitecture-plugins/releases/tag/nx-rust%400.0.2) and this build | `>=24.1.0 <25`                  |
+| Plugin                                                                                                                                                                                                    | Accepted versions of both peers |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| [Published 0.0.1](https://www.npmjs.com/package/@anarchitects/nx-rust/v/0.0.1)                                                                                                                            | `24.1.0` or `24.1.1`            |
+| [0.0.2](https://github.com/anarchitects/anarchitecture-plugins/releases/tag/nx-rust%400.0.2), [0.0.3](https://github.com/anarchitects/anarchitecture-plugins/releases/tag/nx-rust%400.0.3) and this build | `>=24.1.0 <25`                  |
 
 The wider range applies only when the package's `peerDependencies` declare
 it. If you have 0.0.1, keep Nx on one of its two supported versions until
@@ -49,6 +49,15 @@ specific Yarn version.
 | ------------- | ------ |
 | 24.1.0        | 4.19.0 |
 | 24.1.1        | 4.18.1 |
+
+Both combinations passed browser binding discovery and task graph checks
+with matching `@nx/js` and `@nx/vite`. The [browser example](#load-the-binding-in-a-browser)
+ran on macOS 27.2.1 ARM64 with Safari 27.2, Nx, Devkit, `@nx/js` and
+`@nx/vite` 24.1.0, Vite 8.1.6, TypeScript 6.0.3, Node.js 24.24.0,
+Yarn 4.19.0 and npm 11.21.3. It used the Rust toolchain below with
+`wasm32-unknown-unknown` and `wasm-bindgen` crate and CLI 0.2.130.
+These are tested versions. Other browser and bundler combinations need
+their own checks. Existing Cargo and Node-API projects need no web tools.
 
 Have Rust and Cargo on `PATH`, a native linker and the SDK for your host.
 The checks used Rust and Cargo 1.100.1, edition 2024 and resolver 3.
@@ -543,6 +552,53 @@ and npm exports in your distribution and make assembly wait for preparation.
 To return to the existing build, remove `execution` and restore your
 explicit producer and its output declaration. Keep only one writer for
 the stage at a time.
+
+### Load the binding in a browser
+
+Suppose your existing ES module package `@sample/example` exposes
+`answer(41)` and the Rust implementation returns `42`. Keep the same
+root import. Have your assembly target copy the four staged files into
+`browser/` next to the package's `loader.js`. Include both in your archive.
+In the root export, keep your types first, route the `browser` condition
+to `./loader.js` and keep any `node` entry separate. The loader can be as
+small as this one in `packages/example/loader.js`.
+
+```js
+import init, { answer } from './browser/example_web.js';
+
+export async function initialize() {
+  await init();
+}
+export { answer };
+```
+
+In the browser app, let one caller initialize the module before making
+any synchronous calls. This example retries once on failure.
+
+```js
+const api = await import('@sample/example');
+try {
+  await api.initialize();
+} catch {
+  await api.initialize();
+}
+document.body.textContent = String(api.answer(41));
+```
+
+Build the app after assembly and serve the resulting site over HTTP.
+Expect **42** and a successful request for the emitted WASM asset.
+The generated glue resolves the binary relative to its own module URL.
+The [tested Vite app](https://github.com/anarchitects/anarchitecture-plugins/blob/main/tools/testing/rust-wasm-browser.mjs)
+uses `base: './'`, `build.target: 'esnext'` and `build.assetsInlineLimit: 0`.
+It uses the dev profile with the same feature selection and a dedicated
+`dist/staged/browser` stage. Visitors need no Rust installation.
+
+If initialization still rejects, surface the error and keep the API
+unavailable. Check the browser network panel for the URL, status,
+`application/wasm` content type and bytes. Redeploy matching glue and
+binary together before retrying. To roll back, restore the previous
+package and lockfile, rebuild the app and redeploy its matching assets.
+Remove the `wasm` mapping before downgrading the plugin to 0.0.3.
 
 ### Reuse generated WASM locally
 
