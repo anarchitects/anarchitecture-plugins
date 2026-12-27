@@ -345,6 +345,7 @@ function verify(archive, nx, yarn, full) {
       packageManager: 'yarn@' + yarn,
       devDependencies: {
         ...host,
+        ...(full && { '@nx/vite': nx, vite: '8.1.6' }),
         ...((modeling || governance) && { '@types/node': '20.19.9' }),
         ...(governance && {
           '@nx/vite': nx,

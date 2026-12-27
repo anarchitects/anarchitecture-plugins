@@ -6,8 +6,8 @@ import {
   defaults,
   name,
   nodeDefaults,
+  wasmDefaults,
   type Action,
-  type NodeTasks,
 } from './options';
 import { nativePlan, stageTargets } from './native';
 
@@ -84,26 +84,36 @@ export function inferTargets(
     const target = targetNames[action];
     if (target && !owner.explicit.has(target)) cargoTarget(target, action);
   }
-  const options = member.nodeApi?.options;
-  const nodeTasks =
-    options && (options.tasks || options.native)
-      ? inferNodeTasks(member, owner, targets, options.tasks ?? {}, cargoTarget)
+  const node = member.nodeApi?.options;
+  const wasm = member.wasm?.options.tasks;
+  const bindingTasks =
+    node?.tasks || node?.native || wasm
+      ? inferBindingTasks(member, owner, targets, cargoTarget)
       : undefined;
-  return { targets, actions, nodeTasks };
+  return {
+    targets,
+    actions,
+    nodeTasks: node && bindingTasks,
+    wasmTasks: wasm && bindingTasks,
+  };
 }
 
 // Only the producer owns files. Scheduling aliases never claim another copy.
-function inferNodeTasks(
+function inferBindingTasks(
   member: Member,
   owner: Owner,
   targets: Record<string, TargetConfiguration>,
-  tasks: NodeTasks,
   cargoTarget: (target: string, action: Action) => void
 ) {
-  const { build, test, prepare, producer } = { ...nodeDefaults, ...tasks };
+  const wasm = member.wasm?.options.tasks;
+  const kind = wasm ? 'wasm' : 'nodeApi';
+  const binding = wasm ? 'WASM' : 'Node-API';
+  const { build, test, prepare, producer } = wasm
+    ? { ...wasmDefaults, ...wasm }
+    : { ...nodeDefaults, ...member.nodeApi?.options.tasks };
   const aliases: Record<string, string> = {};
   const inferred = new Set<string>();
-  const context = `${member.file} (${owner.project}) nodeApi.tasks`;
+  const context = `${member.file} (${owner.project}) ${kind}.tasks`;
   for (const target of [build, test, prepare]) {
     if (!target) continue;
     if (inferred.has(target) || Object.hasOwn(targets, target)) {
@@ -130,7 +140,7 @@ function inferNodeTasks(
       dependsOn: [dependency],
       cache: false,
       outputs: [],
-      metadata: { technologies: ['rust', 'node'], description },
+      metadata: { technologies: ['rust', wasm ? 'wasm' : 'node'], description },
     };
   }
   if (member.nodeApi?.options.native) {
@@ -179,16 +189,22 @@ function inferNodeTasks(
     }
     return { aliases, artifact: build, native };
   }
-  const source = producer ?? member.targetNames.build;
-  schedule(build, source, 'Build the Node-API binding.');
-  schedule(test, member.targetNames.test, 'Test the Node-API binding.');
+  // A host Cargo build cannot produce browser assets. Require a real
+  // staging target when opting into WASM scheduling.
+  const source = producer ?? (wasm ? false : member.targetNames.build);
+  schedule(build, source, `Build the ${binding} binding.`);
+  schedule(
+    test,
+    member.targetNames.test,
+    wasm ? 'Run the binding’s host Cargo tests.' : 'Test the Node-API binding.'
+  );
   schedule(
     prepare,
     build || source,
     'Wait for binding artifacts before assembly.'
   );
   const artifact =
-    prepare && Object.hasOwn(aliases, prepare)
+    (wasm && build) || (prepare && Object.hasOwn(aliases, prepare))
       ? build && owner.explicit.has(build)
         ? build
         : source

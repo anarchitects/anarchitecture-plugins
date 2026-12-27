@@ -107,7 +107,7 @@ export const createNodes: CreateNodes<RustPluginOptions> = [
       const { file, root, cargo } = member;
       const { project } = owner;
       const binding = bindingMetadata(workspaceRoot, member, ownerAt);
-      const { targets, actions, nodeTasks } = inferTargets(
+      const { targets, actions, nodeTasks, wasmTasks } = inferTargets(
         member,
         owner,
         ownerAt,
@@ -139,6 +139,7 @@ export const createNodes: CreateNodes<RustPluginOptions> = [
                   selection: member.selection,
                   ...binding,
                   ...(nodeTasks && { nodeTasks }),
+                  ...(wasmTasks && { wasmTasks }),
                 },
               },
             },
