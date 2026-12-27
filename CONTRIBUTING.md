@@ -291,6 +291,36 @@ deletes the outputs and opens the restored Vite build in Safari. The
 disposable workspace also checks parallel builds, invalidation, damaged
 files and failed builds. Leave its inner Nx cache controls intact.
 
+For the [Modeling comparison](tools/testing/rust-wasm-modeling.mjs), use
+the same browser and compiler setup. Set `MODELING_REPO` to an absolute
+path to a local clone of
+[Modeling](https://github.com/anarchitects/anarchitecture-modeling) containing
+commit `adb3749d2f6a024869f641574bf1b4a4a1a89535`. The test reads that
+commit with `git archive` and leaves the checkout untouched.
+
+Prepare the inputs in a new directory. The test verifies both tarballs
+against the [published hashes](https://github.com/anarchitects/anarchitecture-modeling/blob/95d83d26d8b492f246beb1044d8bd7c1cbc6e07a/docs/proofs/published-252/README.md)
+before unpacking them.
+
+```sh
+export MODELING_ARCHIVES="$(mktemp -d)"
+git -C "$MODELING_REPO" archive adb3749d2f6a024869f641574bf1b4a4a1a89535 |
+  tar -xf - -C "$MODELING_ARCHIVES"
+cargo fetch --locked --manifest-path "$MODELING_ARCHIVES/Cargo.toml"
+npm cache add tslib@2.9.1
+for name in modeling-core modeling-metamodel; do
+  curl -fsS "https://registry.npmjs.org/@anarchitects/$name/-/$name-0.1.1.tgz" \
+    -o "$MODELING_ARCHIVES/$name.tgz"
+done
+yarn nx run nx-rust:test-wasm-modeling
+```
+
+The test builds and packs two local variants, then restores the saved npm
+pair and lock. Each run opens a fresh loopback page in Safari. The first
+two metamodel requests deliberately return HTTP 503 and invalid WASM.
+The third must succeed without reloading the page. Local variants reuse
+the published names and versions for comparison only. Never publish them.
+
 For Node-API development, provision the locked crates with
 `cargo fetch --locked --manifest-path tools/testing/rust-native/Cargo.toml`.
 Run `yarn nx run nx-rust:test-portability` on each host being qualified.

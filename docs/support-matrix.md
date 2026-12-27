@@ -121,6 +121,37 @@ Apache-2.0. Nx, Devkit, Vite, `@nx/vite` and Node.js use MIT. TypeScript
 uses Apache-2.0 and Yarn uses BSD-2-Clause. Safari is proprietary.
 The plugin redistributes none of them.
 
+### Modeling browser comparison
+
+The [packed-plugin test](../tools/testing/rust-wasm-modeling.mjs) used
+[Modeling’s 0.1.1 release source](https://github.com/anarchitects/anarchitecture-modeling/commit/adb3749d2f6a024869f641574bf1b4a4a1a89535)
+and [verified npm pair](https://github.com/anarchitects/anarchitecture-modeling/blob/95d83d26d8b492f246beb1044d8bd7c1cbc6e07a/docs/proofs/published-252/README.md).
+It preserved the root imports `@anarchitects/modeling-core` and
+`@anarchitects/modeling-metamodel`. Both packages use npm version 0.1.1,
+private WASM bindings at 0.0.0 and semantic crates at 0.0.2. Cargo aliases
+`modeling-core` and `modeling-metamodel` select the corresponding
+`anarchitects-` crates. Metamodel pins core exactly on each registry.
+
+The test used Nx and Devkit 24.1.0, Yarn 4.19.0, Rust and Cargo 1.100.1,
+`wasm32-unknown-unknown` and wasm-bindgen 0.2.130 on macOS 27.2.1 ARM64.
+The plugin rejected `wasm32-wasip1`. The comparison package adapted the
+generated filenames to the owner's `backend.mjs` and `backend_bg.wasm`.
+It retained the published loader, export map, declarations and Node addons.
+
+With only Node 24.24.0 on the consumer's executable path, npm 11.21.3
+installed the archives offline. Vite 8.1.6 selected the WASM roots and
+excluded native addons and TypeScript implementations. Safari 27.2 rendered
+`001 catalog` for the local plugin build, the restored explicit build and
+the published pair reinstalled from the saved lock.
+
+Each page rejected calls before readiness and shared concurrent initialization.
+Metamodel recovered from HTTP 503 and invalid WASM on the third fetch.
+The public core initialized independently with one fetch. Both roots then
+served synchronous calls. This matches the
+[original recovery sequence](https://github.com/anarchitects/anarchitecture-modeling/blob/8cfe6ccb07684136543d6ce8e1a2948f92da9229/docs/proofs/published-209/recovery.md#apple-silicon-replay).
+The full 112-observation suite and legacy 0.0.4 reader replay remain
+separate historical evidence. The comparison covers local packages only.
+
 ### Native execution in the source build
 
 The packed consumer uses Nx and devkit 24.1.0, Node.js 24.24.0
