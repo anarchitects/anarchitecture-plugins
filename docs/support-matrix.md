@@ -178,15 +178,15 @@ The original packed consumer used Nx and devkit 24.1.0, Node.js 24.24.0
 range above still applies. Published 0.0.1 and 0.0.2 retain their
 original macOS ARM64 execution limit.
 
-| Rust host                   | Cargo tasks and addon loading              | Local cache restoration                                      |
-| --------------------------- | ------------------------------------------ | ------------------------------------------------------------ |
-| `aarch64-apple-darwin`      | Verified on macOS 15 ARM64                 | Verified for eligible Cargo builds and selected addon copies |
-| `x86_64-unknown-linux-gnu`  | Verified on Ubuntu 24.04 x64 (glibc)       | Disabled                                                     |
-| `x86_64-pc-windows-msvc`    | Verified on Windows Server 2025 x64 (MSVC) | Disabled                                                     |
-| `x86_64-apple-darwin`       | Unverified                                 | Disabled                                                     |
-| `aarch64-unknown-linux-gnu` | Unverified                                 | Disabled                                                     |
-| `x86_64-unknown-linux-musl` | Unverified                                 | Disabled                                                     |
-| `aarch64-pc-windows-msvc`   | Unverified                                 | Disabled                                                     |
+| Rust host                   | Cargo tasks and addon loading              | Local cache restoration                                 |
+| --------------------------- | ------------------------------------------ | ------------------------------------------------------- |
+| `aarch64-apple-darwin`      | Verified on macOS 15 ARM64                 | Eligible Cargo builds, reviewed addons and addon copies |
+| `x86_64-unknown-linux-gnu`  | Verified on Ubuntu 24.04 x64 (glibc)       | Disabled                                                |
+| `x86_64-pc-windows-msvc`    | Verified on Windows Server 2025 x64 (MSVC) | Disabled                                                |
+| `x86_64-apple-darwin`       | Unverified                                 | Disabled                                                |
+| `aarch64-unknown-linux-gnu` | Unverified                                 | Disabled                                                |
+| `x86_64-unknown-linux-musl` | Unverified                                 | Disabled                                                |
+| `aarch64-pc-windows-msvc`   | Unverified                                 | Disabled                                                |
 
 The [three hosted checks](https://github.com/anarchitects/anarchitecture-plugins/actions/runs/51109593722)
 each build a native library and executable, run Cargo check,
@@ -201,8 +201,11 @@ is a separate opt-in for trusted local execution on macOS ARM64. The
 [packed check](../tools/testing/rust-cache.mjs) restores a library,
 an executable example and a binary from a workspace with a path dependency.
 It compares file digests and runs a fresh consumer after deleting the outputs.
-Keep ordinary staging for dynamic libraries and for graphs that use external
-dependencies, build scripts or procedural macros.
+The [registry fixture](../tools/testing/rust-registry.mjs) also exercises
+an explicitly reviewed crates.io selection for a release library and a
+Node-API addon. It checks private extraction, archive integrity, changes to
+build scripts and downstream loading. Other dynamic libraries, unreviewed
+scripts and unsupported dependency sources still require fresh execution.
 
 ### Node-API package integration
 

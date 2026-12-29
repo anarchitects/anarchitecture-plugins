@@ -46,9 +46,9 @@ export function nativeStage(
     addon,
     declarations
   );
-  const output = join(root, outputPath);
+  const output = join(root, outputPath + (plan.cache ? '-compiled' : ''));
   const names = artifactNames(plan);
-  if (plan.stage) names.push(receipt);
+  if (plan.stage || plan.cache) names.push(receipt);
   const { pending, cleanup, commit, checkReservation } = reserveOutput(
     root,
     output,

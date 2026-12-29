@@ -432,6 +432,8 @@ it('rejects invalid Cargo artifact selections and conflicting staging policies',
   ).toThrow(/either stageBuilds or cacheBuilds/);
   for (const invalid of [
     { ...dev, outputPath: 'dist/../src' },
+    { ...dev, localCache: { reviewedRegistry: 'inspect' } },
+    { ...dev, localCache: { reviewedRegistry: 'any' } },
     {
       ...dev,
       localCache: {},
@@ -1726,6 +1728,58 @@ describe('opt-in binding discovery', () => {
       const { edges } = await withCoverage(options);
       expect(edges).toThrow(overlap);
     });
+  });
+
+  it('reserves native compilation for a reviewed selection and verifies the public build', async () => {
+    const { targets, edges } = await scheduled(
+      {},
+      {
+        ...native,
+        localCache: {
+          reviewedRegistry: 'a'.repeat(64),
+          sharedInputs: ['shared.txt'],
+        },
+      }
+    );
+    expect(targets['node-build-compile']).toMatchObject({
+      cache: true,
+      dependsOn: ['node-build-check'],
+      outputs: ['{workspaceRoot}/dist/native-compiled'],
+    });
+    expect(targets['node-build-check']).toMatchObject({
+      cache: false,
+      inputs: expect.arrayContaining([
+        '{workspaceRoot}/shared.txt',
+        '{workspaceRoot}/js/index.d.ts',
+      ]),
+    });
+    expect(targets['node-build']).toMatchObject({
+      cache: false,
+      dependsOn: ['node-build-compile'],
+      outputs: ['{workspaceRoot}/dist/native'],
+    });
+    expect(targets['node-prepare'].dependsOn).toEqual(['node-build']);
+    expect(targets['node-test'].cache).toBe(false);
+    expect(edges).not.toThrow();
+    targets['node-build-compile'].dependsOn = [];
+    expect(edges).toThrow(/fixed nodeApi.native localCache/);
+  });
+
+  it('rejects ambiguous or unreviewed addon cache settings', async () => {
+    const localCache = { reviewedRegistry: 'inspect' };
+    for (const change of [
+      { localCache: {} },
+      { localCache: { reviewedRegistry: true } },
+      { localCache, profile: 'dev' },
+      { localCache, localStage: { outputPath: 'dist/copy' } },
+      { localCache: { ...localCache, sharedInputs: ['../bad'] } },
+    ])
+      await expect(
+        scheduled({}, { ...native, ...change } as NativeOptions)
+      ).rejects.toThrow(/localCache/);
+    await expect(
+      scheduled({ test: 'node-build-check' }, { ...native, localCache })
+    ).rejects.toThrow(/already owned/);
   });
 
   it('reserves one local copy target with independent verification', async () => {

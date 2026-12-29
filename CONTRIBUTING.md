@@ -349,7 +349,10 @@ These host checks need a real compiler and fresh native load. Keep
 them uncached and reassess distribution when matching agents are available.
 
 Run `yarn nx run nx-rust:test-node-api` for native builds and local cache
-checks. For changes to package assembly, loading or rollback, see the
+checks. The [registry comparison](tools/testing/rust-registry.mjs) uses
+the same provisioned native dependencies and damages only disposable
+copies. It checks release compilation, clean restoration and the loaded addon.
+For changes to package assembly, loading or rollback, see the
 [native-only fixture](tools/testing/rust-modeling/README.md) and the
 [JavaScript fallback fixture](tools/testing/rust-governance/README.md).
 

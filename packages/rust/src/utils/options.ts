@@ -35,7 +35,14 @@ export type BindingTasks = Partial<
   producer?: string;
 };
 
+interface LocalCache {
+  sharedInputs?: string[];
+  /** Review the selected crates.io dependencies before caching compilation. */
+  reviewedRegistry?: string;
+}
+
 export interface NativeOptions extends CargoOptions {
+  localCache?: LocalCache & { reviewedRegistry: string };
   /** Dedicated directory relative to the Nx workspace. */
   outputPath: string;
   addon: string;
@@ -56,7 +63,7 @@ export interface BindingOptions {
 
 export interface StagedBuild extends CargoOptions {
   /** Verify and restore this profile from the local Nx cache. */
-  localCache?: { sharedInputs?: string[] };
+  localCache?: LocalCache;
   /** Dedicated directory relative to the Nx workspace. */
   outputPath: string;
   artifacts: { name: string; kind: 'bin' | 'example' | 'rlib' | 'cdylib' }[];
@@ -100,6 +107,19 @@ export interface RustPluginOptions {
   isolateDiscovery?: boolean;
   members?: Record<string, RustMemberOptions>;
   targetNames?: TargetNames;
+}
+
+function validateCache(cache: LocalCache, context: string) {
+  fields(cache, context, ['sharedInputs', 'reviewedRegistry']);
+  const review = cache.reviewedRegistry;
+  if (
+    review !== undefined &&
+    (typeof review !== 'string' || !/^(?:inspect|[a-f0-9]{64})$/.test(review))
+  )
+    throw new Error(
+      context +
+        '.reviewedRegistry must be "inspect" or the reviewed SHA-256 digest.'
+    );
 }
 
 function fields(value: unknown, context: string, allowed?: string[]) {
@@ -316,12 +336,26 @@ export function selectors(
           'addon',
           'declarations',
           'localStage',
+          'localCache',
           'profile',
           'features',
           'noDefaultFeatures',
           'target',
         ]);
         const stage = member.nodeApi.native.localStage;
+        const cache = member.nodeApi.native.localCache;
+        if (cache !== undefined) {
+          validateCache(cache, context + '.native.localCache');
+          if (
+            !cache.reviewedRegistry ||
+            stage ||
+            member.nodeApi.native.profile !== 'release'
+          )
+            throw new Error(
+              context +
+                '.native.localCache requires reviewedRegistry, profile release and no localStage.'
+            );
+        }
         if (stage !== undefined)
           fields(stage, context + '.native.localStage', [
             'outputPath',
@@ -354,8 +388,19 @@ export function selectors(
           'noDefaultFeatures',
           'target',
         ]);
-        if (build.localCache !== undefined)
-          fields(build.localCache, context + '.localCache', ['sharedInputs']);
+        if (build.localCache !== undefined) {
+          validateCache(build.localCache, context + '.localCache');
+          if (
+            build.localCache.reviewedRegistry &&
+            (profile !== 'release' ||
+              build.artifacts?.length !== 1 ||
+              build.artifacts[0]?.kind !== 'rlib')
+          )
+            throw new Error(
+              context +
+                '.localCache.reviewedRegistry requires a single release rlib.'
+            );
+        }
         if (!Array.isArray(build.artifacts) || !build.artifacts.length)
           throw new Error(context + ' requires a nonempty artifacts list.');
         for (const artifact of build.artifacts) {

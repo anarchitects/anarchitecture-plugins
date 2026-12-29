@@ -6,8 +6,8 @@ import { basename, dirname, join, relative, resolve } from 'node:path';
 import { parse } from 'smol-toml';
 import { buildEnvironment, fingerprint } from './fingerprint';
 import { packageIdentity, type NativePlan } from './native';
-import type { CachedBuild } from './staged-build';
-import type { WasmCachePlan } from './local-policy';
+import { verifySelection, type ReviewedCrate } from './registry';
+import type { CompilePlan, WasmCachePlan } from './local-policy';
 import { cacheHost } from './host';
 import { inside } from './options';
 import { checkDestination } from './outputs';
@@ -49,7 +49,7 @@ export function localEnvironment(
 function* closure(
   manifest: string,
   cwd: string,
-  plan: LocalPlan | WasmCachePlan | CachedBuild,
+  plan: LocalPlan | WasmCachePlan | CompilePlan,
   env: NodeJS.ProcessEnv
 ) {
   const { features, noDefaultFeatures, target } = plan.options;
@@ -113,8 +113,9 @@ export function nativeInputs(root: string, plan: LocalPlan) {
 
 export function bindingInputs(
   root: string,
-  plan: LocalPlan | WasmCachePlan | CachedBuild,
-  env: ReturnType<typeof localEnvironment>
+  plan: LocalPlan | WasmCachePlan | CompilePlan,
+  env: ReturnType<typeof localEnvironment>,
+  isolated?: ReturnType<typeof localEnvironment>
 ) {
   const stage = 'stage' in plan ? plan.stage : plan;
   const cwd = dirname(join(root, stage.workspaceManifest));
@@ -134,7 +135,12 @@ export function bindingInputs(
     add([path, digest(bytes)]);
     return bytes;
   }
-  file(join(root, stage.workspaceManifest));
+  const manifests = [digest(file(join(root, stage.workspaceManifest)))];
+  const crates: ReviewedCrate[] = [];
+  let buildScript: string | undefined;
+  if ('addon' in plan && !('stage' in plan))
+    for (const path of [plan.packageJson, ...plan.declarations])
+      file(resolve(root, path));
   const lock = parse(file(join(cwd, 'Cargo.lock')).toString()) as {
     package?: {
       name: string;
@@ -189,22 +195,33 @@ export function bindingInputs(
     join(root, stage.manifest),
     cwd,
     plan,
-    env
+    isolated ?? env
   )) {
     const dir = realpathSync(dirname(pkg.manifest_path));
-    add([node, pkg.targets]);
     if (pkg.source === null) {
-      if (
-        !('stage' in plan) &&
-        pkg.targets.some(
-          (t) =>
-            t.kind.includes('custom-build') || t.kind.includes('proc-macro')
-        )
-      )
-        throw new Error(
-          ('sharedInputs' in plan ? 'stageBuilds' : 'WASM') +
-            ' localCache does not support local build scripts or proc macros.'
-        );
+      add([node, pkg.targets]);
+      if (!('stage' in plan)) {
+        for (const target of pkg.targets) {
+          if (
+            !target.kind.some((k) => k === 'custom-build' || k === 'proc-macro')
+          )
+            continue;
+          if (
+            isolated &&
+            'addon' in plan &&
+            target.kind.includes('custom-build') &&
+            packageIdentity(pkg.id) === plan.packageId &&
+            target.src_path === join(dir, 'build.rs')
+          ) {
+            buildScript = digest(file(target.src_path));
+            continue;
+          }
+          throw new Error(
+            ('sharedInputs' in plan ? 'localCache' : 'WASM localCache') +
+              ' does not support local build scripts or proc macros.'
+          );
+        }
+      }
       if (
         !inside(root, dir) ||
         dir === root ||
@@ -219,14 +236,18 @@ export function bindingInputs(
         throw new Error(
           'Local binding cache needs local crates in dedicated Nx workspace subdirectories.'
         );
+      if (isolated) manifests.push(digest(file(pkg.manifest_path)));
     } else {
-      if ('sharedInputs' in plan)
+      if (!isolated && 'sharedInputs' in plan)
         throw new Error(
-          'stageBuilds localCache requires local dependencies. Remove localCache for ' +
+          'stageBuilds localCache requires local dependencies or reviewedRegistry. Remove localCache for ' +
             pkg.name +
             '.'
         );
-      const registry = join(realpathSync(env.CARGO_HOME), 'registry');
+      const registry = join(
+        realpathSync((isolated ?? env).CARGO_HOME),
+        'registry'
+      );
       const archive = join(
         registry,
         'cache',
@@ -250,8 +271,26 @@ export function bindingInputs(
           'Local binding cache requires verified, locked crates.io archives: ' +
             pkg.name
         );
+      if (isolated) {
+        // The freshly extracted, verified archive is the input. Its random
+        // directory is private to this operation and cannot key a cache hit.
+        crates.push({
+          id: pkg.name + '@' + pkg.version,
+          checksum: entry.checksum,
+          features: [...node.features].sort(),
+          executables: pkg.targets
+            .flatMap((t) => t.kind)
+            .filter((k) => k === 'custom-build' || k === 'proc-macro')
+            .sort(),
+        });
+        add(node);
+        continue;
+      }
+      add([node, pkg.targets]);
     }
     tree(dir, pkg.source === null);
   }
+  if (isolated && 'sharedInputs' in plan)
+    verifySelection(plan, crates, manifests, buildScript);
   return hash.digest('hex');
 }

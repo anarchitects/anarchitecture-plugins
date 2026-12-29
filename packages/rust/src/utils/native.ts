@@ -1,3 +1,4 @@
+import type { AddonCachePlan } from './local-policy';
 import { createHash } from 'node:crypto';
 import { posix } from 'node:path';
 import { validateBuildOptions } from './command';
@@ -55,7 +56,9 @@ export function nativePlan(
   };
 }
 
-export type NativePlan = ReturnType<typeof nativePlan>;
+export type NativePlan = ReturnType<typeof nativePlan> & {
+  cache?: AddonCachePlan;
+};
 
 export function validateSharedInputs(sharedInputs: string[], option: string) {
   if (
