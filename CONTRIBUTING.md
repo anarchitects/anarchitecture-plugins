@@ -76,6 +76,10 @@ yarn nx affected -t build,test,lint
 
 ### 4. Preserve Compatibility
 
+Follow the [portability and compatibility ADR](docs/adr/adr-plugin-portability-and-compatibility.md)
+when choosing supported platforms and versions. Check the
+[support matrix](docs/support-matrix.md) for current coverage.
+
 - Keep stable executor names and option names when possible.
 - If behavior changes, provide migration support and documentation.
 - Phase in inference before removing explicit target generation.
