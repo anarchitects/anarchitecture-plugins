@@ -153,6 +153,8 @@ export function cargoCommand(options: CargoOptions, context: ExecutorContext) {
       selection ||
       native ||
       wasm ||
+      ('sharedInputs' in staged &&
+        action !== (staged.profile === 'release' ? 'buildRelease' : 'build')) ||
       staged.host !== host ||
       !isDeepStrictEqual(validateBuildOptions(options), staged.options)
     )

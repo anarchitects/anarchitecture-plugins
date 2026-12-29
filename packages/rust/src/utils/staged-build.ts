@@ -1,17 +1,29 @@
-import { constants, copyFileSync } from 'node:fs';
+import { constants, copyFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { compilerArtifacts, type Artifact } from './artifacts';
-import type { BuildSelection } from './cache';
+import type { CachePlan } from './local-policy';
 import type { CargoMember } from './cargo';
 import { validateBuildOptions } from './command';
 import { artifactName, rustHost, type Host } from './host';
-import { packageIdentity, validateOutputPath } from './native';
+import { localArtifacts } from './local-artifacts';
+import { bindingInputs, localEnvironment } from './native-inputs';
+import { receipt, packageIdentity, validateOutputPath } from './native';
 import { reserveOutput, sourceFile } from './native-stage';
 import { nxRelative, type StagedBuild } from './options';
 
-export interface StagePlan extends BuildSelection {
+interface Mapping {
+  host: Host;
+  artifacts: Artifact[];
   outputPath: string;
+  options: ReturnType<typeof validateBuildOptions>;
+  packageId: string;
 }
+
+export interface CachedBuild extends Mapping, CachePlan {
+  sharedInputs: string[];
+}
+
+export type StagePlan = Mapping | CachedBuild;
 
 function stagedName(host: Host, name: string, kind: Artifact['kind']) {
   if (typeof name !== 'string' || !/^[\w-]+$/.test(name))
@@ -35,7 +47,7 @@ export function stagedBuild(
   project: string,
   cwd: string,
   config: StagedBuild
-): StagePlan {
+): Mapping {
   const { outputPath } = config;
   validateOutputPath(project, outputPath, 'stageBuilds.outputPath');
   const options = validateBuildOptions(config);
@@ -43,6 +55,10 @@ export function stagedBuild(
   const targets = Array.isArray(pkg.targets) ? pkg.targets : [];
   const files = new Set<string>();
   const artifacts = config.artifacts.map(({ name, kind }): Artifact => {
+    if (config.localCache && kind === 'cdylib')
+      throw new Error(
+        'stageBuilds.localCache supports rlib, bin and example. Remove localCache for dynamic libraries.'
+      );
     // Default libraries are reported as "lib". Cargo examples use the bin
     // crate type but are selected by --example and live under examples/.
     const matches = targets.filter(
@@ -84,6 +100,23 @@ export function stagedBuild(
   };
 }
 
+export function stagedCache(root: string, plan: CachedBuild) {
+  const cwd = dirname(join(root, plan.workspaceManifest));
+  return localArtifacts(
+    root,
+    plan.outputPath,
+    '-compiled',
+    'stageBuilds',
+    plan.artifacts.map((a) => a.file),
+    () => bindingInputs(root, plan, localEnvironment(cwd, 'staged')),
+    new Set(
+      plan.artifacts
+        .filter((a) => a.kind === 'bin' || a.kind === 'example')
+        .map((a) => a.file)
+    )
+  );
+}
+
 export function stageArtifacts(
   root: string,
   member: string,
@@ -107,7 +140,12 @@ export function stageArtifacts(
     new Set(names.map((file) => file.toLowerCase())).size !== names.length
   )
     throw new Error('Expected distinct stageBuilds artifacts.');
-  const reservation = reserveOutput(root, join(root, outputPath), names);
+  const cache = 'sharedInputs' in plan ? stagedCache(root, plan) : undefined;
+  const reservation = reserveOutput(
+    root,
+    join(root, outputPath + (cache ? '-compiled' : '')),
+    cache ? [...names, receipt] : names
+  );
   return {
     cleanup: reservation.cleanup,
     message: records.message,
@@ -121,6 +159,12 @@ export function stageArtifacts(
           constants.COPYFILE_EXCL
         );
       }
+      if (cache)
+        writeFileSync(
+          join(reservation.pending, receipt),
+          cache.signature(reservation.pending),
+          { flag: 'wx' }
+        );
       reservation.commit();
     },
   };

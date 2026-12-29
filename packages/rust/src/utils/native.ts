@@ -29,19 +29,7 @@ export function nativePlan(
   const { targetName = 'node-stage', sharedInputs = [] } = stage ?? {};
   if (stage) {
     validateNativePaths(project, stage.outputPath, addon, declarations);
-    if (
-      !Array.isArray(sharedInputs) ||
-      sharedInputs.some(
-        (file) =>
-          !literal(file) ||
-          file
-            .split('/')
-            .some((part) => ['dist', 'target'].includes(part.toLowerCase()))
-      )
-    )
-      throw new Error(
-        'localStage.sharedInputs requires workspace-relative files outside dist and target.'
-      );
+    validateSharedInputs(sharedInputs, 'localStage');
     if (typeof targetName !== 'string' || !/^[a-zA-Z][\w-]*$/.test(targetName))
       throw new Error('Use a literal localStage.targetName.');
   }
@@ -68,6 +56,23 @@ export function nativePlan(
 }
 
 export type NativePlan = ReturnType<typeof nativePlan>;
+
+export function validateSharedInputs(sharedInputs: string[], option: string) {
+  if (
+    !Array.isArray(sharedInputs) ||
+    sharedInputs.some(
+      (file) =>
+        !literal(file) ||
+        file
+          .split('/')
+          .some((part) => ['dist', 'target'].includes(part.toLowerCase()))
+    )
+  )
+    throw new Error(
+      option +
+        '.sharedInputs requires workspace-relative files outside dist and target.'
+    );
+}
 
 export function validateOutputPath(
   project: string,

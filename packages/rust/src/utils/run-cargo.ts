@@ -50,6 +50,8 @@ export async function runCargo(
       env: {
         ...(stage?.env
           ? { ...stage.env, CARGO_HOME: join(scratch, 'home') }
+          : staged && 'sharedInputs' in staged
+          ? localEnvironment(cwd, 'staged')
           : snapshot
           ? localEnvironment(cwd)
           : web?.env ?? process.env),

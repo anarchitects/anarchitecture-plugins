@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { compilerArtifacts } from './artifacts';
 import { localEnvironment } from './native-inputs';
 import { generator, wasmFiles, wasmReceipt } from './wasm-cache';
-import type { WasmCachePlan } from './wasm-policy';
+import type { WasmCachePlan } from './local-policy';
 import { receipt, validateOutputPath } from './native';
 import { reserveOutput, sourceFile } from './native-stage';
 import { nxRelative } from './options';

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/schema",
-  "title": "Stage a selected binding build",
+  "title": "Check or stage selected local build artifacts",
   "type": "object",
   "properties": {},
   "additionalProperties": false

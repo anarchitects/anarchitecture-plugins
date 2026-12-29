@@ -13,7 +13,7 @@ function unsupported(detail: string): never {
 
 // Only this environment reaches a cached compiler invocation. In particular
 // arbitrary env!() reads cannot introduce unkeyed caller state.
-export function buildEnvironment(cwd: string) {
+export function buildEnvironment(cwd: string, staged = false) {
   const caller = process.env;
   if (
     process.platform !== 'darwin' ||
@@ -43,6 +43,16 @@ export function buildEnvironment(cwd: string) {
       const path = join(dir, '.cargo', file);
       if (!existsSync(path)) continue;
       const config = parse(readFileSync(path, 'utf8'));
+      // A staged workspace may explicitly disable incremental compilation.
+      if (
+        staged &&
+        config.build &&
+        typeof config.build === 'object' &&
+        'incremental' in config.build &&
+        config.build.incremental === false &&
+        Object.keys(config.build).length === 1
+      )
+        delete config.build;
       if (
         dir !== cwd ||
         Object.keys(config).some((k) => k !== 'net') ||
@@ -92,11 +102,11 @@ export function buildEnvironment(cwd: string) {
   return env;
 }
 
-export function fingerprint(encoded: string) {
+export function fingerprint(encoded: string, staged = false) {
   const cwd = realpathSync(
     resolve(Buffer.from(encoded, 'base64url').toString())
   );
-  const env = buildEnvironment(cwd);
+  const env = buildEnvironment(cwd, staged);
   const run = (tool: string, ...args: string[]) =>
     execFileSync(tool, args, {
       cwd,
