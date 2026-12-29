@@ -842,6 +842,13 @@ Remove `tasks.producer` and keep `cacheBuilds` off this binding. Native
 builds and tests run uncached. They use private Cargo scratch directories
 and ignore the NAPI-RS CLI's declaration scratch settings.
 
+On macOS, the plugin links the selected library with `cargo rustc --lib`
+and sets its Mach-O install name to `@rpath/<addon>` using your configured
+filename. For the example above, `otool -D dist/example/example.node` shows
+`@rpath/example.node`. This keeps the temporary build directory out of the
+install name. Build scripts and debug information can still embed paths
+elsewhere in the binary.
+
 All paths start at the Nx root. Choose a **dedicated, disposable**
 subdirectory of workspace or binding `dist`. Give sibling producers
 disjoint directories. Use a single `.node` filename. Optional declarations

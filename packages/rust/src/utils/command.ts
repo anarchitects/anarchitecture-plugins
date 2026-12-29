@@ -3,7 +3,7 @@ import { readFileSync, realpathSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { parse } from 'smol-toml';
-import { nativeTarget, rustHost, checkNodeHost } from './host';
+import { nativeTarget, rustHost, checkNodeHost, hosts } from './host';
 import type { BuildSelection } from './cache';
 import { manifestPath, type Action } from './options';
 import type { NativePlan } from './native';
@@ -163,6 +163,12 @@ export function cargoCommand(options: CargoOptions, context: ExecutorContext) {
         'localStage requires the configured native build options without overrides.'
       );
     args.push('--lib', '--message-format=json-render-diagnostics');
+    if (hosts[host][0] === 'darwin') {
+      // Otherwise ld records the random Cargo output path in LC_ID_DYLIB.
+      // cargo rustc limits the linker argument to this library.
+      args[0] = 'rustc';
+      args.push('--', `-Clink-arg=-Wl,-install_name,@rpath/${native.addon}`);
+    }
   }
   return {
     cwd,

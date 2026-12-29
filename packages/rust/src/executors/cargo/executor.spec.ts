@@ -15,6 +15,8 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import { PassThrough } from 'node:stream';
+import { cargoCommand } from '../../utils/command';
+import { hosts, type Host } from '../../utils/host';
 import { nativePlan, packageIdentity } from '../../utils/native';
 import cargo from './executor';
 
@@ -240,6 +242,31 @@ describe('native addon producer', () => {
     output = join(root, config.outputPath);
     pending = join(root, 'dist/.nx-rust-binding');
   });
+
+  it.each(Object.keys(hosts) as Host[])(
+    'sets an install name only for the selected macOS library on %s',
+    (host) => {
+      const [platform, cpu] = hosts[host];
+      jest.spyOn(os, 'platform').mockReturnValue(platform);
+      jest.spyOn(os, 'arch').mockReturnValue(cpu);
+      jest.spyOn(childProcess, 'execFileSync').mockReturnValue('host: ' + host);
+      if (platform === 'linux') {
+        jest.spyOn(process.report, 'getReport').mockReturnValue({
+          header: host.endsWith('-gnu') ? { glibcVersionRuntime: '2.36' } : {},
+          sharedObjects: ['/lib/ld-musl-x86_64.so.1'],
+        });
+      }
+      const { args } = cargoCommand({}, ctx);
+      expect(args[0]).toBe(platform === 'darwin' ? 'rustc' : 'build');
+      expect(args.slice(args.indexOf('--lib'))).toEqual([
+        '--lib',
+        '--message-format=json-render-diagnostics',
+        ...(platform === 'darwin'
+          ? ['--', '-Clink-arg=-Wl,-install_name,@rpath/addon.node']
+          : []),
+      ]);
+    }
+  );
 
   function fixture() {
     const scratch = spawn.mock.calls[0][2].env.CARGO_TARGET_DIR;
