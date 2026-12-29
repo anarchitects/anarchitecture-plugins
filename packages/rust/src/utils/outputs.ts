@@ -30,6 +30,22 @@ function physicalPath(path: string): string {
   return join(physicalPath(dirname(path)), basename(path));
 }
 
+// Nx reads nested options, but Vitest targets can store the entire dotted
+// name as a literal key. Keep the static prefix when the two disagree.
+function outputOption(options: Record<string, unknown>, key: string) {
+  const literal = Object.hasOwn(options, key) ? options[key] : undefined;
+  let value: unknown = options;
+  for (const part of key.split('.')) {
+    if (!value || typeof value !== 'object' || !Object.hasOwn(value, part)) {
+      value = literal;
+      break;
+    }
+    value = (value as Record<string, unknown>)[part];
+  }
+  if (literal !== undefined && literal !== value) return undefined;
+  return typeof value === 'string' && value.trim() ? value : undefined;
+}
+
 function* outputRoots(
   root: string,
   project: string,
@@ -44,7 +60,10 @@ function* outputRoots(
     for (const variant of variants) {
       const options = { ...task.options, ...variant };
       const expanded = claim
-        .replace(/\{options\.(\w+)\}/g, (token, k) => options[k] ?? token)
+        .replace(
+          /\{options\.(\w+(?:\.\w+)*)\}/g,
+          (token, key) => outputOption(options, key) ?? token
+        )
         .replaceAll('{workspaceRoot}', () => root)
         .replaceAll('{projectRoot}', () => join(root, project))
         .replaceAll('{projectName}', () => name);
