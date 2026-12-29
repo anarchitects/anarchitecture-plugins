@@ -22,18 +22,42 @@ export interface CargoMember extends CargoPackage {
   })[];
 }
 
-function cargo(manifest: string, command: string, ...args: string[]): string {
+const compilerOverrides = new Set([
+  'RUSTFLAGS',
+  'CARGO_ENCODED_RUSTFLAGS',
+  'RUSTC_WRAPPER',
+  'RUSTC_WORKSPACE_WRAPPER',
+]);
+
+export function discoveryEnvironment(isolate = false): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    CARGO_NET_OFFLINE: 'true',
+    RUSTUP_AUTO_INSTALL: '0',
+  };
+  if (isolate) {
+    // Windows environment keys are case-insensitive, including in child processes.
+    for (const key of Object.keys(env)) {
+      const name = process.platform === 'win32' ? key.toUpperCase() : key;
+      if (compilerOverrides.has(name)) delete env[key];
+    }
+  }
+  return env;
+}
+
+function cargo(
+  manifest: string,
+  env: NodeJS.ProcessEnv,
+  command: string,
+  ...args: string[]
+): string {
   const result = spawnSync(
     'cargo',
     [command, '--frozen', '--manifest-path', manifest, ...args],
     {
       cwd: dirname(manifest),
       encoding: 'utf8',
-      env: {
-        ...process.env,
-        CARGO_NET_OFFLINE: 'true',
-        RUSTUP_AUTO_INSTALL: '0',
-      },
+      env,
       timeout: 60_000,
       maxBuffer: 64 * 1024 * 1024,
     }
@@ -51,9 +75,13 @@ function cargo(manifest: string, command: string, ...args: string[]): string {
   return result.stdout.trim();
 }
 
-export function locateWorkspace(manifest: string): string {
+export function locateWorkspace(
+  manifest: string,
+  env: NodeJS.ProcessEnv
+): string {
   const path = cargo(
     manifest,
+    env,
     'locate-project',
     '--workspace',
     '--message-format',
@@ -254,7 +282,10 @@ function parseWorkspace(data: unknown, manifest: string): CargoMember[] {
   });
 }
 
-export function readWorkspace(manifest: string): CargoMember[] {
+export function readWorkspace(
+  manifest: string,
+  env: NodeJS.ProcessEnv
+): CargoMember[] {
   if (!existsSync(join(dirname(manifest), 'Cargo.lock'))) {
     throw new Error(
       `${manifest}: missing Cargo.lock. Generate the workspace lockfile separately before discovery.`
@@ -262,6 +293,7 @@ export function readWorkspace(manifest: string): CargoMember[] {
   }
   const output = cargo(
     manifest,
+    env,
     'metadata',
     '--format-version',
     '1',

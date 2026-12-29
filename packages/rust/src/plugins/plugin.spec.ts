@@ -183,6 +183,50 @@ it('takes one frozen snapshot per batch, deduplicates aliases and honors Cargo e
   ).toEqual([]);
 });
 
+it.each([undefined, false, true])(
+  'passes the expected environment to both discovery commands with isolateDiscovery=%s',
+  async (isolateDiscovery) => {
+    const overrides = {
+      RUSTFLAGS: '--cfg=build',
+      CARGO_ENCODED_RUSTFLAGS: '--cfg\x1fencoded',
+      RUSTC_WRAPPER: 'wrapper',
+      RUSTC_WORKSPACE_WRAPPER: 'workspace-wrapper',
+    };
+    const toolchain = {
+      PATH: root,
+      CARGO_HOME: root,
+      RUSTUP_TOOLCHAIN: 'pinned',
+      RUSTC: 'compiler',
+    };
+    const caller = {
+      ...overrides,
+      ...toolchain,
+      CARGO_NET_OFFLINE: 'false',
+      RUSTUP_AUTO_INSTALL: '1',
+    };
+    const original = process.env;
+    try {
+      process.env = { ...caller };
+      await nodes({ isolateDiscovery });
+      expect(spawn.mock.calls.map(([, args]) => args[0])).toEqual([
+        'locate-project',
+        'metadata',
+      ]);
+      for (const [, , { env }] of spawn.mock.calls) {
+        expect(env).toEqual({
+          ...(isolateDiscovery ? {} : overrides),
+          ...toolchain,
+          CARGO_NET_OFFLINE: 'true',
+          RUSTUP_AUTO_INSTALL: '0',
+        });
+      }
+      expect(process.env).toEqual(caller);
+    } finally {
+      process.env = original;
+    }
+  }
+);
+
 it('declares all six uncached actions and their shared workspace inputs', async () => {
   const { projects } = await graph();
   const { targets, metadata } = projects['rust-parent'];
@@ -476,6 +520,8 @@ it('rejects roots that are members, stale overrides, duplicate selectors and esc
 
 it.each([
   [{ bad: true }, /Unknown option/],
+  [{ isolateDiscovery: 'true' }, /isolateDiscovery.*boolean/],
+  [{ isolateDiscovery: null }, /isolateDiscovery.*boolean/],
   [{ members: { [nested]: { extra: true } } }, /Unknown option/],
   [{ targetNames: { build: 'cargo-test' } }, /multiple actions/],
   [
@@ -518,7 +564,9 @@ it.each([
   (result, pattern) => {
     spawn.mockReturnValue(result);
     expect(() => nodes()).toThrow(pattern);
-    expect(() => nodes()).toThrow(/Cargo.toml.*Check Cargo and rustc on PATH/);
+    expect(() => nodes({ isolateDiscovery: true })).toThrow(
+      /Cargo.toml.*Check Cargo and rustc on PATH/
+    );
   }
 );
 

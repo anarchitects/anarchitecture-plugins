@@ -80,6 +80,7 @@ pub fn value() -> u32 {
         plugin,
         include: [workspace + '/**/Cargo.toml'],
         options: {
+          isolateDiscovery: true,
           workspaceManifests: [workspace + '/Cargo.toml'],
           members: {
             [member + '/Cargo.toml']: { projectName: 'semantic' },
@@ -247,6 +248,12 @@ export function verifyExecution({ root, write }, bin, env, plugin) {
     }
   }
   assert(readFileSync(wrapperLog, 'utf8').includes(marker));
+  // Discovery must succeed, then the actual Cargo task must receive the bad flag.
+  const invalid = task('check', 1, {
+    CARGO_ENCODED_RUSTFLAGS: '--cfg\x1fproof\x1f--invalid-proof-flag',
+  });
+  assert.equal(invalid.calls[0]?.args[0], 'check', invalid.output);
+  assert.match(invalid.output, /invalid-proof-flag/);
   const original = readFileSync(join(root, source), 'utf8');
   const changed = original + 'pub fn unformatted(){}\n';
   write(source, changed);

@@ -130,8 +130,9 @@ names and versions. A virtual workspace root contributes no project of its own.
 ## Limit discovery
 
 The following examples are independent alternatives to the quick start.
-Replace the string entry with this object to select one workspace and
-rename the project to `core-native`. Use that name in subsequent commands.
+Replace the string entry with this object to select one workspace, isolate
+discovery from build flags and wrappers, and rename the project to
+`core-native`. Use that name in subsequent commands.
 
 ```json
 {
@@ -140,6 +141,7 @@ rename the project to `core-native`. Use that name in subsequent commands.
   "exclude": ["crates/fixtures/**"],
   "options": {
     "workspaceManifests": ["Cargo.toml"],
+    "isolateDiscovery": true,
     "members": {
       "crates/modeling-core/Cargo.toml": { "projectName": "core-native" }
     }
@@ -160,6 +162,21 @@ rename the project to `core-native`. Use that name in subsequent commands.
   Explicit names take precedence. Otherwise `projectName` overrides the
   default `rust-` prefix followed by the Cargo package name. Conflicting names,
   duplicate selectors and stale mappings fail discovery.
+
+### Isolate discovery from build flags and wrappers
+
+If your build environment sets compiler flags or wrappers that fail during
+`yarn nx show projects`, set `isolateDiscovery` to `true` in the plugin
+options. This applies to every workspace in that registration. Only
+`cargo locate-project` and `cargo metadata` omit `RUSTFLAGS`,
+`CARGO_ENCODED_RUSTFLAGS`, `RUSTC_WRAPPER` and `RUSTC_WORKSPACE_WRAPPER`
+from their environment. Cargo configuration and toolchain selection still
+apply. Discovery remains frozen and offline.
+
+Ordinary Cargo tasks still inherit these overrides and can fail if they are
+invalid. Cached builds keep their existing restrictions. Omit the option
+or set it to `false` to restore the default inheritance. Versions through
+`0.0.4` reject this option. With those versions, run Nx from a clean shell.
 
 ## Run a task
 
@@ -965,7 +982,8 @@ compatible. Direct Cargo commands use your normal target directory.
 
 Install Cargo and rustc on `PATH` beforehand. Prepare the dependency cache
 and lockfile for each workspace separately. From the affected workspace,
-reproduce resolution with the same toolchain.
+reproduce resolution with the same toolchain. If `isolateDiscovery` is enabled,
+unset the four compiler overrides listed above for this command.
 
 ```sh
 cargo metadata --frozen --format-version 1 --all-features --manifest-path Cargo.toml

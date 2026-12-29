@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { parse } from 'smol-toml';
-import { locateWorkspace, readWorkspace } from './cargo';
+import { discoveryEnvironment, locateWorkspace, readWorkspace } from './cargo';
 import { buildSelection } from './cache';
 import {
   defaults,
@@ -38,6 +38,7 @@ export function discover(
   options: RustPluginOptions
 ) {
   const { candidates, roots, overrides } = selectors(root, files, options);
+  const env = discoveryEnvironment(options.isolateDiscovery);
   // One invocation owns one snapshot. Never retain resolution across graph rebuilds.
   const visited = new Set<string>();
   const members = new Set<string>();
@@ -55,7 +56,7 @@ export function discover(
       (members.has(seed) || excluded.some((dir) => inside(dir, seed)))
     )
       continue;
-    const manifest = locateWorkspace(seed);
+    const manifest = locateWorkspace(seed, env);
     if (!inside(root, manifest)) {
       throw new Error(
         `${seed}: workspace ${manifest} is outside the Nx root. Adjust the registration filters.`
@@ -71,7 +72,7 @@ export function discover(
         `${seed} is not a member of ${manifest}. Fix workspace membership or exclude it.`
       );
     visited.add(manifest);
-    const workspace = readWorkspace(manifest);
+    const workspace = readWorkspace(manifest, env);
     // A filtered member can have an explicit Nx owner without exposing its
     // transitive Cargo graph. Do not rely on that graph for cache inputs.
     const inferred = new Map(
