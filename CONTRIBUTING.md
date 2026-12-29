@@ -341,6 +341,9 @@ pool with Rust and Cargo 1.100.1 and the minimum declared Nx peer version.
 One additional Linux run uses stable Rust 1.x and the latest stable version
 shared by Nx and Devkit in the package's peer range. The fixture logs the
 resolved versions and installs both Nx packages at that exact version.
+The same registration tests clean Cargo and addon copy restores, changed
+inputs, tamper rejection and an opt-out build on each host. Reviewed
+registry builds must run twice from scratch on Linux and Windows.
 
 Locally, the same target uses your active Rust toolchain. Set
 `RUST_PORTABILITY_NX=latest` to check the upper end of the range, or use

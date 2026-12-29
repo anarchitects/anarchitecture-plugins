@@ -20,10 +20,11 @@ import type {
   RustPluginOptions,
 } from '../utils/options';
 import { createNodes, createNodesV2, createDependencies, name } from './plugin';
+import { rustHost, type Host } from '../utils/host';
 
 jest.mock('../utils/host', () => ({
   ...jest.requireActual('../utils/host'),
-  rustHost: () => 'aarch64-apple-darwin',
+  rustHost: jest.fn(() => 'aarch64-apple-darwin'),
 }));
 const manifest = 'Cargo.toml';
 const nested = 'nested/lib/Cargo.toml';
@@ -101,6 +102,7 @@ async function graph(options?: RustPluginOptions, candidates = files) {
 }
 
 beforeEach(() => {
+  jest.mocked(rustHost).mockReturnValue('aarch64-apple-darwin');
   root = realpathSync(mkdtempSync(join(tmpdir(), 'rust-discovery-')));
   write(
     manifest,
@@ -287,6 +289,50 @@ function cacheMetadata() {
 
 const library = { name: 'lib', kind: 'rlib' } as const;
 const dev = { outputPath: 'nested/lib/dist/native/dev', artifacts: [library] };
+
+it.each<[Host, boolean]>([
+  ['aarch64-apple-darwin', true],
+  ['x86_64-unknown-linux-gnu', true],
+  ['x86_64-pc-windows-msvc', true],
+  ['aarch64-unknown-linux-gnu', false],
+  ['x86_64-unknown-linux-musl', false],
+  ['x86_64-apple-darwin', false],
+  ['aarch64-pc-windows-msvc', false],
+])(
+  'selects cache eligibility before lookup on %s and keeps the same outputs',
+  async (host, cache) => {
+    jest.mocked(rustHost).mockReturnValue(host);
+    output = JSON.stringify(cacheMetadata());
+    const legacy = await graph({ members: { [nested]: { cacheBuilds: {} } } });
+    const build = legacy.projects['rust-lib'].targets?.['cargo-build'];
+    expect(build?.cache).toBe(cache);
+    expect(
+      build?.inputs?.some(
+        (input) => typeof input === 'object' && 'runtime' in input
+      )
+    ).toBe(cache);
+    expect(legacy.edges).not.toThrow();
+    const { projects, edges } = await graph({
+      members: {
+        [nested]: { stageBuilds: { dev: { ...dev, localCache: {} } } },
+      },
+    });
+    const targets = projects['rust-lib'].targets;
+    if (!targets) throw new Error('Missing Cargo targets');
+    expect(targets).toMatchObject({
+      'cargo-build-check': { cache: false },
+      'cargo-build-compile': { cache, dependsOn: ['cargo-build-check'] },
+      'cargo-build': {
+        cache: false,
+        dependsOn: ['cargo-build-compile'],
+        outputs: ['{workspaceRoot}/' + dev.outputPath],
+      },
+    });
+    expect(edges).not.toThrow();
+    targets['cargo-build-compile'].cache = !cache;
+    expect(edges).toThrow(/fixed stageBuilds localCache policy/);
+  }
+);
 
 it('stages only configured inferred profiles and preserves named producer dependencies', async () => {
   output = JSON.stringify(cacheMetadata());
@@ -1092,6 +1138,22 @@ describe('opt-in binding discovery', () => {
       expect(edges).toThrow(/single output/);
     });
 
+    it('keeps unqualified WASM generation fresh and guarded', async () => {
+      jest.mocked(rustHost).mockReturnValue('x86_64-unknown-linux-gnu');
+      const { projects, edges } = await graph({
+        members: {
+          [manifest]: { wasm: { ...wasm, execution: { localCache: true } } },
+        },
+      });
+      projects.distribution = { root: 'js' };
+      const targets = projects['rust-parent'].targets;
+      expect(targets?.['wasm-build-generate']).toMatchObject({
+        cache: false,
+        dependsOn: ['wasm-build-check'],
+      });
+      expect(edges).not.toThrow();
+    });
+
     it('checks, caches generation and verifies the public WASM output in order', async () => {
       const { projects, edges } = await graph({
         members: {
@@ -1728,6 +1790,30 @@ describe('opt-in binding discovery', () => {
       const { edges } = await withCoverage(options);
       expect(edges).toThrow(overlap);
     });
+  });
+
+  it('checks ownership and registry review even when the host cannot restore', async () => {
+    jest.mocked(rustHost).mockReturnValue('aarch64-pc-windows-msvc');
+    const { targets, edges } = await scheduled(
+      {},
+      { ...native, localStage: { outputPath: 'dist/selected' } }
+    );
+    expect(targets['node-stage-copy']).toMatchObject({
+      cache: false,
+      dependsOn: ['node-stage-check'],
+    });
+    expect(edges).not.toThrow();
+    targets['node-stage-copy'].cache = true;
+    expect(edges).toThrow(/fixed localStage/);
+    const reviewed = await scheduled(
+      {},
+      { ...native, localCache: { reviewedRegistry: 'inspect' } }
+    );
+    expect(reviewed.targets['node-build-compile']).toMatchObject({
+      cache: false,
+      dependsOn: ['node-build-check'],
+    });
+    expect(reviewed.edges).not.toThrow();
   });
 
   it('reserves native compilation for a reviewed selection and verifies the public build', async () => {

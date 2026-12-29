@@ -272,6 +272,32 @@ Keep registry checks, mutations and tasks with uncontrolled inputs uncached.
 
 ## Reuse local build outputs
 
+Keep one registration across operating systems. Omit `target` to follow the
+active Rust host. For trusted local execution, set `NX_NO_CLOUD=true`,
+`NX_DISABLE_REMOTE_CACHE=true` and `NX_DAEMON=false` in the environment.
+The plugin selects reuse before Nx looks in the cache.
+
+| Selection                                                           | macOS ARM64      | Linux x64 glibc and Windows x64 MSVC | Other recognized hosts |
+| ------------------------------------------------------------------- | ---------------- | ------------------------------------ | ---------------------- |
+| `cacheBuilds` and local-only `stageBuilds` with `localCache`        | Restore          | Restore                              | Build fresh            |
+| `nodeApi.native.localStage`                                         | Restore the copy | Restore the copy                     | Copy fresh             |
+| Reviewed registry compilation and WASM generation with `localCache` | Restore          | Build fresh                          | Build fresh            |
+
+These settings describe the source build. In 0.0.6, enabling `localCache`
+outside macOS ARM64 can fail. Upgrade before sharing these settings.
+On a host without a qualified cache profile the plugin reports why it
+runs fresh and keeps the selected outputs and task order. The same safety
+checks apply. A failed review, missing tool, conflicting output, incompatible
+target or damaged artifact stops the task. Fix the cause before retrying.
+
+Use the native compiler and linker. On Linux the plugin fingerprints the
+compiler driver, linker and glibc. On Windows it uses the active Visual
+Studio toolset or finds the installed x64 C++ Build Tools with `vswhere`.
+Install the Windows SDK with the x64 libraries. The plugin selects the MSVC
+linker and records the toolset and SDK inputs. Host triples, architectures
+and ABIs have separate cache entries. Keep remote caching and distributed
+execution off for these profiles.
+
 For a reproducible member, set `cacheBuilds` in its existing registration
 to opt in to local dev and release build caching. An empty object selects
 the default features and native host.
@@ -309,9 +335,8 @@ options. Project-owned targets still win.
 
 ### When to opt in
 
-- Local caching requires macOS ARM64 and `NX_NO_CLOUD=true`. On other
-  recognized hosts the same selection stages the files on every build
-  with caching disabled. Keep these tasks outside distributed execution.
+- Use a trusted local workspace with `NX_NO_CLOUD=true`. See the
+  [host table](#reuse-local-build-outputs) for restoration by profile.
 - Use only inferred workspace dependencies and unconditional binary or ordinary
   Rust library targets. A build script, procedural macro, external
   dependency or feature-gated binary in the dependency chain prevents
@@ -386,7 +411,7 @@ clear the dedicated outputs before rebuilding.
 
 ### Restore selected builds from the local cache
 
-For a trusted local workspace and Nx cache on macOS ARM64, add
+For a trusted local workspace and Nx cache, add
 `"localCache": {}` alongside `artifacts` in the desired profile. The other
 profile keeps its own policy. Run the public target as usual with local
 execution enabled.
@@ -419,7 +444,7 @@ If the consumer also caches outputs, include the producer's output files
 in its Nx inputs.
 
 For crates.io dependencies, use the [reviewed registry option](#review-cratesio-dependencies)
-below. Remove `localCache` for other hosts, unverified dependencies, arbitrary
+below. Leave `localCache` off for unverified dependencies, arbitrary
 dynamic libraries or inputs you cannot account for. Keep tests, distributed
 execution and release packaging outside this cache.
 
@@ -429,7 +454,9 @@ On macOS ARM64, you can also cache a release build that uses reviewed
 crates.io dependencies. This applies to a single `rlib` under
 `stageBuilds.release` or to a [Node-API addon](#build-and-stage-a-node-api-addon)
 under `nodeApi.native` with `"profile": "release"`. Use a separate review
-for each. Ordinary builds stay fresh.
+for each. Other recognized hosts run the same checked build fresh.
+If platform-specific dependencies change the selection, the review digest
+must match the actual selection before compilation can proceed.
 
 1. Provision the workspace with `cargo fetch --locked`. Use a trusted local
    workspace, registry and Nx cache. Add `"localCache": { "reviewedRegistry": "inspect" }`
@@ -764,9 +791,10 @@ Remove the `wasm` mapping before downgrading the plugin to 0.0.3.
 
 ### Reuse generated WASM locally
 
-For a trusted local workspace and cache on macOS ARM64, add
+For a trusted local workspace and cache, add
 `"localCache": true` **inside** the preceding `wasm.execution` object.
-Keep the same profile and features. From the workspace root, run
+macOS ARM64 can restore generation. Other recognized hosts run generation
+fresh with the same prerequisites. From the workspace root, run
 
 ```sh
 export NX_DAEMON=false NX_NO_CLOUD=true NX_DISABLE_REMOTE_CACHE=true
@@ -1039,8 +1067,9 @@ outputs.
 }
 ```
 
-Use `localStage` only with a trusted local workspace and cache on macOS
-ARM64. Omit it on other hosts and use the fresh `node-build` output.
+Use `localStage` only with a trusted local workspace and cache.
+The [host table](#reuse-local-build-outputs) lists where the copy can be
+restored. The producer still builds the addon fresh.
 Provision a clean Cargo home with the frozen crates.io archives, index
 and matching sources, without custom Cargo configuration. Keep each local
 crate in a dedicated subdirectory. From the workspace root, run these as
@@ -1068,7 +1097,7 @@ Nx hashes the selected files and digest, including ignored build outputs.
 The digest covers the selected profile, triple, features, staging map,
 declarations, package manifest, shared files, Cargo manifests and lock,
 resolved dependency sources (including build scripts and proc macros),
-Node and Node-API versions, module ABI, Darwin runtime, compiler, linker,
+Node and Node-API versions, module ABI, host runtime, compiler, linker,
 SDK, deployment settings and plugin code. Each replay checks the crate
 archives against the lock. The build uses a restricted environment. Remove compiler
 overrides before use. Local crate scans include ignored files and exclude
@@ -1079,7 +1108,7 @@ a digest failure, check the dependency sources and rebuild. Use
 `--skipNxCache` on `node-stage` for a fresh copy. To opt out, remove
 `localStage`, clear the two dedicated output directories when idle and
 return to `node-prepare`. Keep explicit uncached targets for dynamic or
-undeclared inputs, other hosts, Git dependencies and custom toolchains.
+undeclared inputs, Git dependencies and custom toolchains.
 This profile excludes remote caches, distributed execution, registry
 operations and release packaging. A local digest provides no proof of
 origin for an untrusted build.

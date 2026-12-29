@@ -15,7 +15,11 @@ export function registryEnvironment(
   mkdirSync(registry, { recursive: true });
   for (const dir of ['index', 'cache']) {
     const source = realpathSync(join(env.CARGO_HOME, 'registry', dir));
-    symlinkSync(source, join(registry, dir), 'dir');
+    symlinkSync(
+      source,
+      join(registry, dir),
+      process.platform === 'win32' ? 'junction' : 'dir'
+    );
   }
   return {
     ...env,

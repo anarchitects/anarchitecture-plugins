@@ -1,4 +1,5 @@
 import type { AddonCachePlan } from './local-policy';
+import { cacheableHost, rustHost } from './host';
 import { createHash } from 'node:crypto';
 import { posix } from 'node:path';
 import { validateBuildOptions } from './command';
@@ -18,6 +19,7 @@ export function nativePlan(
   build: string,
   project: string,
   id: string,
+  cwd: string,
   test: string | false = false,
   workspaceManifest = 'Cargo.toml',
   packageJson = 'package.json'
@@ -37,6 +39,7 @@ export function nativePlan(
   return {
     ...(stage && {
       stage: {
+        host: rustHost(cwd, config.target),
         targetName,
         sharedInputs,
         outputPath: stage.outputPath,
@@ -44,7 +47,7 @@ export function nativePlan(
         manifest: join(project, 'Cargo.toml'),
         packageJson,
         profile,
-      },
+      } as const,
     }),
     build,
     test,
@@ -157,7 +160,7 @@ export function stageTargets(
     [copy]: {
       dependsOn: [check],
       executor,
-      cache: true,
+      cache: cacheableHost(plan.stage.host),
       outputs: names.map((file) => '{workspaceRoot}/' + join(outputPath, file)),
       inputs: [
         ...[...names, receipt].map((file) => ({

@@ -4,7 +4,7 @@ import { dirname, join, posix } from 'node:path';
 import type { CargoMember } from './cargo';
 import { validateBuildOptions, type CargoOptions } from './command';
 import { inside, name, type Action } from './options';
-import { artifactName, cacheHost, rustHost, type Host } from './host';
+import { artifactName, cacheableHost, rustHost, type Host } from './host';
 import { packageIdentity } from './native';
 import type { Artifact } from './artifacts';
 
@@ -122,7 +122,7 @@ export function cachePolicy(
 > {
   const { artifacts, options, host } = selection;
   const directory = buildDirectory(action, options, host);
-  const cache = host === cacheHost;
+  const cache = cacheableHost(host);
   const workspace = posix.dirname(workspaceManifest);
   const encoded = Buffer.from(workspace).toString('base64url');
   const inputs: TargetConfiguration['inputs'] = [
@@ -149,7 +149,7 @@ export function cachePolicy(
   ];
   if (cache)
     inputs.push({
-      runtime: `node -e "console.log(require('${name}/fingerprint').fingerprint('${encoded}'))"`,
+      runtime: `node -e "console.log(require('${name}/fingerprint').fingerprint('${encoded}',false,'${host}'))"`,
     });
   return {
     inputs,

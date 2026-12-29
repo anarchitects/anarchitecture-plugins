@@ -2,13 +2,12 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { homedir, release } from 'node:os';
-import { basename, dirname, join, relative, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { parse } from 'smol-toml';
-import { buildEnvironment, fingerprint } from './fingerprint';
+import { buildEnvironment, toolchainKey } from './fingerprint';
 import { packageIdentity, type NativePlan } from './native';
 import { verifySelection, type ReviewedCrate } from './registry';
 import type { CompilePlan, WasmCachePlan } from './local-policy';
-import { cacheHost } from './host';
 import { inside } from './options';
 import { checkDestination } from './outputs';
 
@@ -65,7 +64,10 @@ function* closure(
       // WASM also runs host-side build dependencies and proc macros.
       // Include both platforms in the frozen resolution.
       ...('stage' in plan || 'sharedInputs' in plan
-        ? ['--filter-platform', target ?? cacheHost]
+        ? [
+            '--filter-platform',
+            target ?? ('stage' in plan ? plan.stage.host : plan.host),
+          ]
         : []),
       ...(noDefaultFeatures ? ['--no-default-features'] : []),
       ...features.map((f) => '--features=' + f),
@@ -127,7 +129,7 @@ export function bindingInputs(
     process.versions.napi,
     release(),
     env,
-    fingerprint(Buffer.from(cwd).toString('base64url'), 'sharedInputs' in plan),
+    toolchainKey(cwd, env, stage.host),
   ]);
   function file(path: string) {
     checkDestination(root, path);
@@ -229,7 +231,7 @@ export function bindingInputs(
           (t) =>
             !inside(dir, t.src_path) ||
             relative(dir, t.src_path)
-              .split('/')
+              .split(sep)
               .some((part) => excluded.includes(part))
         )
       )

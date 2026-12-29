@@ -112,10 +112,10 @@ export function discover(
         file,
         root: nxRelative(root, dirname(path)) || '.',
         projectName: member?.projectName,
+        cwd: dirname(manifest),
         staging: member?.stageBuilds && {
           pkg,
           profiles: member.stageBuilds,
-          cwd: dirname(manifest),
         },
         nodeApi: member?.nodeApi ? { pkg, options: member.nodeApi } : undefined,
         wasm: member?.wasm ? { pkg, options: member.wasm } : undefined,

@@ -234,7 +234,7 @@ describe('native addon producer', () => {
     const metadata = ctx.projectGraph.nodes.semantic.data.metadata?.nxRust;
     metadata.nodeApi = { target: 'bridge' };
     metadata.nodeTasks = {
-      native: nativePlan(config, 'custom', projectRoot, id),
+      native: nativePlan(config, 'custom', projectRoot, id, root),
     };
     stdout = new PassThrough();
     Object.assign(child, { stdout });

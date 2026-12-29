@@ -283,7 +283,7 @@ export function outputValidator(context: CreateDependenciesContext) {
               key +
               ' requires the fixed localStage policy. Check targetDefaults and competing plugins.'
           );
-        if (policy.cache) {
+        if (policy.outputs?.length) {
           const output = resolve(root, native.stage.outputPath);
           checkDestination(root, join(output, native.addon));
           checkClaim(source, key, output);

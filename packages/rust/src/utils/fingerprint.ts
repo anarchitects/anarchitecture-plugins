@@ -1,8 +1,9 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import { cacheHost, rustHost } from './host';
+import { delimiter, dirname, join, resolve } from 'node:path';
+import { cacheableHost, rustHost, type Host } from './host';
+import { executable, msvcEnvironment } from './native-tools';
 import { parse } from 'smol-toml';
 
 function unsupported(detail: string): never {
@@ -15,25 +16,20 @@ function unsupported(detail: string): never {
 // arbitrary env!() reads cannot introduce unkeyed caller state.
 export function buildEnvironment(cwd: string, staged = false) {
   const caller = process.env;
-  if (
-    process.platform !== 'darwin' ||
-    process.arch !== 'arm64' ||
-    caller.NX_NO_CLOUD !== 'true'
-  )
-    unsupported(
-      'Cached builds require local macOS ARM64 with NX_NO_CLOUD=true'
-    );
+  if (caller.NX_NO_CLOUD !== 'true')
+    unsupported('Cached builds require local execution with NX_NO_CLOUD=true');
   for (const key of Object.keys(caller)) {
+    const setting = process.platform === 'win32' ? key.toUpperCase() : key;
     if (
       caller[key] &&
       /^(RUSTC|RUSTFLAGS|CARGO_(ENCODED_RUSTFLAGS|TARGET_|PROFILE_|BUILD_))/.test(
-        key
+        setting
       ) &&
       ![
         'CARGO_TARGET_DIR',
         'CARGO_BUILD_TARGET_DIR',
         'CARGO_BUILD_BUILD_DIR',
-      ].includes(key)
+      ].includes(setting)
     )
       unsupported(`Uncontrolled compiler setting ${key}`);
   }
@@ -67,17 +63,21 @@ export function buildEnvironment(cwd: string, staged = false) {
 
   // Yarn injects a different temporary bin directory on every invocation.
   // Resolve only the native tool directories and use those for both phases.
-  const paths = ['cargo', 'rustc', 'cc', 'ld'].map((tool) =>
-    dirname(
-      execFileSync('/usr/bin/which', [tool], { cwd, encoding: 'utf8' }).trim()
-    )
-  );
+  const windows = process.platform === 'win32';
+  const tools = windows ? ['cargo', 'rustc'] : ['cargo', 'rustc', 'cc', 'ld'];
+  const paths = tools.map((tool) => dirname(executable(cwd, tool)));
   // Preserve PATH precedence when Cargo and rustc live in different
   // directories and the Cargo directory also contains another compiler.
-  const order = caller.PATH?.split(':') ?? [];
+  const order = (caller.PATH ?? caller.Path ?? '')
+    .split(delimiter)
+    .map((dir) => resolve(cwd, dir));
   paths.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  if (windows) {
+    if (!caller.SystemRoot) unsupported('Missing Windows SystemRoot');
+    paths.push(join(caller.SystemRoot, 'System32'), caller.SystemRoot);
+  } else paths.push('/usr/bin', '/bin');
   const env: NodeJS.ProcessEnv = {
-    PATH: [...new Set([...paths, '/usr/bin', '/bin'])].join(':'),
+    PATH: [...new Set(paths)].join(delimiter),
     HOME: caller.HOME,
     RUSTUP_AUTO_INSTALL: '0',
     CARGO_NET_OFFLINE: 'true',
@@ -85,28 +85,54 @@ export function buildEnvironment(cwd: string, staged = false) {
   for (const key of [
     'RUSTUP_HOME',
     'RUSTUP_TOOLCHAIN',
-    'DEVELOPER_DIR',
-    'MACOSX_DEPLOYMENT_TARGET',
-    'SDKROOT',
+    ...(process.platform === 'darwin'
+      ? ['DEVELOPER_DIR', 'MACOSX_DEPLOYMENT_TARGET', 'SDKROOT']
+      : []),
+    ...(windows
+      ? [
+          'SystemRoot',
+          'COMSPEC',
+          'USERPROFILE',
+          'TEMP',
+          'TMP',
+          'LOCALAPPDATA',
+          'APPDATA',
+          'ProgramFiles',
+          'ProgramFiles(x86)',
+          'ProgramData',
+        ]
+      : []),
   ]) {
     if (caller[key]) env[key] = caller[key];
   }
-  env.SDKROOT = realpathSync(
-    env.SDKROOT ||
-      execFileSync('/usr/bin/xcrun', ['--sdk', 'macosx', '--show-sdk-path'], {
-        cwd,
-        env,
-        encoding: 'utf8',
-      }).trim()
-  );
+  if (windows && rustHost(cwd) === 'x86_64-pc-windows-msvc')
+    msvcEnvironment(cwd, env);
+  if (process.platform === 'darwin')
+    env.SDKROOT = realpathSync(
+      env.SDKROOT ||
+        execFileSync('/usr/bin/xcrun', ['--sdk', 'macosx', '--show-sdk-path'], {
+          cwd,
+          env,
+          encoding: 'utf8',
+        }).trim()
+    );
   return env;
 }
 
-export function fingerprint(encoded: string, staged = false) {
+export function fingerprint(encoded: string, staged = false, expected?: Host) {
   const cwd = realpathSync(
     resolve(Buffer.from(encoded, 'base64url').toString())
   );
   const env = buildEnvironment(cwd, staged);
+  return toolchainKey(cwd, env, expected);
+}
+
+export function toolchainKey(
+  cwd: string,
+  env: NodeJS.ProcessEnv,
+  expected?: Host
+) {
+  const host = rustHost(cwd, expected, env);
   const run = (tool: string, ...args: string[]) =>
     execFileSync(tool, args, {
       cwd,
@@ -118,7 +144,7 @@ export function fingerprint(encoded: string, staged = false) {
   hash.update(
     JSON.stringify([
       cwd,
-      rustHost(cwd, cacheHost, env),
+      host,
       process.versions.modules,
       process.versions.napi,
       process.platform,
@@ -128,14 +154,54 @@ export function fingerprint(encoded: string, staged = false) {
       run('cargo', '-vV'),
       run('rustc', '-vV'),
       run('rustc', '--print', 'sysroot'),
-      run('cc', '--version'),
-      run('ld', '-version_details'),
-      run('/usr/bin/xcrun', '--find', 'cc'),
-      run('/usr/bin/xcrun', '--find', 'ld'),
     ])
   );
-  if (!env.SDKROOT) unsupported('Missing SDKROOT');
-  hash.update(readFileSync(join(env.SDKROOT, 'SDKSettings.json')));
+  const file = (path: string) => {
+    const resolved = realpathSync(path);
+    hash.update(
+      JSON.stringify([
+        path,
+        resolved,
+        createHash('sha256').update(readFileSync(resolved)).digest('hex'),
+      ])
+    );
+  };
+  // Unsupported cache hosts still need a live identity for the pre/post
+  // checks, but must not depend on probes for a different linker or SDK.
+  if (host === 'aarch64-apple-darwin') {
+    if (!env.SDKROOT) unsupported('Missing SDKROOT');
+    hash.update(
+      JSON.stringify([
+        run('cc', '--version'),
+        run('ld', '-version_details'),
+        run('/usr/bin/xcrun', '--find', 'cc'),
+        run('/usr/bin/xcrun', '--find', 'ld'),
+      ])
+    );
+    file(join(env.SDKROOT, 'SDKSettings.json'));
+  } else if (host === 'x86_64-unknown-linux-gnu') {
+    hash.update(
+      JSON.stringify([
+        run('cc', '--version'),
+        run('cc', '-dumpmachine'),
+        run('cc', '-print-sysroot'),
+        run('ld', '--version'),
+      ])
+    );
+    file(executable(cwd, 'cc', env));
+    file(executable(cwd, run('cc', '-print-prog-name=ld'), env));
+    hash.update(run('getconf', 'GNU_LIBC_VERSION'));
+    file(run('cc', '-print-file-name=libc.so.6'));
+  } else if (host === 'x86_64-pc-windows-msvc') {
+    file(executable(cwd, 'cl', env));
+    file(executable(cwd, 'link', env));
+    const [msvc, ucrt, um] = (env.LIB ?? '').split(delimiter);
+    file(join(msvc, 'vcruntime.lib'));
+    file(join(ucrt, 'ucrt.lib'));
+    file(join(um, 'kernel32.lib'));
+  } else if (cacheableHost(host)) {
+    unsupported('Missing native toolchain fingerprint for ' + host);
+  }
   // A local tarball can change without a version bump.
   const dist = dirname(__dirname);
   for (const file of readdirSync(dist, {

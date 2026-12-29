@@ -10,13 +10,13 @@ import { basename, dirname, join } from 'node:path';
 import { digest, nativeInputs, type LocalPlan } from './native-inputs';
 import { reserveOutput, sourceFile } from './native-stage';
 import { checkDestination } from './outputs';
-import { cacheHost, checkAddon } from './host';
+import { checkAddon } from './host';
 import { artifactNames, receipt } from './native';
 
 function artifacts(root: string, dir: string, plan: LocalPlan) {
   return artifactNames(plan).map((name, i) => {
     const bytes = readFileSync(sourceFile(root, join(dir, name)));
-    if (!i) checkAddon(bytes, cacheHost);
+    if (!i) checkAddon(bytes, plan.stage.host);
     if (
       i &&
       !bytes.equals(

@@ -16,7 +16,7 @@ import {
   type cargoCommand,
 } from './command';
 import { compilerArtifacts } from './artifacts';
-import { cacheHost } from './host';
+import { cacheableHost } from './host';
 import { buildEnvironment } from './fingerprint';
 import { checkDestination } from './outputs';
 
@@ -36,6 +36,10 @@ export function staging(
     throw new Error(
       `${member}: configure the fixed build options in cacheBuilds or use an uncached build.`
     );
+  if (!cacheableHost(host))
+    console.warn(
+      `nx-rust: running ${member} fresh. Local cache restoration is unverified for ${host}.`
+    );
   const root = realpathSync(workspaceRoot);
   const output = join(dirname(member), buildDirectory(action, options, host));
   const records = compilerArtifacts(
@@ -46,7 +50,7 @@ export function staging(
   );
   const files = selection.artifacts.map((a) => a.file);
   return {
-    env: host === cacheHost ? buildEnvironment(cwd) : undefined,
+    env: cacheableHost(host) ? buildEnvironment(cwd) : undefined,
     message: records.message,
     publish(scratch: string) {
       const paths = new Map<string, string>();
