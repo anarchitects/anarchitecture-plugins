@@ -6,7 +6,8 @@ import { basename, dirname, join, relative, resolve } from 'node:path';
 import { parse } from 'smol-toml';
 import { buildEnvironment, fingerprint } from './fingerprint';
 import { packageIdentity, type NativePlan } from './native';
-import type { WasmCachePlan } from './wasm-policy';
+import type { CachedBuild } from './staged-build';
+import type { WasmCachePlan } from './local-policy';
 import { cacheHost } from './host';
 import { inside } from './options';
 import { checkDestination } from './outputs';
@@ -21,7 +22,7 @@ export function digest(data: Buffer | string) {
 
 export function localEnvironment(
   cwd: string,
-  mode: 'native' | 'wasm' = 'native'
+  mode: 'native' | 'wasm' | 'staged' = 'native'
 ) {
   if (
     process.env.NX_NO_CLOUD !== 'true' ||
@@ -34,21 +35,21 @@ export function localEnvironment(
   // Debug WASM can embed registry source paths. Keep the compiler's
   // spelling of CARGO_HOME, even across a /var -> /private/var alias.
   const path = process.env.CARGO_HOME || join(homedir(), '.cargo');
-  const home = mode === 'wasm' ? resolve(cwd, path) : realpathSync(path);
+  const home = mode === 'native' ? realpathSync(path) : resolve(cwd, path);
   for (const file of ['config', 'config.toml'])
     if (existsSync(join(home, file)))
       throw new Error(
         'Use a provisioned CARGO_HOME without Cargo configuration for local binding caching.'
       );
-  return { ...buildEnvironment(cwd), CARGO_HOME: home };
+  return { ...buildEnvironment(cwd, mode === 'staged'), CARGO_HOME: home };
 }
 
-// Resolve the actual binding selection, including build scripts and proc
+// Resolve the actual Cargo selection, including build scripts and proc
 // macros. A lockfile alone cannot detect edits in unpacked dependency trees.
 function* closure(
   manifest: string,
   cwd: string,
-  plan: LocalPlan | WasmCachePlan,
+  plan: LocalPlan | WasmCachePlan | CachedBuild,
   env: NodeJS.ProcessEnv
 ) {
   const { features, noDefaultFeatures, target } = plan.options;
@@ -63,7 +64,9 @@ function* closure(
       manifest,
       // WASM also runs host-side build dependencies and proc macros.
       // Include both platforms in the frozen resolution.
-      ...('stage' in plan ? ['--filter-platform', target ?? cacheHost] : []),
+      ...('stage' in plan || 'sharedInputs' in plan
+        ? ['--filter-platform', target ?? cacheHost]
+        : []),
       ...(noDefaultFeatures ? ['--no-default-features'] : []),
       ...features.map((f) => '--features=' + f),
     ],
@@ -110,7 +113,7 @@ export function nativeInputs(root: string, plan: LocalPlan) {
 
 export function bindingInputs(
   root: string,
-  plan: LocalPlan | WasmCachePlan,
+  plan: LocalPlan | WasmCachePlan | CachedBuild,
   env: ReturnType<typeof localEnvironment>
 ) {
   const stage = 'stage' in plan ? plan.stage : plan;
@@ -123,7 +126,7 @@ export function bindingInputs(
     process.versions.napi,
     release(),
     env,
-    fingerprint(Buffer.from(cwd).toString('base64url')),
+    fingerprint(Buffer.from(cwd).toString('base64url'), 'sharedInputs' in plan),
   ]);
   function file(path: string) {
     checkDestination(root, path);
@@ -142,6 +145,8 @@ export function bindingInputs(
   };
   if (!Array.isArray(lock.package))
     throw new Error('Expected Cargo.lock package checksums.');
+  if ('sharedInputs' in plan)
+    for (const path of plan.sharedInputs) file(resolve(root, path));
   if ('stage' in plan)
     for (const path of [
       plan.stage.packageJson,
@@ -159,14 +164,20 @@ export function bindingInputs(
   }
 
   const excluded = ['target', 'dist', '.git', '.nx', 'node_modules'];
-  function tree(dir: string, local: boolean) {
+  function tree(dir: string, local: boolean, top = true) {
     for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
       a.name.localeCompare(b.name)
     )) {
       const path = join(dir, entry.name);
       if (entry.isDirectory()) {
-        if (local && excluded.includes(entry.name)) continue;
-        tree(path, local);
+        // Nested modules such as src/target are still Rust source.
+        if (
+          local &&
+          excluded.includes(entry.name) &&
+          (top || !('sharedInputs' in plan))
+        )
+          continue;
+        tree(path, local, false);
       } else if (entry.isFile()) add([path, digest(readFileSync(path))]);
       else
         throw new Error(
@@ -191,7 +202,8 @@ export function bindingInputs(
         )
       )
         throw new Error(
-          'WASM localCache does not support local build scripts or proc macros.'
+          ('sharedInputs' in plan ? 'stageBuilds' : 'WASM') +
+            ' localCache does not support local build scripts or proc macros.'
         );
       if (
         !inside(root, dir) ||
@@ -208,6 +220,12 @@ export function bindingInputs(
           'Local binding cache needs local crates in dedicated Nx workspace subdirectories.'
         );
     } else {
+      if ('sharedInputs' in plan)
+        throw new Error(
+          'stageBuilds localCache requires local dependencies. Remove localCache for ' +
+            pkg.name +
+            '.'
+        );
       const registry = join(realpathSync(env.CARGO_HOME), 'registry');
       const archive = join(
         registry,

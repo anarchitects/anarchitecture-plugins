@@ -338,3 +338,151 @@ export function verifyCache(ws, env, plugin) {
     /fixed build options/
   );
 }
+
+// Exercise the same path dependency with explicit artifact mappings. Keep
+// the application fresh so a successful Nx replay has to be runnable.
+export function verifyStagedCache(ws, env, plugin) {
+  const { root, read, write, check, affected } = ws;
+  fixture(ws, plugin);
+  const config = read('nx.json');
+  const members = config.plugins[0].options.members;
+  const dir = (profile) => binding + '/dist/native/' + profile;
+  const shared = 'shared/value.txt';
+  const lib = { name: 'model_binding', kind: 'rlib' };
+  const selection = {
+    dev: {
+      outputPath: dir('dev'),
+      localCache: { sharedInputs: [shared] },
+      artifacts: [lib, { kind: 'example', name: 'probe' }],
+    },
+    release: {
+      outputPath: dir('release'),
+      localCache: {},
+      artifacts: [lib, { kind: 'bin', name: 'probe' }],
+    },
+  };
+  members[binding + '/Cargo.toml'] = {
+    projectName: 'binding',
+    stageBuilds: selection,
+  };
+  members[core + '/Cargo.toml'] = { projectName: 'core' };
+  write('nx.json', config);
+  write('.cargo/config.toml', '[build]\nincremental = false\n');
+  write(shared, 'baseline');
+  write(
+    binding + '/examples/probe.rs',
+    'fn main(){println!("example {}", model_binding::value());}'
+  );
+  const parent = read('packages/model/project.json');
+  parent.targets.consume.dependsOn.push({
+    projects: ['binding'],
+    target: release,
+  });
+  write('packages/model/project.json', parent);
+  write(
+    'consume.cjs',
+    `
+const run = file => require('node:child_process').execFileSync('./'+file, {encoding:'utf8'}).trim();
+const assert = require('node:assert/strict');
+assert.equal(run('${dir(
+      'dev'
+    )}/probe'), 'example '+(process.env.EXPECTED || '42'));
+assert.equal(run('${dir('release')}/probe'), '42');
+require('node:fs').writeFileSync('consumed','ok');
+`
+  );
+  const args = [
+    'run',
+    'parent:consume',
+    '--parallel=4',
+    '--output-style=static',
+  ];
+  const snapshot = () =>
+    ['dev', 'release'].flatMap((profile) =>
+      ['libmodel_binding.rlib', 'probe'].map((name) =>
+        createHash('sha256')
+          .update(readFileSync(join(root, dir(profile), name)))
+          .digest('hex')
+      )
+    );
+  function run(label, hits, actions = profiles) {
+    write('consumed', 'pending');
+    check(args, 0);
+    const trace = read('trace.json').filter((t) => t.ph === 'X');
+    const status = (id) => trace.find((t) => t.name === id)?.args.status;
+    for (const action of actions) {
+      const target = 'binding:' + action;
+      assert.match(
+        status(target + '-compile'),
+        hits.includes(action) ? /^local-cache/ : /^success$/,
+        label + ' ' + action
+      );
+      for (const task of [target + '-check', target, 'parent:consume'])
+        assert.equal(status(task), 'success', task);
+    }
+    assert.equal(readFileSync(join(root, 'consumed'), 'utf8'), 'ok');
+    console.log('staged', label, 'hits', hits);
+    return snapshot();
+  }
+  affected(core + '/src/lib.rs', ['binding', 'core', 'parent']);
+  affected(shared, ['binding', 'parent']);
+  const cold = run('cold', []);
+  assert.deepEqual(run('warm', profiles), cold);
+  rmSync(join(root, binding, 'dist/native'), { recursive: true });
+  assert.deepEqual(run('restored', profiles), cold);
+
+  write(dir('dev') + '-compiled/probe', 'corrupt');
+  assert.match(
+    check(
+      [
+        'run-many',
+        '-p',
+        'binding',
+        '-t',
+        dev,
+        '--excludeTaskDependencies',
+        '--output-style=static',
+      ],
+      1
+    ),
+    /stageBuilds digest mismatch/
+  );
+  assert(!existsSync(join(root, dir('dev'))));
+  write(shared, 'changed');
+  run('shared input', [release]);
+  selection.dev.features = ['extra'];
+  env.EXPECTED = '43';
+  write('nx.json', config);
+  // Nx can also invalidate the sibling profile when project metadata changes.
+  run('features', [], [dev]);
+  delete env.EXPECTED;
+  delete selection.dev.features;
+  write('nx.json', config);
+  run('restore selection', [release, dev]);
+  write(core + '/ignored.rs', '// still part of the dependency');
+  run('ignored dependency input', []);
+  write(
+    'Cargo.lock',
+    readFileSync(join(root, 'Cargo.lock'), 'utf8') + '\n# updated\n'
+  );
+  run('lock', []);
+  const deployment = env.MACOSX_DEPLOYMENT_TARGET;
+  env.MACOSX_DEPLOYMENT_TARGET = deployment === '14.0' ? '13.0' : '14.0';
+  run('compiler environment', []);
+  if (deployment) env.MACOSX_DEPLOYMENT_TARGET = deployment;
+  else delete env.MACOSX_DEPLOYMENT_TARGET;
+  write('consumed', 'pending');
+  write(binding + '/build.rs', 'fn main(){}');
+  assert.match(
+    check(args, 1),
+    /localCache does not support local build scripts/
+  );
+  unlinkSync(join(root, binding, 'build.rs'));
+  write(
+    binding + '/examples/probe.rs',
+    'compile_error!("cached failure control");'
+  );
+  assert.match(check(args, 1), /cached failure control/);
+  assert(!existsSync(join(root, dir('dev'))));
+  assert.equal(readFileSync(join(root, 'consumed'), 'utf8'), 'pending');
+}

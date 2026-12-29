@@ -11,9 +11,15 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { localArtifacts } from '../../utils/local-artifacts';
 import { selectBuild } from '../../utils/local-stage';
 import { nativePlan, receipt } from '../../utils/native';
-import { nativeInputs, type LocalPlan } from '../../utils/native-inputs';
+import {
+  digest,
+  nativeInputs,
+  type LocalPlan,
+} from '../../utils/native-inputs';
+import { wasmFiles } from '../../utils/wasm-cache';
 import stage from './executor';
 
 jest.mock('../../utils/native-inputs', () => ({
@@ -68,6 +74,59 @@ beforeEach(() => {
   selectBuild(root, plan)(snapshot);
 });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+it('preserves the Web receipt format and rejects changes after restoration', () => {
+  const files = wasmFiles('demo');
+  let key = 'original';
+  const web = localArtifacts(
+    root,
+    'dist/web',
+    '-generated',
+    'WASM',
+    files,
+    () => key
+  );
+  web.check();
+  const generated = join(root, 'dist/web-generated');
+  mkdirSync(generated);
+  for (const file of files) writeFileSync(join(generated, file), file);
+  const marker = digest(
+    JSON.stringify([key, files.map((file) => digest(file))])
+  );
+  expect(web.signature(generated)).toEqual(marker);
+  writeFileSync(join(generated, receipt), marker);
+  web.publish();
+  for (const file of files)
+    expect(readFileSync(join(root, 'dist/web', file), 'utf8')).toBe(file);
+  key = 'changed';
+  expect(web.publish).toThrow(/WASM inputs changed/);
+  expect(existsSync(join(root, 'dist/web'))).toBe(false);
+});
+
+it('rejects a stale compile receipt, unexpected files and interrupted input checks', () => {
+  const build = localArtifacts(
+    root,
+    'dist/dev',
+    '-compiled',
+    'stageBuilds',
+    ['probe'],
+    () => 'key'
+  );
+  build.check();
+  const dir = join(root, 'dist/dev-compiled');
+  mkdirSync(dir);
+  writeFileSync(join(dir, 'probe'), 'binary');
+  const signature = build.signature(dir);
+  writeFileSync(join(dir, receipt), 'stale');
+  expect(build.publish).toThrow(/digest mismatch/);
+  writeFileSync(join(dir, receipt), signature);
+  writeFileSync(join(dir, 'unexpected'), 'owned by another task');
+  expect(build.publish).toThrow(/digest mismatch/);
+  expect(build.check).toThrow(/Unexpected/);
+  expect(existsSync(join(root, 'dist/dev'))).toBe(false);
+  expect(existsSync(join(root, 'dist/dev-inputs'))).toBe(false);
+  expect(existsSync(join(dir, 'unexpected'))).toBe(true);
+});
 
 it('rejects a changed snapshot before copying and removes stale files', async () => {
   await run('node-stage-copy');

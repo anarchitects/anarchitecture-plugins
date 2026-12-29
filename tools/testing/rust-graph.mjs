@@ -15,7 +15,7 @@ import { verifySplitTasks, prepareNestedTasks } from './rust-targets.mjs';
 import { verifyNodeTasks } from './rust-node-tasks.mjs';
 import { verifyWasmTasks } from './rust-wasm-tasks.mjs';
 import { verifyExecution } from './rust-execution.mjs';
-import { verifyCache } from './rust-cache.mjs';
+import { verifyCache, verifyStagedCache } from './rust-cache.mjs';
 import { verifyStagedBuilds } from './rust-staging.mjs';
 import { verifyRollback } from './rust-rollback.mjs';
 
@@ -206,6 +206,12 @@ export function verifyGraph({ root, bin, env, plugin, nx, core, metamodel }) {
   verifyStagedBuilds(isolated('staging'), plugin);
   const cacheEnv = { ...env, NX_PROFILE: root + '-cache/trace.json' };
   verifyCache(isolated('cache', cacheEnv), cacheEnv, plugin);
+  const stagedEnv = {
+    ...env,
+    NX_DISABLE_REMOTE_CACHE: 'true',
+    NX_PROFILE: root + '-staged-cache/trace.json',
+  };
+  verifyStagedCache(isolated('staged-cache', stagedEnv), stagedEnv, plugin);
   verifyExecution(ws, bin, env, plugin);
   const registration = {
     plugin,

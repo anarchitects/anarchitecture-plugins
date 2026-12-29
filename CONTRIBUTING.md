@@ -267,6 +267,9 @@ to choose a host for native tasks.
 - Runtime, build, dependency resolution, toolchain or deeper fixture changes
   run the full suite including execution, layouts, cache isolation and rollback.
   For development, `yarn nx run nx-rust:test-package` defaults to this suite.
+  The [staged build checks](tools/testing/rust-cache.mjs) compare cold,
+  warm and clean restores on macOS ARM64, execute the restored probes and
+  exercise input changes, corruption and compiler failure.
   Set `RUST_PACKAGE_CHECK=smoke` or `peers` for focused checks. The optional
   `governance` check exercises Nx 24.1.1 with Yarn 4.19.0 and explicit targets.
 

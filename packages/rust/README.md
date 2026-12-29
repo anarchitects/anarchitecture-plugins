@@ -334,7 +334,7 @@ If a prerequisite fails, remove `cacheBuilds` to restore ordinary Cargo
 execution with the caller's environment. Keep explicit builds for custom
 staging and consumers that require other artifacts.
 
-## Stage selected artifacts from a fresh build
+## Stage selected artifacts
 
 Use `stageBuilds` on a member when another task needs specific files.
 For example, select the library and a runnable example in one dev build.
@@ -377,12 +377,50 @@ If you change the selection, move any obsolete files out first. Configure
 `features`, `noDefaultFeatures` and the optional native `target` alongside
 `artifacts`. Invocation overrides that change the selection are rejected.
 
-These builds always run fresh with frozen resolution. Provision dependencies
+These builds run fresh by default with frozen resolution. Provision dependencies
 in advance, including those needed to resolve other workspace members.
 Use either `stageBuilds` or `cacheBuilds` per member. Leave unconfigured
 profiles unchanged and exclude staged targets from cache defaults. To roll
 back, restore your explicit targets and defaults, remove `stageBuilds` and
 clear the dedicated outputs before rebuilding.
+
+### Restore selected builds from the local cache
+
+For a trusted local workspace and Nx cache on macOS ARM64, add
+`"localCache": {}` alongside `artifacts` in the desired profile. The other
+profile keeps its own policy. Run the public target as usual with local
+execution enabled.
+
+```sh
+NX_NO_CLOUD=true NX_DISABLE_REMOTE_CACHE=true NX_DAEMON=false yarn nx run rust-engine:cargo-build
+```
+
+Use this for `rlib`, `bin` and executable `example` targets whose resolved
+dependencies are all local. Each crate needs a dedicated subdirectory
+inside the Nx workspace. Unrelated members may use registry dependencies
+if the provisioned Cargo home can resolve the workspace offline. Keep Cargo
+home and ancestor configuration empty. The workspace Cargo config may set
+`net.offline` and `build.incremental = false`.
+
+The plugin checks the frozen resolution, manifests, lock, crate sources
+(including ignored files), toolchain files, Cargo config, host, compiler,
+linker, SDK, deployment target and artifact selection. Declare additional
+inputs with `"localCache": { "sharedInputs": ["shared/schema.json"] }`.
+Use literal workspace-relative files. Keep sources out of output and
+dependency directories. Avoid links, undeclared file reads, embedded
+scratch paths, custom compiler flags and wrappers.
+
+For `cargo-build`, the fresh `cargo-build-check` task records the inputs.
+Only `cargo-build-compile` can hit the cache. The public target checks the
+live inputs and file digests again and publishes the selected files together.
+Reserve the sibling directories ending in `-inputs` and `-compiled` for the
+plugin. Depend on the public target and consume files only after it succeeds.
+If the consumer also caches outputs, include the producer's output files
+in its Nx inputs.
+
+Remove `localCache` for other hosts, dynamic libraries, external dependencies,
+build scripts, procedural macros or inputs you cannot account for. This opt-in
+does not cache tests. Keep it out of distributed execution and release packaging.
 
 ## Project ownership and moves
 

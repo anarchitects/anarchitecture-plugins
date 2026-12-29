@@ -1,7 +1,7 @@
 import type { TargetConfiguration } from '@nx/devkit';
 import { posix } from 'node:path';
 import type { discover } from './discovery';
-import { wasmCacheTargets, type WasmCachePlan } from './wasm-policy';
+import { localCacheTargets, type WasmCachePlan } from './local-policy';
 import { cachePolicy } from './cache';
 import { stagedBuild, type StagePlan } from './staged-build';
 import {
@@ -11,7 +11,12 @@ import {
   wasmDefaults,
   type Action,
 } from './options';
-import { nativePlan, packageIdentity, stageTargets } from './native';
+import {
+  validateSharedInputs,
+  nativePlan,
+  packageIdentity,
+  stageTargets,
+} from './native';
 import { validateBuildOptions } from './command';
 
 type Member = ReturnType<typeof discover>[number];
@@ -97,6 +102,37 @@ export function inferTargets(
       const config = profiles[action === 'build' ? 'dev' : 'release'];
       if (!config) continue;
       const plan = stagedBuild(pkg, member.root, cwd, config);
+      if (config.localCache) {
+        const { sharedInputs = [] } = config.localCache;
+        validateSharedInputs(sharedInputs, 'stageBuilds.localCache');
+        const compile = target + '-compile';
+        for (const helper of [compile, target + '-check']) {
+          if (
+            owner.explicit.has(helper) ||
+            Object.hasOwn(targets, helper) ||
+            Object.values(targetNames).includes(helper)
+          )
+            throw new Error(
+              helper + ' is already owned. Rename the stageBuilds target.'
+            );
+        }
+        const cache = {
+          ...plan,
+          build: target,
+          profile: action === 'build' ? 'dev' : 'release',
+          manifest: member.file,
+          workspaceManifest: cargo.workspaceManifest,
+          dependencies: targets[target].dependsOn,
+          sharedInputs,
+        };
+        staged[compile] = cache;
+        delete actions[target];
+        actions[compile] = action;
+        const { metadata } = targets[target];
+        Object.assign(targets, localCacheTargets(cache));
+        targets[target].metadata = metadata;
+        continue;
+      }
       staged[target] = plan;
       targets[target].options = plan.options;
       targets[target].outputs = ['{workspaceRoot}/' + plan.outputPath];
@@ -238,7 +274,7 @@ function inferBindingTasks(
         outputPath: wasm.outputPath,
         dependencies: targets[generate].dependsOn,
       };
-      Object.assign(targets, wasmCacheTargets(cache));
+      Object.assign(targets, localCacheTargets(cache));
     } else {
       targets[build].options = options;
       targets[build].outputs = ['{workspaceRoot}/' + wasm.outputPath];

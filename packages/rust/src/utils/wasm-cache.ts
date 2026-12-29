@@ -1,10 +1,9 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { receipt } from './native';
+import { localArtifacts } from './local-artifacts';
 import { bindingInputs, digest, localEnvironment } from './native-inputs';
-import { reserveOutput, sourceFile } from './native-stage';
-import type { WasmCachePlan } from './wasm-policy';
+import type { WasmCachePlan } from './local-policy';
 
 export function wasmFiles(library: string) {
   const binary = library + '_bg.wasm';
@@ -53,69 +52,25 @@ function key(root: string, plan: WasmCachePlan) {
   );
 }
 
-const inputFile = 'key.txt';
-
-export function checkWasmInputs(root: string, plan: WasmCachePlan) {
-  const output = join(root, plan.outputPath);
-  const names = wasmFiles(plan.library);
-  const writer = reserveOutput(root, output + '-inputs', [inputFile]);
-  try {
-    // Refuse unknown files before allowing Nx to restore a whole directory.
-    reserveOutput(root, output, names).cleanup();
-    reserveOutput(root, output + '-generated', [...names, receipt]).cleanup();
-    writeFileSync(join(writer.pending, inputFile), key(root, plan), {
-      flag: 'wx',
-    });
-    writer.commit();
-  } finally {
-    writer.cleanup();
-  }
+function webCache(root: string, plan: WasmCachePlan) {
+  return localArtifacts(
+    root,
+    plan.outputPath,
+    '-generated',
+    'WASM',
+    wasmFiles(plan.library),
+    () => key(root, plan)
+  );
 }
 
-// Re-read the live selection after compilation and again on a cache hit.
-// Only the four Web files are copied across the public staging boundary.
-export function wasmReceipt(
-  root: string,
-  plan: WasmCachePlan,
-  dir: string,
-  destination?: string
-) {
-  const expected = sourceFile(
-    root,
-    join(root, plan.outputPath + '-inputs', inputFile),
-    'WASM input digest'
-  );
-  const current = key(root, plan);
-  if (readFileSync(expected, 'utf8') !== current)
-    throw new Error(
-      'WASM inputs changed during the build. Retry without localCache.'
-    );
-  const hashes = wasmFiles(plan.library).map((name) => {
-    const bytes = readFileSync(
-      sourceFile(root, join(dir, name), 'WASM output')
-    );
-    if (destination)
-      writeFileSync(join(destination, name), bytes, { flag: 'wx' });
-    return digest(bytes);
-  });
-  return digest(JSON.stringify([current, hashes]));
+export function checkWasmInputs(root: string, plan: WasmCachePlan) {
+  webCache(root, plan).check();
+}
+
+export function wasmReceipt(root: string, plan: WasmCachePlan, dir: string) {
+  return webCache(root, plan).signature(dir);
 }
 
 export function stageWasm(root: string, plan: WasmCachePlan) {
-  const output = join(root, plan.outputPath);
-  const generated = output + '-generated';
-  const names = wasmFiles(plan.library);
-  const writer = reserveOutput(root, output, names);
-  try {
-    const marker = sourceFile(root, join(generated, receipt), 'WASM receipt');
-    if (
-      readdirSync(generated).length !== names.length + 1 ||
-      readFileSync(marker, 'utf8') !==
-        wasmReceipt(root, plan, generated, writer.pending)
-    )
-      throw new Error('WASM digest mismatch. Rebuild without localCache.');
-    writer.commit();
-  } finally {
-    writer.cleanup();
-  }
+  webCache(root, plan).publish();
 }

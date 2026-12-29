@@ -1,3 +1,4 @@
+import type { CachedBuild, StagePlan } from './staged-build';
 import type {
   CreateDependenciesContext,
   TargetConfiguration,
@@ -5,7 +6,7 @@ import type {
 import { lstatSync, realpathSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
-import { wasmCacheTargets, type WasmCachePlan } from './wasm-policy';
+import { localCacheTargets, type WasmCachePlan } from './local-policy';
 import { stageTargets } from './native';
 import { cachePolicy } from './cache';
 import { inside, name, type Action } from './options';
@@ -167,6 +168,25 @@ export function outputValidator(context: CreateDependenciesContext) {
         );
     }
   }
+  function checkLocalCache(source: string, plan: WasmCachePlan | CachedBuild) {
+    const project = projects[source];
+    for (const [key, policy] of Object.entries(localCacheTargets(plan))) {
+      const actual = project.targets?.[key];
+      if (changedPolicy(actual, policy))
+        throw new Error(
+          source +
+            ':' +
+            key +
+            ' requires the fixed ' +
+            ('sharedInputs' in plan ? 'stageBuilds' : 'WASM') +
+            ' localCache policy. Check targetDefaults and competing plugins.'
+        );
+      for (const { path } of outputRoots(root, project.root, source, policy)) {
+        checkDestination(root, join(path, 'file'));
+        checkClaim(source, key, path);
+      }
+    }
+  }
   function checkWasm(source: string, target: string, outputPath: string) {
     const project = projects[source];
     const task = project.targets?.[target];
@@ -176,25 +196,7 @@ export function outputValidator(context: CreateDependenciesContext) {
     if (plan) {
       if (plan.build !== target || plan.outputPath !== outputPath)
         throw new Error('Inconsistent WASM cache ownership.');
-      for (const [key, policy] of Object.entries(wasmCacheTargets(plan))) {
-        const actual = project.targets?.[key];
-        if (changedPolicy(actual, policy))
-          throw new Error(
-            source +
-              ':' +
-              key +
-              ' requires the fixed WASM localCache policy. Check targetDefaults and competing plugins.'
-          );
-        for (const { path } of outputRoots(
-          root,
-          project.root,
-          source,
-          policy
-        )) {
-          checkDestination(root, join(path, 'file'));
-          checkClaim(source, key, path);
-        }
-      }
+      checkLocalCache(source, plan);
       return;
     }
     if (
@@ -222,7 +224,12 @@ export function outputValidator(context: CreateDependenciesContext) {
     const metadata = project.metadata;
     const staged = metadata?.nxRust?.staged;
     if (staged && Object.hasOwn(staged, target)) {
-      const plan = staged[target];
+      const plan: StagePlan = staged[target];
+      if ('sharedInputs' in plan) {
+        if (target !== plan.build + '-compile')
+          throw new Error('Inconsistent stageBuilds cache ownership.');
+        return checkLocalCache(source, plan);
+      }
       if (
         resolved?.cache !== false ||
         !isDeepStrictEqual(resolved.outputs, [

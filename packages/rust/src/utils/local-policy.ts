@@ -1,13 +1,11 @@
 import type { TargetConfiguration } from '@nx/devkit';
 import type { validateBuildOptions } from './command';
+import type { CachedBuild } from './staged-build';
 import { name } from './options';
 
-export interface WasmCachePlan {
+export interface CachePlan {
   build: string;
-  library: string;
-  target: 'wasm32-unknown-unknown';
   packageId: string;
-  version: string;
   profile: string;
   options: ReturnType<typeof validateBuildOptions>;
   workspaceManifest: string;
@@ -16,16 +14,29 @@ export interface WasmCachePlan {
   dependencies: TargetConfiguration['dependsOn'];
 }
 
+export interface WasmCachePlan extends CachePlan {
+  library: string;
+  target: 'wasm32-unknown-unknown';
+  version: string;
+}
+
 // A cache hit skips the executor. Compute live inputs before lookup and
 // verify the result in the public build before any consumer can use it.
-export function wasmCacheTargets(
-  plan: WasmCachePlan
+export function localCacheTargets(
+  plan: WasmCachePlan | CachedBuild
 ): Record<string, TargetConfiguration> {
   const { build, outputPath, dependencies, options } = plan;
+  const staged = 'sharedInputs' in plan;
   const check = build + '-check';
-  const generate = build + '-generate';
+  const generate = build + (staged ? '-compile' : '-generate');
   const output = '{workspaceRoot}/' + outputPath;
-  const stage = { executor: name + ':stage', inputs: [], cache: false };
+  const stage = {
+    executor: name + ':stage',
+    inputs: (staged ? plan.sharedInputs : []).map(
+      (file) => '{workspaceRoot}/' + file
+    ),
+    cache: false,
+  };
   return {
     [check]: {
       ...stage,
@@ -43,7 +54,7 @@ export function wasmCacheTargets(
         { env: 'NX_DISABLE_REMOTE_CACHE' },
         { env: 'NX_DAEMON' },
       ],
-      outputs: [output + '-generated'],
+      outputs: [output + (staged ? '-compiled' : '-generated')],
     },
     [build]: { ...stage, dependsOn: [generate], outputs: [output] },
   };

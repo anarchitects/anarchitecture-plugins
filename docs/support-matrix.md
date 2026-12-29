@@ -196,6 +196,14 @@ restored file digests where caching is enabled. Each package still owns
 its distributed binaries, loader and JavaScript fallback. This check
 does not extend any consumer's supported platform list.
 
+The [staged build cache](../packages/rust/README.md#restore-selected-builds-from-the-local-cache)
+is a separate opt-in for trusted local execution on macOS ARM64. The
+[packed check](../tools/testing/rust-cache.mjs) restores a library,
+an executable example and a binary from a workspace with a path dependency.
+It compares file digests and runs a fresh consumer after deleting the outputs.
+Keep ordinary staging for dynamic libraries and for graphs that use external
+dependencies, build scripts or procedural macros.
+
 ### Node-API package integration
 
 These are tested combinations for the [opt-in binding](../packages/rust/README.md#identify-a-node-api-binding).

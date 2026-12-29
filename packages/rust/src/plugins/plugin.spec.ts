@@ -317,6 +317,73 @@ it('stages only configured inferred profiles and preserves named producer depend
   expect(edges).toThrow(/fixed stageBuilds/);
 });
 
+it('guards the live input check, cacheable compile and verified public build', async () => {
+  output = JSON.stringify(cacheMetadata());
+  const { projects, edges } = await graph({
+    members: {
+      [nested]: {
+        targetNames: { build: 'native' },
+        stageBuilds: {
+          dev: { ...dev, localCache: { sharedInputs: ['shared/data'] } },
+        },
+      },
+    },
+  });
+  const targets = projects['rust-lib'].targets;
+  if (!targets) throw new Error('Missing targets');
+  expect(targets['native-check']).toMatchObject({
+    cache: false,
+    inputs: ['{workspaceRoot}/shared/data'],
+    outputs: ['{workspaceRoot}/' + dev.outputPath + '-inputs'],
+  });
+  expect(targets['native-compile']).toMatchObject({
+    cache: true,
+    dependsOn: ['native-check'],
+    outputs: ['{workspaceRoot}/' + dev.outputPath + '-compiled'],
+  });
+  expect(targets.native).toMatchObject({
+    cache: false,
+    dependsOn: ['native-compile'],
+    outputs: ['{workspaceRoot}/' + dev.outputPath],
+  });
+  expect(projects['rust-parent'].targets?.['cargo-build'].dependsOn).toEqual([
+    { projects: ['rust-lib'], target: 'native' },
+  ]);
+  expect(edges).not.toThrow();
+  for (const key of ['native', 'native-check', 'native-compile']) {
+    const task = targets[key];
+    task.cache = !task.cache;
+    expect(edges).toThrow(/fixed stageBuilds localCache policy/);
+    task.cache = !task.cache;
+  }
+  projects.tools = {
+    root: 'tools',
+    targets: {
+      copy: { outputs: ['{workspaceRoot}/' + dev.outputPath + '-compiled'] },
+    },
+  };
+  expect(edges).toThrow(/overlaps tools:copy/);
+});
+
+it('rejects stageBuilds cache helpers that would replace another action', () => {
+  output = JSON.stringify(cacheMetadata());
+  const stageBuilds = { dev: { ...dev, localCache: {} } };
+  expect(() =>
+    nodes({
+      members: {
+        [nested]: { stageBuilds, targetNames: { lint: 'cargo-build-check' } },
+      },
+    })
+  ).toThrow(/already owned/);
+  write(
+    'nested/lib/project.json',
+    JSON.stringify({ targets: { 'cargo-build-compile': { command: 'own' } } })
+  );
+  expect(() => nodes({ members: { [nested]: { stageBuilds } } })).toThrow(
+    /already owned/
+  );
+});
+
 it('distinguishes an absent lint report from configured Nx fallback output paths', async () => {
   output = JSON.stringify(cacheMetadata());
   const { projects, edges } = await graph({
@@ -365,6 +432,14 @@ it('rejects invalid Cargo artifact selections and conflicting staging policies',
   ).toThrow(/either stageBuilds or cacheBuilds/);
   for (const invalid of [
     { ...dev, outputPath: 'dist/../src' },
+    {
+      ...dev,
+      localCache: {},
+      artifacts: [{ name: 'lib', kind: 'cdylib' as const }],
+    },
+    { ...dev, localCache: { sharedInputs: ['../escape'] } },
+    { ...dev, localCache: { sharedInputs: ['dist/output'] } },
+    { ...dev, localCache: { sharedInputs: ['shared/**'] } },
     { ...dev, artifacts: [] },
     { ...dev, artifacts: [library, library] },
     { ...dev, artifacts: [{ name: 'lib', kind: 'example' as const }] },

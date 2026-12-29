@@ -55,6 +55,8 @@ export interface BindingOptions {
 }
 
 export interface StagedBuild extends CargoOptions {
+  /** Verify and restore this profile from the local Nx cache. */
+  localCache?: { sharedInputs?: string[] };
   /** Dedicated directory relative to the Nx workspace. */
   outputPath: string;
   artifacts: { name: string; kind: 'bin' | 'example' | 'rlib' | 'cdylib' }[];
@@ -88,7 +90,7 @@ export interface RustMemberOptions {
       });
   /** Opt in to one fixed, locally cacheable build selection per profile. */
   cacheBuilds?: CargoOptions;
-  /** Stage selected native artifacts from a fresh build of each configured profile. */
+  /** Stage selected native artifacts per profile. Builds run fresh by default. */
   stageBuilds?: Partial<Record<'dev' | 'release', StagedBuild>>;
 }
 
@@ -347,10 +349,13 @@ export function selectors(
         fields(build, context, [
           'outputPath',
           'artifacts',
+          'localCache',
           'features',
           'noDefaultFeatures',
           'target',
         ]);
+        if (build.localCache !== undefined)
+          fields(build.localCache, context + '.localCache', ['sharedInputs']);
         if (!Array.isArray(build.artifacts) || !build.artifacts.length)
           throw new Error(context + ' requires a nonempty artifacts list.');
         for (const artifact of build.artifacts) {
