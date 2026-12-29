@@ -211,6 +211,37 @@ try {
       env: { PATH: '', SystemRoot: process.env.SystemRoot },
     }
   );
+  if (process.platform === 'darwin') {
+    // The cleanup probe above deliberately embeds OUT_DIR in the addon.
+    // Compare fresh release builds of a binding without that export.
+    write(
+      binding + '/src/lib.rs',
+      '#[napi_derive::napi]\npub fn value() -> u32 { engine::value() }\n'
+    );
+    const freshBuild = () => {
+      options.env = { ...env, TMPDIR: mkdtempSync(path('scratch ')) };
+      assert.equal(task('binding:node-build'), 'success');
+      const id = execFileSync('otool', ['-D', addon], options).trim();
+      assert.equal(id.split('\n').at(-1), '@rpath/first.node');
+      execFileSync(
+        process.execPath,
+        [
+          '-e',
+          "require('node:assert/strict').equal(require('./dist/native/first.node').value(), 40)",
+        ],
+        options
+      );
+      return digest(path(addon));
+    };
+    const firstHash = freshBuild();
+    assert.equal(freshBuild(), firstHash);
+    options.env = env;
+    console.log(
+      'Verified matching fresh macOS addons',
+      native.addon,
+      firstHash
+    );
+  }
   write(
     binding + '/src/lib.rs',
     'compile_error!("intentional portable failure");'
