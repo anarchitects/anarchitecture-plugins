@@ -182,11 +182,11 @@ export function cargoCommand(options: CargoOptions, context: ExecutorContext) {
         `${member}: invalid native build metadata. Refresh the Nx graph.`
       );
     if (
-      native.stage &&
+      (native.stage || native.cache) &&
       !isDeepStrictEqual(validateBuildOptions(options), native.options)
     )
       throw new Error(
-        'localStage requires the configured native build options without overrides.'
+        'localStage or localCache requires the configured native build options without overrides.'
       );
     args.push('--lib', '--message-format=json-render-diagnostics');
     if (hosts[host][0] === 'darwin') {

@@ -8,7 +8,11 @@ import type { cargoCommand } from './command';
 import { selectBuild } from './local-stage';
 import { localEnvironment } from './native-inputs';
 import { nativeStage } from './native-stage';
-import { stageArtifacts } from './staged-build';
+import {
+  compileEnvironment,
+  stagedCache,
+  stageArtifacts,
+} from './staged-build';
 import { wasmStage } from './wasm-stage';
 import type { staging } from './stage';
 
@@ -38,10 +42,14 @@ export async function runCargo(
       mapped = stageArtifacts(root, member, staged, action === 'buildRelease');
     if (native && library && action !== 'test')
       addon = nativeStage(root, member, library, native, host);
-    const snapshot =
-      addon && native?.stage
-        ? selectBuild(root, { ...native, stage: native.stage })
-        : undefined;
+    const addonPlan = addon && native?.cache;
+    const cache =
+      addonPlan ?? (staged && 'sharedInputs' in staged ? staged : undefined);
+    const snapshot = addonPlan
+      ? (dir: string) => stagedCache(root, addonPlan).seal(dir, scratch)
+      : addon && native?.stage
+      ? selectBuild(root, { ...native, stage: native.stage })
+      : undefined;
     const artifacts = addon ?? mapped ?? stage ?? web;
     let child: ChildProcess = spawn('cargo', args, {
       cwd,
@@ -50,8 +58,8 @@ export async function runCargo(
       env: {
         ...(stage?.env
           ? { ...stage.env, CARGO_HOME: join(scratch, 'home') }
-          : staged && 'sharedInputs' in staged
-          ? localEnvironment(cwd, 'staged')
+          : cache
+          ? compileEnvironment(root, cwd, cache, scratch)
           : snapshot
           ? localEnvironment(cwd)
           : web?.env ?? process.env),

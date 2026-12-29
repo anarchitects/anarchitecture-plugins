@@ -418,9 +418,60 @@ plugin. Depend on the public target and consume files only after it succeeds.
 If the consumer also caches outputs, include the producer's output files
 in its Nx inputs.
 
-Remove `localCache` for other hosts, dynamic libraries, external dependencies,
-build scripts, procedural macros or inputs you cannot account for. This opt-in
-does not cache tests. Keep it out of distributed execution and release packaging.
+For crates.io dependencies, use the [reviewed registry option](#review-cratesio-dependencies)
+below. Remove `localCache` for other hosts, unverified dependencies, arbitrary
+dynamic libraries or inputs you cannot account for. Keep tests, distributed
+execution and release packaging outside this cache.
+
+### Review crates.io dependencies
+
+On macOS ARM64, you can also cache a release build that uses reviewed
+crates.io dependencies. This applies to a single `rlib` under
+`stageBuilds.release` or to a [Node-API addon](#build-and-stage-a-node-api-addon)
+under `nodeApi.native` with `"profile": "release"`. Use a separate review
+for each. Ordinary builds stay fresh.
+
+1. Provision the workspace with `cargo fetch --locked`. Use a trusted local
+   workspace, registry and Nx cache. Add `"localCache": { "reviewedRegistry": "inspect" }`
+   to the selected build. Include any extra `sharedInputs` inside `localCache`.
+2. Run the input check. For the library example, use the release profile
+   with just the library selected. Substitute the binding project and
+   `node-build-check` for an addon. If you renamed the build, append `-check`
+   to its configured name.
+
+   ```sh
+   export NX_NO_CLOUD=true NX_DISABLE_REMOTE_CACHE=true NX_DAEMON=false
+   yarn nx run rust-engine:cargo-build-release-check --output-style=static
+   ```
+
+   Inspection intentionally stops with a diagnostic listing executable
+   dependencies and a SHA-256 digest. Check each producer in dependency order.
+   The check clears prior staged files for the selected profile.
+
+3. Review the locked code, selected features, build scripts and procedural
+   macros for undeclared inputs or side effects. For an addon, review the
+   crate's own self-contained `build.rs` too. Only use this mode if all
+   build-time reads are accounted for. A digest identifies a selection.
+   It cannot establish that the code is safe or deterministic.
+4. Replace `"inspect"` with the reviewed digest and run the public build.
+   Compare a cold build with a clean restore and exercise the real consumer.
+   Use the same environment variables on each run.
+
+The digest covers the resolved registry versions, checksums, features and
+executable targets, local Cargo manifests, selected build options and any
+addon build script. Review changes before replacing a mismatched digest.
+Ordinary Rust source edits invalidate the build cache independently.
+
+Restoring a build preserves the bytes of its staged files. Independent
+compilations can produce different Rust metadata inside an `.rlib`.
+Keep using Cargo to resolve and compile dependencies for downstream crates.
+
+The plugin checks archives against `Cargo.lock` before lookup, even on a hit.
+It uses private Cargo homes for extraction and shares only the provisioned
+index and archives. Keep the cache disabled for Git dependencies, alternate
+registries, local procedural macros, other local build scripts, code that
+embeds temporary paths, or code that reads the clock, network or uncontrolled
+host state. To revert, remove `localCache` and run the public build again.
 
 ## Project ownership and moves
 
@@ -933,8 +984,9 @@ The native option enables these tasks without a separate producer.
 Use `nodeApi.tasks` to rename them or disable test or preparation.
 If a project already defines `node-build`, choose a different build name.
 Remove `tasks.producer` and keep `cacheBuilds` off this binding. Native
-builds and tests run uncached. They use private Cargo scratch directories
-and ignore the NAPI-RS CLI's declaration scratch settings.
+builds run fresh by default and tests always run fresh. They use private
+Cargo scratch directories and ignore the NAPI-RS CLI's declaration scratch
+settings.
 
 On macOS, the plugin links the selected library with `cargo rustc --lib`
 and sets its Mach-O install name to `@rpath/<addon>` using your configured
@@ -959,6 +1011,14 @@ To roll back, remove `native` and restore your original producer and
 assembly dependencies. Ordinary Cargo targets remain available.
 
 ### Restore a selected addon locally
+
+For a release addon with [reviewed crates.io dependencies](#review-cratesio-dependencies),
+use `native.localCache` to restore compilation. Only `node-build-compile` can
+hit the cache. The public `node-build` verifies the result before `node-prepare`
+continues. Reserve the `-inputs` and `-compiled` sibling directories. Choose
+either `localCache` or `localStage` for a binding.
+
+#### Replay an existing native build
 
 Use this optional path when several local consumers need the same clean
 build. It caches the copy of the addon and declarations. The original build

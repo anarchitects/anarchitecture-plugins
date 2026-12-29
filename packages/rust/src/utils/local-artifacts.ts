@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { receipt } from './native';
 import { digest } from './native-inputs';
 import { reserveOutput, sourceFile } from './native-stage';
@@ -32,21 +32,32 @@ export function localArtifacts(
     }
   }
 
-  function signature(dir: string, destination?: string) {
+  function verifyKey(current: string) {
     const expected = sourceFile(
       root,
       join(inputs, inputFile),
       label + ' input digest'
     );
-    const current = key();
     if (readFileSync(expected, 'utf8') !== current)
       throw new Error(
         label + ' inputs changed during the build. Retry without localCache.'
       );
+  }
+
+  function signature(dir: string, destination?: string, scratch?: string) {
+    const current = key();
+    verifyKey(current);
     const hashes = names.map((name) => {
       const bytes = readFileSync(
         sourceFile(root, join(dir, name), label + ' output')
       );
+      if (scratch && bytes.includes(basename(scratch)))
+        throw new Error(
+          label +
+            ' embeds a temporary build path in ' +
+            name +
+            '. Remove localCache.'
+        );
       if (destination)
         writeFileSync(join(destination, name), bytes, {
           flag: 'wx',
@@ -77,5 +88,11 @@ export function localArtifacts(
       writer.cleanup();
     }
   }
-  return { check, signature, publish };
+  function seal(dir: string, scratch?: string) {
+    writeFileSync(join(dir, receipt), signature(dir, undefined, scratch), {
+      flag: 'wx',
+    });
+  }
+
+  return { check, signature, verifyKey, seal, publish };
 }

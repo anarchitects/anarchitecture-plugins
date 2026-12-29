@@ -12,6 +12,8 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { localArtifacts } from '../../utils/local-artifacts';
+import type { AddonCachePlan } from '../../utils/local-policy';
+import { verifySelection } from '../../utils/registry';
 import { selectBuild } from '../../utils/local-stage';
 import { nativePlan, receipt } from '../../utils/native';
 import {
@@ -74,6 +76,69 @@ beforeEach(() => {
   selectBuild(root, plan)(snapshot);
 });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+it('binds registry review to verified crates, features, manifests and build script', () => {
+  const cache: AddonCachePlan = {
+    build: 'node-build',
+    addon: plan.addon,
+    options: plan.options,
+    declarations: [],
+    sharedInputs: [],
+    packageJson: 'package.json',
+    manifest: 'binding/Cargo.toml',
+    workspaceManifest: 'Cargo.toml',
+    profile: 'release',
+    outputPath: plan.outputPath,
+    packageId: plan.packageId,
+    dependencies: [],
+    reviewedRegistry: 'inspect',
+  };
+  const dep = {
+    id: 'helper@1.2.3',
+    checksum: digest('archive'),
+    features: ['first'],
+    executables: ['proc-macro'],
+  };
+  const other = { ...dep, id: 'library@1.0.0', executables: [] };
+  const check = (crate = dep, script = 'original', manifest = 'manifest') =>
+    verifySelection(cache, [other, crate], [manifest], script);
+  expect(() => check()).toThrow(/helper@1.2.3.*local build.rs/);
+  cache.reviewedRegistry = digest(
+    JSON.stringify([
+      'release',
+      plan.options,
+      plan.addon,
+      ['manifest'],
+      'original',
+      [dep, other],
+    ])
+  );
+  expect(() => check()).not.toThrow();
+  expect(() => check({ ...dep, checksum: digest('replacement') })).toThrow(
+    /reviewedRegistry/
+  );
+  expect(() => check({ ...dep, features: ['second'] })).toThrow(
+    /reviewedRegistry/
+  );
+  expect(() => check(dep, 'changed')).toThrow(/reviewedRegistry/);
+  expect(() => check(dep, 'original', 'changed')).toThrow(/reviewedRegistry/);
+});
+
+it('refuses to seal an artifact that embeds a transient build directory', () => {
+  const cache = localArtifacts(
+    root,
+    'dist/selected',
+    '-compiled',
+    'native',
+    ['addon.node'],
+    () => 'key'
+  );
+  cache.check();
+  writeFileSync(join(snapshot, 'addon.node'), '/tmp/nx-rust-task-AbC123/out');
+  expect(() =>
+    cache.seal(snapshot, '/private/tmp/nx-rust-task-AbC123')
+  ).toThrow(/temporary build path/);
+});
 
 it('preserves the Web receipt format and rejects changes after restoration', () => {
   const files = wasmFiles('demo');

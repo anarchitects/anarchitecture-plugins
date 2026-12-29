@@ -14,6 +14,16 @@ export interface CachePlan {
   dependencies: TargetConfiguration['dependsOn'];
 }
 
+export interface AddonCachePlan extends CachePlan {
+  sharedInputs: string[];
+  reviewedRegistry: string;
+  addon: string;
+  declarations: string[];
+  packageJson: string;
+}
+
+export type CompilePlan = CachedBuild | AddonCachePlan;
+
 export interface WasmCachePlan extends CachePlan {
   library: string;
   target: 'wasm32-unknown-unknown';
@@ -23,7 +33,7 @@ export interface WasmCachePlan extends CachePlan {
 // A cache hit skips the executor. Compute live inputs before lookup and
 // verify the result in the public build before any consumer can use it.
 export function localCacheTargets(
-  plan: WasmCachePlan | CachedBuild
+  plan: WasmCachePlan | CompilePlan
 ): Record<string, TargetConfiguration> {
   const { build, outputPath, dependencies, options } = plan;
   const staged = 'sharedInputs' in plan;
@@ -32,9 +42,12 @@ export function localCacheTargets(
   const output = '{workspaceRoot}/' + outputPath;
   const stage = {
     executor: name + ':stage',
-    inputs: (staged ? plan.sharedInputs : []).map(
-      (file) => '{workspaceRoot}/' + file
-    ),
+    inputs: ('addon' in plan
+      ? [...plan.sharedInputs, ...plan.declarations, plan.packageJson]
+      : staged
+      ? plan.sharedInputs
+      : []
+    ).map((file) => '{workspaceRoot}/' + file),
     cache: false,
   };
   return {

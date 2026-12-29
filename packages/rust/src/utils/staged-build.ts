@@ -1,7 +1,9 @@
-import { constants, copyFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { constants, copyFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, dirname, join } from 'node:path';
 import { compilerArtifacts, type Artifact } from './artifacts';
-import type { CachePlan } from './local-policy';
+import { registryEnvironment } from './registry';
+import type { CachePlan, CompilePlan } from './local-policy';
 import type { CargoMember } from './cargo';
 import { validateBuildOptions } from './command';
 import { artifactName, rustHost, type Host } from './host';
@@ -21,6 +23,7 @@ interface Mapping {
 
 export interface CachedBuild extends Mapping, CachePlan {
   sharedInputs: string[];
+  reviewedRegistry?: string;
 }
 
 export type StagePlan = Mapping | CachedBuild;
@@ -100,21 +103,51 @@ export function stagedBuild(
   };
 }
 
-export function stagedCache(root: string, plan: CachedBuild) {
+export function stagedCache(root: string, plan: CompilePlan) {
   const cwd = dirname(join(root, plan.workspaceManifest));
+  const addon = 'addon' in plan;
+  function key() {
+    const env = localEnvironment(cwd, 'staged');
+    if (!plan.reviewedRegistry) return bindingInputs(root, plan, env);
+    const scratch = mkdtempSync(join(tmpdir(), 'nx-rust-inputs-'));
+    try {
+      return bindingInputs(root, plan, env, registryEnvironment(env, scratch));
+    } finally {
+      rmSync(scratch, { recursive: true, force: true, maxRetries: 3 });
+    }
+  }
   return localArtifacts(
     root,
     plan.outputPath,
     '-compiled',
-    'stageBuilds',
-    plan.artifacts.map((a) => a.file),
-    () => bindingInputs(root, plan, localEnvironment(cwd, 'staged')),
-    new Set(
-      plan.artifacts
-        .filter((a) => a.kind === 'bin' || a.kind === 'example')
-        .map((a) => a.file)
-    )
+    addon ? 'nodeApi.native' : 'stageBuilds',
+    addon
+      ? [plan.addon, ...plan.declarations.map((file) => basename(file))]
+      : plan.artifacts.map((a) => a.file),
+    key,
+    addon
+      ? undefined
+      : new Set(
+          plan.artifacts
+            .filter((a) => a.kind === 'bin' || a.kind === 'example')
+            .map((a) => a.file)
+        )
   );
+}
+
+// A helper can be invoked directly. Check the actual isolated compilation
+// environment before allowing Cargo to execute any reviewed dependency code.
+export function compileEnvironment(
+  root: string,
+  cwd: string,
+  plan: CompilePlan,
+  scratch: string
+) {
+  const env = localEnvironment(cwd, 'staged');
+  if (!plan.reviewedRegistry) return env;
+  const isolated = registryEnvironment(env, scratch);
+  stagedCache(root, plan).verifyKey(bindingInputs(root, plan, env, isolated));
+  return isolated;
 }
 
 export function stageArtifacts(
@@ -159,12 +192,10 @@ export function stageArtifacts(
           constants.COPYFILE_EXCL
         );
       }
-      if (cache)
-        writeFileSync(
-          join(reservation.pending, receipt),
-          cache.signature(reservation.pending),
-          { flag: 'wx' }
-        );
+      cache?.seal(
+        reservation.pending,
+        'reviewedRegistry' in plan ? scratch : undefined
+      );
       reservation.commit();
     },
   };

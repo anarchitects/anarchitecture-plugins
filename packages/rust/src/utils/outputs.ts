@@ -1,4 +1,4 @@
-import type { CachedBuild, StagePlan } from './staged-build';
+import type { StagePlan } from './staged-build';
 import type {
   CreateDependenciesContext,
   TargetConfiguration,
@@ -6,7 +6,11 @@ import type {
 import { lstatSync, realpathSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
-import { localCacheTargets, type WasmCachePlan } from './local-policy';
+import {
+  localCacheTargets,
+  type CompilePlan,
+  type WasmCachePlan,
+} from './local-policy';
 import { stageTargets } from './native';
 import { cachePolicy } from './cache';
 import { inside, name, type Action } from './options';
@@ -168,7 +172,7 @@ export function outputValidator(context: CreateDependenciesContext) {
         );
     }
   }
-  function checkLocalCache(source: string, plan: WasmCachePlan | CachedBuild) {
+  function checkLocalCache(source: string, plan: WasmCachePlan | CompilePlan) {
     const project = projects[source];
     for (const [key, policy] of Object.entries(localCacheTargets(plan))) {
       const actual = project.targets?.[key];
@@ -178,7 +182,11 @@ export function outputValidator(context: CreateDependenciesContext) {
             ':' +
             key +
             ' requires the fixed ' +
-            ('sharedInputs' in plan ? 'stageBuilds' : 'WASM') +
+            ('addon' in plan
+              ? 'nodeApi.native'
+              : 'sharedInputs' in plan
+              ? 'stageBuilds'
+              : 'WASM') +
             ' localCache policy. Check targetDefaults and competing plugins.'
         );
       for (const { path } of outputRoots(root, project.root, source, policy)) {
@@ -248,6 +256,11 @@ export function outputValidator(context: CreateDependenciesContext) {
     }
     const native = metadata?.nxRust?.nodeTasks?.native;
     if (native?.build === target) {
+      if (native.cache) {
+        if (target !== native.cache.build + '-compile')
+          throw new Error('Inconsistent native cache ownership.');
+        return checkLocalCache(source, native.cache);
+      }
       if (
         resolved?.cache ||
         !isDeepStrictEqual(resolved?.outputs, [

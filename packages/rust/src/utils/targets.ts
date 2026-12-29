@@ -12,6 +12,7 @@ import {
   type Action,
 } from './options';
 import {
+  type NativePlan,
   validateSharedInputs,
   nativePlan,
   packageIdentity,
@@ -124,6 +125,9 @@ export function inferTargets(
           workspaceManifest: cargo.workspaceManifest,
           dependencies: targets[target].dependsOn,
           sharedInputs,
+          ...(config.localCache.reviewedRegistry && {
+            reviewedRegistry: config.localCache.reviewedRegistry,
+          }),
         };
         staged[compile] = cache;
         delete actions[target];
@@ -307,24 +311,65 @@ function inferBindingTasks(
         `${context}: native needs its own enabled build target. Rename the build, or remove native to use an explicit producer or cacheBuilds.`
       );
     }
-    const native = nativePlan(
+    const compile = config.localCache ? build + '-compile' : build;
+    if (config.localCache) {
+      for (const helper of [compile, build + '-check']) {
+        checkClaim(helper);
+        if (
+          inferred.has(helper) ||
+          owner.explicit.has(helper) ||
+          Object.hasOwn(targets, helper)
+        )
+          throw new Error(
+            context +
+              ': ' +
+              helper +
+              ' is already owned. Rename the Node-API build.'
+          );
+      }
+    }
+    const native: NativePlan = nativePlan(
       config,
-      build,
+      compile,
       member.root,
       member.nodeApi.pkg.id,
       test,
       member.cargo.workspaceManifest,
       member.nodeApi.options.packageJson
     );
-    cargoTarget(build, config.profile === 'release' ? 'buildRelease' : 'build');
-    const task = targets[build];
-    task.options = native.options;
-    task.outputs = ['{workspaceRoot}/' + native.outputPath];
-    task.inputs = [
-      ...(task.inputs ?? []),
-      ...native.declarations.map((file) => '{workspaceRoot}/' + file),
-    ];
-    task.metadata = {
+    cargoTarget(
+      compile,
+      config.profile === 'release' ? 'buildRelease' : 'build'
+    );
+    const task = targets[compile];
+    if (config.localCache) {
+      const { sharedInputs = [], reviewedRegistry } = config.localCache;
+      validateSharedInputs(sharedInputs, 'nodeApi.native.localCache');
+      native.cache = {
+        build,
+        sharedInputs,
+        reviewedRegistry,
+        manifest: member.file,
+        workspaceManifest: member.cargo.workspaceManifest,
+        dependencies: task.dependsOn,
+        profile: 'release',
+        addon: native.addon,
+        declarations: native.declarations,
+        packageJson: member.nodeApi.options.packageJson,
+        outputPath: native.outputPath,
+        packageId: native.packageId,
+        options: native.options,
+      };
+      Object.assign(targets, localCacheTargets(native.cache));
+    } else {
+      task.options = native.options;
+      task.outputs = ['{workspaceRoot}/' + native.outputPath];
+      task.inputs = [
+        ...(task.inputs ?? []),
+        ...native.declarations.map((file) => '{workspaceRoot}/' + file),
+      ];
+    }
+    targets[build].metadata = {
       technologies: ['rust', 'node'],
       description:
         'Build and stage the Node-API addon and selected declarations.',

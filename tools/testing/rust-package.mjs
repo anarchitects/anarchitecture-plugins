@@ -23,6 +23,7 @@ import { setImmediate } from 'node:timers/promises';
 import { packageArchive } from './package-archive.mjs';
 import { verifyGraph, workspace } from './rust-graph.mjs';
 import { provisionRegistry, verifyNative } from './rust-native.mjs';
+import { verifyRegistry } from './rust-registry.mjs';
 import { verifyModeling } from './rust-modeling.mjs';
 import { verifyGovernance } from './rust-governance.mjs';
 import { verifyModelingBrowser } from './rust-wasm-modeling.mjs';
@@ -473,7 +474,9 @@ function verify(archive, nx, yarn, full) {
       ? ['nested', 'split']
       : wasm
       ? ['web', 'shared']
-      : ['native']) {
+      : governance
+      ? ['native']
+      : ['native', 'registry']) {
       const dir = root + '-' + layout;
       mkdirSync(dir);
       symlinkSync(join(root, 'node_modules'), join(dir, 'node_modules'), 'dir');
@@ -493,6 +496,7 @@ function verify(archive, nx, yarn, full) {
       else if (wasm) verifyWasm(ws, plugin, localEnv);
       else if (governance) verifyGovernance(ws, plugin);
       else if (modeling) verifyModeling(ws, plugin, layout);
+      else if (layout === 'registry') verifyRegistry(ws, plugin, localEnv);
       else verifyNative(ws, plugin, home, localEnv);
     }
     return;
