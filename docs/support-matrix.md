@@ -1,7 +1,8 @@
 # Plugin Support Matrix
 
-This matrix describes the next release built from this branch. The workspace
-pins Nx **24.1.0**. Packed consumer checks use separate host versions.
+This matrix describes the next release built from this branch. The
+[root manifest](../package.json) pins the workspace Nx version. Packed consumer
+checks use separate host versions.
 
 | Plugin                                | Nx / `@nx/devkit`              | TypeScript    | TypeORM |
 | ------------------------------------- | ------------------------------ | ------------- | ------- |
@@ -32,6 +33,10 @@ installing a newer devkit underneath an older Nx host.
 Nx 19.0, but use `createNodesFromFiles` / `createNodesV2`, introduced in Nx 19.2.
 Their minimum is now 19.2.0. Upgrade older hosts before installing the next
 release. This requires release notes and breaking-change version treatment.
+
+The [portability and compatibility ADR](adr/adr-plugin-portability-and-compatibility.md)
+sets coverage goals for all plugins. Use the ranges and tested
+combinations in this matrix when choosing a plugin version.
 
 ## Rust plugin
 
