@@ -86,6 +86,8 @@ export interface RustMemberOptions {
 
 export interface RustPluginOptions {
   workspaceManifests?: string[];
+  /** Ignore caller rustc flags and wrappers during Cargo discovery only. */
+  isolateDiscovery?: boolean;
   members?: Record<string, RustMemberOptions>;
   targetNames?: TargetNames;
 }
@@ -192,7 +194,17 @@ export function selectors(
   files: readonly string[],
   options: RustPluginOptions
 ) {
-  fields(options, 'nx-rust', ['workspaceManifests', 'members', 'targetNames']);
+  fields(options, 'nx-rust', [
+    'workspaceManifests',
+    'isolateDiscovery',
+    'members',
+    'targetNames',
+  ]);
+  if (
+    options.isolateDiscovery !== undefined &&
+    typeof options.isolateDiscovery !== 'boolean'
+  )
+    throw new Error('nx-rust.isolateDiscovery must be a boolean');
   const { workspaceManifests, members = {}, targetNames = {} } = options;
   validateTargets('targetNames', targetNames);
   const candidates = new Map<string, string>();
