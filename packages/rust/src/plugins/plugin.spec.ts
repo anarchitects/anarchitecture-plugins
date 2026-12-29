@@ -2,6 +2,7 @@ import childProcess = require('node:child_process');
 import type {
   CreateDependenciesContext,
   ProjectConfiguration,
+  TargetConfiguration,
 } from '@nx/devkit';
 import {
   mkdirSync,
@@ -1483,6 +1484,73 @@ describe('opt-in binding discovery', () => {
     noDefaultFeatures: true,
     features: ['selected'],
   };
+
+  describe('Vitest coverage beside a nested native addon', () => {
+    const addon = 'bindings/napi/dist/native';
+    const key = 'coverage.reportsDirectory';
+    const coverage = '../coverage/js';
+    const overlap = /node-build.*overlaps distribution:test/;
+
+    async function withCoverage(options: Record<string, unknown>) {
+      const file = 'js/bindings/napi/Cargo.toml';
+      write(file);
+      const data = binding();
+      data.packages[0].manifest_path = join(root, file);
+      output = JSON.stringify(data);
+      const { projects, edges } = await graph(
+        {
+          members: {
+            [file]: {
+              nodeApi: {
+                packageJson,
+                native: { ...native, outputPath: 'js/' + addon },
+              },
+            },
+          },
+        },
+        [...files, file]
+      );
+      const test: TargetConfiguration = {
+        outputs: [
+          '{projectRoot}/{options.coverage.reportsDirectory}',
+          '{projectRoot}/test-output/vitest/coverage',
+        ],
+        options,
+      };
+      projects.distribution = { root: 'js', targets: { test } };
+      return { test, edges };
+    }
+
+    it.each([
+      ['literal', (path: string) => ({ [key]: path })],
+      ['nested', (path: string) => ({ coverage: { reportsDirectory: path } })],
+    ] as const)(
+      'checks %s paths in defaults and configurations',
+      async (_, option) => {
+        const { test, edges } = await withCoverage(option(coverage));
+        expect(edges).not.toThrow();
+        test.configurations = { ci: option('tmp/../' + addon) };
+        expect(edges).toThrow(overlap);
+      }
+    );
+
+    it.each([
+      ['collision', { [key]: addon }],
+      [
+        'conflicting paths',
+        { [key]: coverage, coverage: { reportsDirectory: addon } },
+      ],
+      ['non-string', { [key]: [coverage] }],
+      [
+        'inherited value',
+        { coverage: Object.create({ reportsDirectory: coverage }) },
+      ],
+      ['missing value', {}],
+    ] as const)('rejects unsafe output claims (%s)', async (_, options) => {
+      const { edges } = await withCoverage(options);
+      expect(edges).toThrow(overlap);
+    });
+  });
 
   it('reserves one local copy target with independent verification', async () => {
     const { targets, edges } = await scheduled(
