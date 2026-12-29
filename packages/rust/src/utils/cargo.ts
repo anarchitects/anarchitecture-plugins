@@ -17,6 +17,7 @@ export interface CargoMember extends CargoPackage {
   dependencies: (CargoPackage & {
     devOnly: boolean;
     normal: boolean;
+    normalTargets: (string | null)[];
     dependencyName: string;
     alias?: string;
   })[];
@@ -235,10 +236,14 @@ function parseWorkspace(data: unknown, manifest: string): CargoMember[] {
           dep.dep_kinds.every(supportedCondition),
         `missing or unsupported dependency conditions for ${node.id} -> ${pkg.id}`
       );
+      const normalTargets = dep.dep_kinds
+        .filter((condition) => condition.kind === null)
+        .map((condition) => condition.target);
       return {
         ...pkg,
         dependencyName: dep.name,
-        normal: dep.dep_kinds.some((condition) => condition.kind === null),
+        normal: normalTargets.length > 0,
+        normalTargets,
         devOnly: dep.dep_kinds.every((condition) => condition.kind === 'dev'),
       };
     });

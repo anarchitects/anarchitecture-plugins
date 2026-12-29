@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cpSync, readFileSync, statSync } from 'node:fs';
+import { cpSync, existsSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { verifyCache } from './rust-wasm-cache.mjs';
@@ -16,7 +16,8 @@ const text = (path) => readFileSync(path, 'utf8');
 const fixture = (file) => join(import.meta.dirname, file);
 const needs = (project, target) => ({ projects: [project], target });
 
-function sources({ root, write, cargo }, binding) {
+function sources(ws, binding) {
+  const { root, write } = ws;
   const copy = (from, to) =>
     cpSync(fixture(from), join(root, to), {
       recursive: true,
@@ -39,11 +40,15 @@ function sources({ root, write, cargo }, binding) {
       'engine.workspace = true'
     )
   );
+  bindingWorkspace(ws, [native, binding]);
+}
+
+function bindingWorkspace({ root, write, cargo }, bindings) {
   write(
     'Cargo.toml',
     `[workspace]
 resolver = "3"
-members = ${JSON.stringify([engine, native, binding])}
+members = ${JSON.stringify([engine, ...bindings])}
 [workspace.dependencies]
 engine = { path = "${engine}" }
 ${text(fixture('rust-native/Cargo.toml'))
@@ -71,6 +76,147 @@ ${text(fixture('rust-native/Cargo.toml'))
   );
   cargo('metadata', '--offline', '--format-version', '1');
   assert.deepEqual(packages(text(join(root, 'Cargo.lock'))).sort(), external);
+}
+
+export function verifySharedBinding(ws, plugin) {
+  const { root, write, read, graph, localGraph, check } = ws;
+  const binding = owner + '/bindings/shared';
+  const member = JSON.parse(
+    text(join(root, 'node_modules', plugin, 'README.md'))
+      .split('## Share one binding member')[1]
+      .split('```json\n')[1]
+      .split('\n```')[0]
+  );
+  write(member.nodeApi.packageJson, { name: '@sample/example' });
+  write(owner + '/project.json', { name: dist });
+  write(engine + '/Cargo.toml', text(fixture('rust-wasm/rust/Cargo.toml')));
+  write(engine + '/src/lib.rs', text(fixture('rust-wasm/rust/src/lib.rs')));
+  write(
+    binding + '/Cargo.toml',
+    text(fixture('rust-wasm/bindings/wasm/Cargo.toml')).replace(
+      'wasm-bindgen =',
+      `[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+napi.workspace = true
+napi-derive.workspace = true
+[build-dependencies]
+napi-build.workspace = true
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen =`
+    )
+  );
+  write(
+    binding + '/build.rs',
+    `fn main() {
+    if std::env::var("CARGO_CFG_TARGET_ARCH").unwrap() != "wasm32" {
+        napi_build::setup();
+    }
+}`
+  );
+  write(
+    binding + '/src/lib.rs',
+    `#[cfg_attr(target_arch = "wasm32", wasm_bindgen::prelude::wasm_bindgen)]
+#[cfg_attr(not(target_arch = "wasm32"), napi_derive::napi)]
+pub fn answer(input: u32) -> u32 { engine::answer(input) }`
+  );
+  bindingWorkspace(ws, [binding]);
+  const config = {
+    plugins: [
+      {
+        plugin,
+        options: {
+          members: {
+            [engine + '/Cargo.toml']: { projectName: 'semantic' },
+            [binding + '/Cargo.toml']: member,
+          },
+        },
+      },
+    ],
+  };
+  write('nx.json', config);
+  const project = member.projectName;
+  const g = graph();
+  const edges = localGraph(g);
+  assert.deepEqual(edges[dist], [project]);
+  assert.deepEqual(edges[project], ['semantic']);
+  const lock = text(join(root, 'Cargo.lock'));
+  write('dist/example/package.json', { type: 'module' });
+  const addon = join(root, 'dist/example/native/example.node');
+  const binary = join(root, 'dist/example/browser/example_web_bg.wasm');
+  const run = (...tasks) =>
+    check(
+      [
+        'run-many',
+        '-p',
+        project,
+        '-t',
+        ...tasks,
+        '--parallel=2',
+        '--output-style=static',
+      ],
+      0
+    );
+  run('node-build');
+  assert(!existsSync(binary));
+  const first = statSync(addon).mtimeMs;
+  run('wasm-build');
+  assert.equal(statSync(addon).mtimeMs, first);
+  assert(existsSync(binary));
+  const localStage = process.platform === 'darwin' && process.arch === 'arm64';
+  if (localStage) {
+    member.nodeApi.native.localStage = { outputPath: 'dist/example/restored' };
+    write('nx.json', config);
+  }
+  run('node-build', 'wasm-build');
+  const trace = read('trace.json');
+  const [a, b] = ['node-build', 'wasm-build'].map((task) => {
+    const event = trace.find(
+      (e) => e.ph === 'X' && e.name === project + ':' + task
+    );
+    assert.equal(event.args.status, 'success');
+    return event;
+  });
+  assert(
+    a.tid !== b.tid && a.ts < b.ts + b.dur && b.ts < a.ts + a.dur,
+    'Expected concurrent binding builds'
+  );
+  if (localStage) {
+    const restored = join(root, 'dist/example/restored/example.node');
+    const web = statSync(binary).mtimeMs;
+    run('node-stage');
+    rmSync(restored);
+    run('node-stage');
+    const copy = read('trace.json').find(
+      (e) => e.ph === 'X' && e.name === project + ':node-stage-copy'
+    );
+    assert.equal(copy.args.status, 'local-cache');
+    assert.deepEqual(readFileSync(restored), readFileSync(addon));
+    assert.equal(statSync(binary).mtimeMs, web);
+    console.log(
+      'Verified local native restore leaves the WASM output untouched'
+    );
+  }
+  execFileSync(
+    process.execPath,
+    [
+      '--input-type=module',
+      '-e',
+      `
+    import {createRequire} from 'node:module';
+    import {readFileSync} from 'node:fs';
+    import assert from 'node:assert/strict';
+    import {initSync, answer} from './browser/example_web.js';
+    initSync({module: readFileSync('./browser/example_web_bg.wasm')});
+    const native = createRequire(import.meta.url)('./native/example.node');
+    assert.equal(native.answer(41),42);
+    assert.equal(answer(41),42);
+  `,
+    ],
+    { cwd: join(root, 'dist/example') }
+  );
+  assert.equal(text(join(root, 'Cargo.lock')), lock);
+  console.log(
+    'Verified independent and parallel Node-API and WASM builds from one cdylib'
+  );
 }
 
 function configure({ root, write }, plugin, binding) {

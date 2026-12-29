@@ -454,8 +454,9 @@ running the binding tool or requiring the WASM target to be installed.
   Your package controls its loader, initialization, declarations and exports.
 - To move the adapter to `bridges/web`, update the member key and Cargo
   paths while keeping the Nx name and distribution mapping. An explicit
-  Nx name must agree with `projectName`. Keep Node-API and browser bindings
-  on separate members. WASI targets are outside this browser integration.
+  Nx name must agree with `projectName`. Node-API and browser bindings can
+  use separate crates or [share one member](#share-one-binding-member).
+  WASI targets are outside this browser integration.
 - Omit `wasm` or set it to `false` for ordinary Cargo discovery. Set the
   member's `enabled` to `false` to skip that member entirely.
 
@@ -962,6 +963,55 @@ After an export map change, rebuild the snapshot because the package
 manifest is a build input. Test the packed archive in a clean app without
 build tools. To roll back the app, restore its source, dependency pins
 and lockfile together, reinstall and start a fresh process.
+
+## Share one binding member
+
+When a private `cdylib` exposes the same operations to Node and the browser,
+put both mappings on one entry in `options.members`. Versions through
+`0.0.4` require separate members or an explicit producer for one platform.
+The example below is the value for your binding's `Cargo.toml` key.
+
+```json
+{
+  "projectName": "example-binding",
+  "nodeApi": {
+    "packageJson": "packages/example/package.json",
+    "semanticManifest": "packages/example/rust/Cargo.toml",
+    "native": {
+      "profile": "release",
+      "addon": "example.node",
+      "outputPath": "dist/example/native"
+    }
+  },
+  "wasm": {
+    "packageJson": "packages/example/package.json",
+    "semanticManifest": "packages/example/rust/Cargo.toml",
+    "outputPath": "dist/example/browser",
+    "execution": { "profile": "release" }
+  }
+}
+```
+
+Both mappings must resolve to the same npm package and local semantic
+crate. Make that dependency available on both platforms. Put `napi` and
+`napi-derive` under `[target.'cfg(not(target_arch = "wasm32"))'.dependencies]`
+and `wasm-bindgen` under `[target.'cfg(target_arch = "wasm32")'.dependencies]`.
+Use the corresponding Rust conditions on the exports. In `build.rs`, call
+`napi_build::setup()` only when `CARGO_CFG_TARGET_ARCH` differs from
+`wasm32`. Discovery checks the resolved dependencies for those two specific
+conditions. It does not inspect Rust source or execute the build script.
+
+Run `yarn nx show project example-binding --json` to see both records in
+`metadata.nxRust`. Run `yarn nx run-many -p example-binding -t node-build wasm-build --parallel=2`
+to produce both outputs. Use distinct task names and disjoint output
+directories. Both builds are uncached by default. Keep WASM `localCache`
+off for crates with a local build script. An edit to the shared source
+affects one Nx project and can rebuild both products.
+
+To keep an explicit native producer, omit `nodeApi.native` and
+`nodeApi.tasks`. This retains Node-API metadata while WASM execution stays
+independent. Remove either mapping or set it to `false` to return to a
+single binding.
 
 ## Migrate and roll back
 

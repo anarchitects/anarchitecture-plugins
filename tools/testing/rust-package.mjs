@@ -27,7 +27,7 @@ import { verifyModeling } from './rust-modeling.mjs';
 import { verifyGovernance } from './rust-governance.mjs';
 import { verifyModelingBrowser } from './rust-wasm-modeling.mjs';
 import { verifyWasm } from './rust-wasm.mjs';
-import { verifyBrowser } from './rust-wasm-browser.mjs';
+import { verifyBrowser, verifySharedBinding } from './rust-wasm-browser.mjs';
 
 const modeling = process.argv.includes('--modeling');
 const governance = process.argv.includes('--governance');
@@ -471,7 +471,9 @@ function verify(archive, nx, yarn, full) {
       ? ['nested']
       : modeling || browser
       ? ['nested', 'split']
-      : [wasm ? 'web' : 'native']) {
+      : wasm
+      ? ['web', 'shared']
+      : ['native']) {
       const dir = root + '-' + layout;
       mkdirSync(dir);
       symlinkSync(join(root, 'node_modules'), join(dir, 'node_modules'), 'dir');
@@ -487,6 +489,7 @@ function verify(archive, nx, yarn, full) {
       if (modelingBrowser) verifyModelingBrowser(ws, plugin);
       else if (browser)
         verifyBrowser(ws, plugin, layout, cache ? localEnv : undefined);
+      else if (layout === 'shared') verifySharedBinding(ws, plugin);
       else if (wasm) verifyWasm(ws, plugin, localEnv);
       else if (governance) verifyGovernance(ws, plugin);
       else if (modeling) verifyModeling(ws, plugin, layout);

@@ -274,11 +274,14 @@ For WASM execution changes, provision the `wasm32-unknown-unknown` standard
 library and the `wasm-bindgen` CLI matching the fixture lockfile. Use
 `PATH` or set `WASM_BINDGEN` to the executable. Provision the crates with
 `cargo fetch --locked --manifest-path tools/testing/rust-wasm/Cargo.toml`.
+Also provision the Node-API crates for the shared binding fixture with
+`cargo fetch --locked --manifest-path tools/testing/rust-native/Cargo.toml`.
 Run `yarn nx run nx-rust:test-wasm` to check the packed plugin, host tests,
-generated web files and failure handling. Cargo runs offline in the test.
+generated web files, failure handling and independent and concurrent
+Node-API and WASM builds from one crate. Cargo runs offline in the test.
 
 For the [browser composition check](docs/support-matrix.md#browser-wasm-in-the-source-build),
-also provision the Node-API crates below. With the WASM-capable compiler on
+use the same crates. With the WASM-capable compiler on
 `PATH` and an interactive Safari session available, run
 `yarn nx run nx-rust:test-wasm-browser`. It opens one local page per layout.
 The test bypasses the disposable consumer's cache to measure actual task
