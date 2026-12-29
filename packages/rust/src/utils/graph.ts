@@ -272,19 +272,22 @@ export function localEdges(
       source,
       (wasm ?? nodeApi).distribution
     );
-    const tasks = wasmTasks ?? nodeTasks;
-    if (!tasks) continue;
-    checkBindingTasks(
-      context,
-      source,
-      owner,
-      wasm ? 'wasm' : 'nodeApi',
-      tasks,
-      registrations ?? [provider]
-    );
-    if (wasm) {
+    if (!wasmTasks && !nodeTasks) continue;
+    const providers = registrations ?? [provider];
+    if (nodeTasks)
+      checkBindingTasks(
+        context,
+        source,
+        owner,
+        'nodeApi',
+        nodeTasks,
+        providers
+      );
+    if (wasmTasks) {
+      checkBindingTasks(context, source, owner, 'wasm', wasmTasks, providers);
       wasmBindings.set(source, owner);
-      if (tasks.artifact) checkWasm(source, tasks.artifact, wasm.outputPath);
+      if (wasmTasks.artifact)
+        checkWasm(source, wasmTasks.artifact, wasm.outputPath);
     } else if (
       edges.some((edge) => edge.source === source && edge.target === owner)
     ) {

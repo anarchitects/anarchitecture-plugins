@@ -63,7 +63,7 @@ function metadata() {
             {
               name: 'alias',
               pkg: 'opaque-2',
-              dep_kinds: [{ kind: null, target: null }],
+              dep_kinds: [{ kind: null, target: null as string | null }],
             },
           ],
         },
@@ -1107,7 +1107,7 @@ describe('opt-in binding discovery', () => {
       expect(edges).toThrow(/cycle.*wasm.tasks/);
     });
 
-    it('honors disabled members and rejects two binding modes on one crate', async () => {
+    it('honors disabled members and requires both runtimes for shared bindings', async () => {
       const disabled = { ...wasm, packageJson: 'missing/package.json' };
       expect(
         await nodes({
@@ -1116,7 +1116,7 @@ describe('opt-in binding discovery', () => {
       ).toHaveLength(1);
       expect(() =>
         nodes({ members: { [manifest]: { wasm, nodeApi: { packageJson } } } })
-      ).toThrow(/separate members/);
+      ).toThrow(/direct normal napi/);
     });
 
     it.each([
@@ -1184,6 +1184,241 @@ describe('opt-in binding discovery', () => {
       Object.assign(dep, { dep_kinds: [{ kind: 'dev', target: null }] });
       output = JSON.stringify(data);
       expect(() => nodes(active)).toThrow(/direct normal wasm-bindgen/);
+    });
+  });
+
+  describe('shared Node-API and browser binding', () => {
+    const host = 'cfg(not(target_arch = "wasm32"))';
+    const web = 'cfg(target_arch = "wasm32")';
+    const nodeApi = { packageJson, semanticManifest: nested };
+    const wasm = { packageJson, outputPath: 'dist/web' };
+    function shared(
+      nodeTarget: string | null = host,
+      webTarget: string | null = web
+    ) {
+      const data = binding();
+      const runtime = {
+        ...binding('wasm-bindgen').packages[2],
+        id: 'web-runtime',
+      };
+      data.packages.push(runtime);
+      const [parent] = data.resolve.nodes;
+      parent.dependencies.push(runtime.id);
+      parent.deps[1].dep_kinds = [{ kind: null, target: nodeTarget }];
+      parent.deps.push({
+        name: 'wasm_bindgen',
+        pkg: runtime.id,
+        dep_kinds: [{ kind: null, target: webTarget }],
+      });
+      data.resolve.nodes.push({ id: runtime.id, dependencies: [], deps: [] });
+      return data;
+    }
+    beforeEach(() => {
+      output = JSON.stringify(shared());
+    });
+
+    it('can leave either or both bindings unscheduled', async () => {
+      const { projects, edges } = await graph({
+        members: { [manifest]: { nodeApi, wasm } },
+      });
+      projects.distribution = { root: 'js' };
+      const info = projects['rust-parent'].metadata?.nxRust;
+      expect(info.nodeApi.semantic).toEqual(info.wasm.semantic);
+      expect(info).not.toHaveProperty('nodeTasks');
+      expect(info).not.toHaveProperty('wasmTasks');
+      expect(edges()).toHaveLength(1);
+      const active = await graph({
+        members: { [manifest]: { nodeApi: { ...nodeApi, native }, wasm } },
+      });
+      active.projects.distribution = { root: 'js' };
+      expect(active.projects['rust-parent'].targets).not.toHaveProperty(
+        'wasm-build'
+      );
+      expect(active.edges()).toHaveLength(2);
+    });
+
+    it('keeps both records and only schedules the opted-in web producer', async () => {
+      const { projects, edges } = await graph({
+        members: { [manifest]: { nodeApi, wasm: { ...wasm, execution: {} } } },
+      });
+      projects.distribution = { root: 'js' };
+      const { metadata, targets } = projects['rust-parent'];
+      expect(metadata?.nxRust.wasm).toMatchObject(metadata?.nxRust.nodeApi);
+      expect(metadata?.nxRust).not.toHaveProperty('nodeTasks');
+      expect(targets).not.toHaveProperty('node-build');
+      expect(targets?.['wasm-build'].outputs).toEqual([
+        '{workspaceRoot}/dist/web',
+      ]);
+      expect(edges()).toHaveLength(2);
+      expect(spawn).toHaveBeenCalledTimes(2);
+    });
+
+    it('validates both plans, deduplicates edges and rejects cycles', async () => {
+      const { projects, edges } = await graph({
+        members: {
+          [manifest]: {
+            nodeApi: { ...nodeApi, native },
+            wasm: { ...wasm, execution: {} },
+          },
+        },
+      });
+      projects.distribution = { root: 'js' };
+      const { metadata, targets } = projects['rust-parent'];
+      expect(metadata?.nxRust).toMatchObject({
+        nodeTasks: { native: { build: 'node-build' } },
+        wasmTasks: { execution: { build: 'wasm-build' } },
+        actions: { 'node-build': 'buildRelease', 'wasm-build': 'build' },
+      });
+      expect(
+        (await edges()).map(({ source, target }) => [source, target])
+      ).toEqual([
+        ['rust-parent', 'rust-lib'],
+        ['distribution', 'rust-parent'],
+      ]);
+      if (!targets) throw new Error('Expected binding targets');
+      for (const key of ['node-prepare', 'wasm-prepare']) {
+        targets[key].cache = true;
+        expect(edges).toThrow(/conflicts with the binding task/);
+        targets[key].cache = false;
+      }
+      projects['rust-lib'].implicitDependencies = ['distribution'];
+      expect(edges).toThrow(/cycle/);
+    });
+
+    it.each([
+      [web, host],
+      [null, web],
+      [host, null],
+      [host, host],
+    ])('rejects incompatible target conditions %s and %s', (a, b) => {
+      output = JSON.stringify(shared(a, b));
+      expect(() =>
+        nodes({ members: { [manifest]: { nodeApi, wasm } } })
+      ).toThrow(/target_arch/);
+    });
+
+    it('rejects different semantic owners even with a common distribution', () => {
+      const data = shared();
+      const file = 'other/Cargo.toml';
+      write(file);
+      write('other/project.json', '{"name":"other"}');
+      data.packages.push({
+        ...data.packages[1],
+        name: 'other',
+        id: 'other',
+        manifest_path: join(root, file),
+      });
+      const [parent] = data.resolve.nodes;
+      parent.dependencies.push('other');
+      parent.deps.push({ ...parent.deps[0], pkg: 'other', name: 'other' });
+      data.resolve.nodes.push({ id: 'other', dependencies: [], deps: [] });
+      output = JSON.stringify(data);
+      expect(() =>
+        nodes({
+          members: {
+            [manifest]: { nodeApi, wasm: { ...wasm, semanticManifest: file } },
+          },
+        })
+      ).toThrow(/same semanticManifest and packageJson/);
+    });
+
+    it('keeps cache helpers independent and reserves their targets and outputs', async () => {
+      const webPlan = { ...wasm, execution: { localCache: true } };
+      const staged = {
+        ...nodeApi,
+        native: { ...native, localStage: { outputPath: 'dist/selected' } },
+      };
+      const { projects, edges } = await graph({
+        members: { [manifest]: { nodeApi: staged, wasm: webPlan } },
+      });
+      projects.distribution = { root: 'js' };
+      expect(edges()).toHaveLength(2);
+      const { targets } = projects['rust-parent'];
+      expect(targets?.['node-stage-copy'].dependsOn).toEqual([
+        'node-stage-check',
+      ]);
+      expect(targets?.['wasm-build-generate'].dependsOn).toEqual([
+        'wasm-build-check',
+      ]);
+      expect(() =>
+        nodes({
+          members: {
+            [manifest]: {
+              nodeApi: {
+                ...nodeApi,
+                tasks: { producer: 'wasm-build-generate' },
+              },
+              wasm: webPlan,
+            },
+          },
+        })
+      ).toThrow(/both claim wasm-build-generate/);
+      expect(() =>
+        nodes({
+          members: {
+            [manifest]: {
+              nodeApi: staged,
+              wasm: { ...wasm, tasks: { producer: 'node-stage-copy' } },
+            },
+          },
+        })
+      ).toThrow(/both claim node-stage-copy/);
+      const overlap = await graph({
+        members: {
+          [manifest]: {
+            nodeApi: {
+              ...nodeApi,
+              native: { ...native, outputPath: 'dist/web-generated' },
+            },
+            wasm: webPlan,
+          },
+        },
+      });
+      overlap.projects.distribution = { root: 'js' };
+      expect(overlap.edges).toThrow(/overlaps/);
+    });
+
+    it('requires a common distribution and a semantic dependency on both platforms', () => {
+      write('other/package.json', '{"name":"@sample/other"}');
+      expect(() =>
+        nodes({
+          members: {
+            [manifest]: {
+              nodeApi,
+              wasm: { ...wasm, packageJson: 'other/package.json' },
+            },
+          },
+        })
+      ).toThrow(/same semanticManifest and packageJson/);
+      const data = shared();
+      data.resolve.nodes[0].deps[0].dep_kinds = [{ kind: null, target: host }];
+      output = JSON.stringify(data);
+      expect(() =>
+        nodes({ members: { [manifest]: { nodeApi, wasm } } })
+      ).toThrow(/both native and wasm32/);
+    });
+
+    it('rejects shared task names and overlapping native and web directories', () => {
+      expect(() =>
+        nodes({
+          members: {
+            [manifest]: {
+              nodeApi: { ...nodeApi, native },
+              wasm: { ...wasm, execution: {}, tasks: { prepare: 'node-test' } },
+            },
+          },
+        })
+      ).toThrow(/both claim node-test/);
+      expect(() =>
+        nodes({
+          members: {
+            [manifest]: {
+              nodeApi: { ...nodeApi, native },
+              wasm: { ...wasm, outputPath: 'dist/NATIVE/web' },
+            },
+          },
+        })
+      ).toThrow(/overlaps wasm.outputPath/);
     });
   });
 

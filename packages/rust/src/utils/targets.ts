@@ -15,6 +15,9 @@ import { validateBuildOptions } from './command';
 
 type Member = ReturnType<typeof discover>[number];
 type Names = Member['targetNames'];
+type BindingNames = Record<keyof typeof nodeDefaults, string | false> & {
+  producer?: string;
+};
 
 export interface Owner {
   project: string;
@@ -89,32 +92,55 @@ export function inferTargets(
   }
   const node = member.nodeApi?.options;
   const wasm = member.wasm?.options;
-  const bindingTasks =
-    node?.tasks || node?.native || wasm?.tasks || wasm?.execution
-      ? inferBindingTasks(member, owner, targets, cargoTarget, library)
+  const nodeNames =
+    node?.tasks || node?.native
+      ? { ...nodeDefaults, ...node.tasks }
       : undefined;
+  const wasmNames =
+    wasm?.tasks || wasm?.execution
+      ? { ...wasmDefaults, ...(wasm.tasks || {}) }
+      : undefined;
+  const infer = (kind: 'nodeApi' | 'wasm', names: BindingNames) =>
+    inferBindingTasks(
+      kind,
+      names,
+      kind === 'nodeApi' ? wasmNames : nodeNames,
+      member,
+      owner,
+      targets,
+      cargoTarget,
+      library
+    );
   return {
     targets,
     actions,
-    nodeTasks: node && bindingTasks,
-    wasmTasks: wasm && bindingTasks,
+    nodeTasks: nodeNames && infer('nodeApi', nodeNames),
+    wasmTasks: wasmNames && infer('wasm', wasmNames),
   };
 }
 
 // Only the producer owns files. Scheduling aliases never claim another copy.
 function inferBindingTasks(
+  kind: 'wasm' | 'nodeApi',
+  names: BindingNames,
+  other: BindingNames | undefined,
   member: Member,
   owner: Owner,
   targets: Record<string, TargetConfiguration>,
   cargoTarget: (target: string, action: Action) => void,
   library?: string
 ) {
-  const wasm = member.wasm?.options;
-  const kind = wasm ? 'wasm' : 'nodeApi';
+  const { build, test, prepare, producer } = names;
+  // Producers can refer to existing tasks, including generated cache helpers.
+  function checkClaim(target: string | false) {
+    if (target && other && Object.values(other).includes(target))
+      throw new Error(
+        `${member.file}: nodeApi and wasm both claim ${target}. Rename or disable one binding task.`
+      );
+  }
+  Object.values(names).forEach(checkClaim);
+  const wasm = kind === 'wasm' ? member.wasm?.options : undefined;
   const binding = wasm ? 'WASM' : 'Node-API';
-  const { build, test, prepare, producer } = wasm
-    ? { ...wasmDefaults, ...(wasm.tasks || {}) }
-    : { ...nodeDefaults, ...member.nodeApi?.options.tasks };
   const aliases: Record<string, string> = {};
   const inferred = new Set<string>();
   const context = `${member.file} (${owner.project}) ${kind}.tasks`;
@@ -167,7 +193,8 @@ function inferBindingTasks(
     const action = profile === 'release' ? 'buildRelease' : 'build';
     const generate = localCache ? build + '-generate' : build;
     if (localCache) {
-      for (const key of [generate, build + '-check'])
+      for (const key of [generate, build + '-check']) {
+        checkClaim(key);
         if (
           inferred.has(key) ||
           owner.explicit.has(key) ||
@@ -176,6 +203,7 @@ function inferBindingTasks(
           throw new Error(
             context + ': ' + key + ' is already owned. Rename the WASM build.'
           );
+      }
     }
     cargoTarget(generate, action);
     const selection = {
@@ -223,7 +251,7 @@ function inferBindingTasks(
     );
     return { aliases, artifact: build, execution };
   }
-  if (member.nodeApi?.options.native) {
+  if (kind === 'nodeApi' && member.nodeApi?.options.native) {
     const config = member.nodeApi.options.native;
     if (!build || producer || owner.explicit.has(build) || member.selection) {
       throw new Error(
@@ -258,6 +286,7 @@ function inferBindingTasks(
     }
     schedule(prepare, build, 'Wait for binding artifacts before assembly.');
     for (const [key, task] of Object.entries(stageTargets(native))) {
+      checkClaim(key);
       if (owner.explicit.has(key) || Object.hasOwn(targets, key))
         throw new Error(
           context +

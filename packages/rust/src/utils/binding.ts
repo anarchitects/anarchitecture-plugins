@@ -1,5 +1,6 @@
 import { existsSync, lstatSync, realpathSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import type { CargoMember } from './cargo';
 import type { discover } from './discovery';
 import { validateOutputPath } from './native';
 import { nxRelative, inside, manifestPath } from './options';
@@ -12,17 +13,51 @@ export function bindingMetadata(
   member: Member,
   ownerAt: (path: string) => Owner | undefined
 ) {
-  if (member.nodeApi)
-    return {
-      nodeApi: resolveBinding(root, member.nodeApi, ownerAt, 'nodeApi'),
-    };
-  if (!member.wasm) return {};
+  const nodeApi = member.nodeApi
+    ? resolveBinding(root, member.nodeApi, ownerAt, 'nodeApi')
+    : undefined;
+  const wasm = member.wasm
+    ? resolveWasm(root, member, member.wasm, ownerAt)
+    : undefined;
+  if (nodeApi && wasm && member.nodeApi) {
+    if (
+      nodeApi.semantic.manifest !== wasm.semantic.manifest ||
+      nodeApi.distribution.packageJson !== wasm.distribution.packageJson
+    ) {
+      throw new Error(
+        `${member.file}: nodeApi and wasm must resolve to the same semanticManifest and packageJson. Align the owners or use separate members.`
+      );
+    }
+    checkSharedDependencies(
+      member.nodeApi.pkg,
+      join(root, wasm.semantic.manifest),
+      member.file
+    );
+    const native = member.nodeApi.options.native;
+    const webPath = wasm.outputPath.normalize().toLowerCase();
+    for (const output of [native?.outputPath, native?.localStage?.outputPath]) {
+      if (typeof output !== 'string') continue;
+      const nativePath = output.normalize().toLowerCase();
+      if (inside(nativePath, webPath) || inside(webPath, nativePath))
+        throw new Error(
+          `${member.file}: nodeApi output ${output} overlaps wasm.outputPath ${wasm.outputPath}. Choose disjoint directories.`
+        );
+    }
+  }
+  return { ...(nodeApi && { nodeApi }), ...(wasm && { wasm }) };
+}
 
+function resolveWasm(
+  root: string,
+  member: Member,
+  binding: NonNullable<Member['wasm']>,
+  ownerAt: (path: string) => Owner | undefined
+) {
   const {
     outputPath,
     tool = 'wasm-bindgen',
     rustTarget = 'wasm32-unknown-unknown',
-  } = member.wasm.options;
+  } = binding.options;
   validateOutputPath(member.root, outputPath, 'wasm.outputPath');
   // The directory need not exist yet. Never follow a link out of the workspace.
   let directory = root;
@@ -36,13 +71,44 @@ export function bindingMetadata(
       );
   }
   return {
-    wasm: {
-      ...resolveBinding(root, member.wasm, ownerAt, 'wasm'),
-      tool,
-      rustTarget,
-      outputPath,
-    },
+    ...resolveBinding(root, binding, ownerAt, 'wasm'),
+    tool,
+    rustTarget,
+    outputPath,
   };
+}
+
+// Cargo's unfiltered resolve graph contains both runtimes. Only accept the
+// complementary conditions we can verify without probing a host toolchain.
+function checkSharedDependencies(
+  pkg: CargoMember,
+  semantic: string,
+  file: string
+) {
+  const web = 'cfg(target_arch = "wasm32")';
+  const native = 'cfg(not(target_arch = "wasm32"))';
+  for (const dep of pkg.dependencies) {
+    if (!dep.normal) continue;
+    const targets = dep.normalTargets;
+    if (
+      dep.manifest_path === semantic &&
+      !targets.includes(null) &&
+      !(targets.includes(web) && targets.includes(native))
+    )
+      throw new Error(
+        `${file}: the shared semantic dependency ${dep.name} must be available to both native and wasm32 builds.`
+      );
+    const expected =
+      dep.name === 'wasm-bindgen'
+        ? web
+        : dep.name === 'napi' || dep.name === 'napi-derive'
+        ? native
+        : undefined;
+    if (expected && targets.some((target) => target !== expected))
+      throw new Error(
+        `${file}: declare ${dep.name} only under [target.'${expected}'.dependencies] for a shared binding or use separate members.`
+      );
+  }
 }
 
 // Use the member snapshot after all Nx names are known. A dependency's

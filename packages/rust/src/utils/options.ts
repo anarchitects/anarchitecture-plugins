@@ -261,8 +261,6 @@ export function selectors(
         'tasks',
         'execution',
       ]);
-      if (member.nodeApi)
-        throw new Error(`${file}: use separate members for wasm and nodeApi.`);
       const { packageJson, semanticManifest, outputPath, tool, rustTarget } =
         member.wasm;
       validateName(packageJson, context + '.packageJson');
