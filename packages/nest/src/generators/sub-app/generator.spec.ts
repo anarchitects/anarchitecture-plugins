@@ -46,6 +46,8 @@ function runMembers(assertions: string) {
           NX_DAEMON: 'false',
           NX_ISOLATE_PLUGINS: 'false',
           NX_NO_CLOUD: 'true',
+          // An explicit path keeps Nx from opening its repo database on import.
+          NX_WORKSPACE_DATA_DIRECTORY: join(cwd, '.nx', 'workspace-data'),
         },
       }
     );
