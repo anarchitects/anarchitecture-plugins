@@ -60,7 +60,12 @@ These are tested versions. Other browser and bundler combinations need
 their own checks. Existing Cargo and Node-API projects need no web tools.
 
 Have Rust and Cargo on `PATH`, a native linker and the SDK for your host.
-The checks used Rust and Cargo 1.100.1, edition 2024 and resolver 3.
+For native builds, use a stable Rust 1.x toolchain with matching Cargo.
+The minimum tested version is 1.100.1 (edition 2024, resolver 3). Newer
+compatible 1.x releases work with the same configuration. Your crates and
+dependencies may require a newer compiler. The plugin follows your active
+toolchain and imposes no exact version check. Cacheable builds fingerprint
+the actual compiler and Cargo versions, so changing tools causes a cache miss.
 Install Clippy for lint and rustfmt for format.
 Each Cargo workspace needs a current `Cargo.lock` and locally available
 dependencies for **all** features and target conditions before registration.

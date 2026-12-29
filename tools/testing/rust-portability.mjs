@@ -13,9 +13,13 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { packageArchive, runNpm } from './package-archive.mjs';
+
+const rust = resolve(import.meta.dirname, '../../packages/rust');
+const semver = createRequire(join(rust, 'package.json'))('semver');
 
 const root = realpathSync(mkdtempSync(join(tmpdir(), 'nx rust portability ')));
 const path = (file) => join(root, file);
@@ -38,6 +42,37 @@ const env = {
   RUSTUP_AUTO_INSTALL: '0',
 };
 const options = { cwd: root, env, encoding: 'utf8', timeout: 600_000 };
+
+// Resolve once, then install an exact matching pair. The two packages can
+// appear on the registry at different times during an Nx release.
+function selectNx(peers) {
+  const range = peers.nx;
+  assert.equal(peers['@nx/devkit'], range);
+  const selection = env.RUST_PORTABILITY_NX ?? 'minimum';
+  if (selection === 'minimum') return semver.minVersion(range).version;
+  if (selection !== 'latest') {
+    assert(
+      semver.valid(selection) && semver.satisfies(selection, range),
+      `Expected minimum, latest or an exact Nx version in ${range}`
+    );
+    return selection;
+  }
+  const versions = (name) => {
+    const result = runNpm(
+      ['view', name + '@' + range, 'version', '--json', '--prefer-online'],
+      options
+    );
+    return [JSON.parse(result)].flat();
+  };
+  const devkit = new Set(versions('@nx/devkit'));
+  const latest = semver.maxSatisfying(
+    versions('nx').filter((v) => devkit.has(v)),
+    range
+  );
+  assert(latest, 'No aligned stable Nx and Devkit release in ' + range);
+  return latest;
+}
+
 function nx(args, status = 0) {
   const bin = JSON.parse(readFileSync(path('node_modules/nx/package.json'))).bin
     .nx;
@@ -59,13 +94,25 @@ function task(id, ...args) {
 }
 const clean = { recursive: true, force: true, maxRetries: 5 };
 try {
-  const { archive, manifest } = packageArchive(
-    resolve(import.meta.dirname, '../../packages/rust'),
-    root
+  const { archive, manifest } = packageArchive(rust, root);
+  const compiler = execFileSync('rustc', ['-vV'], options);
+  const cargo = execFileSync('cargo', ['-vV'], options);
+  const host = /^host: (\S+)/m.exec(compiler)[1];
+  const release = /^release: (\S+)/m.exec(compiler)[1];
+  assert.equal(
+    /^release: (\S+)/m.exec(cargo)[1],
+    release,
+    'Rust and Cargo toolchain mismatch'
   );
-  const host = /^host: (\S+)/m.exec(execFileSync('rustc', ['-vV'], options))[1];
-  if (process.env.EXPECT_RUST_HOST)
-    assert.equal(host, process.env.EXPECT_RUST_HOST);
+  if (env.EXPECT_RUST_HOST) {
+    assert.equal(host, env.EXPECT_RUST_HOST);
+    assert(
+      semver.satisfies(release, '>=1.100.1 <2'),
+      'Unexpected CI Rust version ' + release
+    );
+    if (env.RUSTUP_TOOLCHAIN && env.RUSTUP_TOOLCHAIN !== 'stable')
+      assert.equal(release, env.RUSTUP_TOOLCHAIN);
+  }
   const cached = host === 'aarch64-apple-darwin';
   console.log(
     'Packed plugin',
@@ -79,17 +126,25 @@ try {
     filter: (file) => !/[\\/]target$/.test(file),
   });
   const lock = digest(path('Cargo.lock'));
+  const version = selectNx(manifest.peerDependencies);
+  console.log('Native consumer', 'Rust/Cargo', release, 'Nx/Devkit', version);
   write('package.json', {
     name: 'portable-consumer',
     private: true,
     devDependencies: {
-      nx: '24.1.0',
-      '@nx/devkit': '24.1.0',
+      nx: version,
+      '@nx/devkit': version,
       [manifest.name]: 'file:./plugin.tgz',
     },
   });
   cpSync(archive, path('plugin.tgz'));
   runNpm(['install', '--ignore-scripts', '--no-fund', '--no-audit'], options);
+  for (const name of ['nx', '@nx/devkit']) {
+    const installed = JSON.parse(
+      readFileSync(path('node_modules/' + name + '/package.json'))
+    );
+    assert.equal(installed.version, version, name + ' version mismatch');
+  }
   const binding = 'packages/first/native';
   const addon = 'dist/native/first.node';
   const replay = 'dist/restored/first.node';
@@ -122,12 +177,29 @@ try {
     ...(cached && { localStage: { outputPath: 'dist/restored' } }),
   };
   const members = {
+    'engine/Cargo.toml': {
+      projectName: 'engine',
+      stageBuilds: {
+        dev: {
+          outputPath: 'dist/selected',
+          artifacts: [
+            { kind: 'rlib', name: 'engine' },
+            { kind: 'example', name: 'probe' },
+          ],
+        },
+      },
+    },
     'tool/Cargo.toml': { projectName: 'tool', cacheBuilds: {} },
     [binding + '/Cargo.toml']: {
       projectName: 'binding',
       nodeApi: { packageJson: 'packages/first/package.json', native },
     },
   };
+  mkdirSync(path('engine/examples'));
+  write(
+    'engine/examples/probe.rs',
+    'fn main() { println!("{}", engine::value()); }\n'
+  );
   write('nx.json', {
     plugins: [
       {
@@ -179,6 +251,13 @@ try {
       1
     ),
     /native target/
+  );
+  assert.equal(task('engine:cargo-build'), 'success');
+  const probe = process.platform === 'win32' ? 'probe.exe' : 'probe';
+  assert(readFileSync(path('dist/selected/libengine.rlib')).length);
+  assert.equal(
+    execFileSync(path('dist/selected/' + probe), [], options).trim(),
+    '40'
   );
   task('binding:node-build');
   const hash = digest(path(addon));

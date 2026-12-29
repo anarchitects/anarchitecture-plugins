@@ -53,11 +53,17 @@ jobs:
             host: x86_64-unknown-linux-gnu
           - runner: windows-2025
             host: x86_64-pc-windows-msvc
+          # Sample the other end of the range once, alongside the three
+          # reproducible minimum runs. Keep the release toolchain separate.
+          - runner: ubuntu-24.04
+            host: x86_64-unknown-linux-gnu
+            current: true
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 25
     env:
       EXPECT_RUST_HOST: ${{ matrix.host }}
-      RUSTUP_TOOLCHAIN: '1.100.1'
+      RUSTUP_TOOLCHAIN: ${{ matrix.current && 'stable' || '1.100.1' }}
+      RUST_PORTABILITY_NX: ${{ matrix.current && 'latest' || 'minimum' }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -68,7 +74,7 @@ jobs:
           package-manager-cache: false
       - run: corepack enable
       - run: yarn install --immutable
-      - run: rustup toolchain install 1.100.1 --profile minimal --component clippy,rustfmt
+      - run: rustup toolchain install ${{ env.RUSTUP_TOOLCHAIN }} --profile minimal --component clippy,rustfmt
       - run: cargo fetch --locked --manifest-path tools/testing/rust-native/Cargo.toml
       - run: yarn nx run nx-rust:test-portability --output-style=static
 
@@ -84,7 +90,7 @@ jobs:
         run: |
           test "$SELECTION" = success
           case "$SELECTED/$CONSUMERS" in
-            true/success) echo "All three native checks passed" ;;
+            true/success) echo "All native compatibility checks passed" ;;
             false/skipped) echo "No affected Rust consumer inputs" ;;
             *) exit 1 ;;
           esac

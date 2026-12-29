@@ -162,7 +162,17 @@ separate historical evidence. The comparison covers local packages only.
 
 ### Native execution in the source build
 
-The packed consumer uses Nx and devkit 24.1.0, Node.js 24.24.0
+The native compatibility checks cover stable Rust and Cargo `>=1.100.1 <2`
+and the aligned Nx peer range above. The lower bound is the oldest tested
+toolchain. The plugin leaves toolchain selection to the workspace.
+The [native workflow](../.github/workflows/rust-portability.yml) runs the
+minimum pair on each priority host. A second Linux run samples current
+stable Rust and the newest stable version available for both Nx packages
+within their declared range. Each run records the exact versions it uses.
+The checks exercise selected library and example staging alongside native
+addon loading. They do not qualify every combination for caching.
+
+The original packed consumer used Nx and devkit 24.1.0, Node.js 24.24.0
 (Node-API 10), Rust and Cargo 1.100.1, NAPI-RS 3.17.0, napi-derive
 3.8.0 and napi-build 2.7.0. These are test versions. The host peer
 range above still applies. Published 0.0.1 and 0.0.2 retain their

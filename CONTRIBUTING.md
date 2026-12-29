@@ -330,7 +330,19 @@ Run `yarn nx run nx-rust:test-portability` on each host being qualified.
 The [native consumer workflow](.github/workflows/rust-portability.yml)
 uses Nx affected selection plus changes to shared test and toolchain inputs.
 It tests a packed consumer on each priority host outside the Linux agent
-pool. These host checks need a real compiler and fresh native load. Keep
+pool with Rust and Cargo 1.100.1 and the minimum declared Nx peer version.
+One additional Linux run uses stable Rust 1.x and the latest stable version
+shared by Nx and Devkit in the package's peer range. The fixture logs the
+resolved versions and installs both Nx packages at that exact version.
+
+Locally, the same target uses your active Rust toolchain. Set
+`RUST_PORTABILITY_NX=latest` to check the upper end of the range, or use
+the exact in-range version from a run to reproduce its host. With rustup,
+select the corresponding installed compiler with `RUSTUP_TOOLCHAIN`.
+The default is `RUST_PORTABILITY_NX=minimum`. Changing a test version does
+not change the release toolchain or the consumer's package manager.
+
+These host checks need a real compiler and fresh native load. Keep
 them uncached and reassess distribution when matching agents are available.
 
 Run `yarn nx run nx-rust:test-node-api` for native builds and local cache
