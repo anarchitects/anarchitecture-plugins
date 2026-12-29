@@ -542,6 +542,104 @@ it('reports a real PATH lookup failure under VERCEL', async () => {
   }
 });
 
+it.each([
+  'wrong kind',
+  'wrong executable',
+  'duplicate',
+  'wrong package',
+  'wrong profile',
+  'failed build',
+])(
+  'invalidates the entire staged output on %s and releases the writer lock',
+  async (failure) => {
+    const ctx = context('buildRelease');
+    const metadata = ctx.projectGraph.nodes.semantic.data.metadata;
+    if (!metadata) throw new Error('Missing fixture');
+    const host = 'aarch64-apple-darwin';
+    const options = { features: ['extra'], noDefaultFeatures: true };
+    metadata.nxRust.staged = {
+      custom: {
+        host,
+        packageId: packageIdentity('tool'),
+        options,
+        outputPath: 'dist/native',
+        artifacts: [
+          { name: 'tool', kind: 'rlib', file: 'libtool.rlib' },
+          { name: 'probe', kind: 'example', file: 'probe' },
+        ],
+      },
+    };
+    const output = join(root, 'dist/native');
+    mkdirSync(output, { recursive: true });
+    writeFileSync(join(output, 'probe'), 'stale');
+    expect(() => cargoCommand({}, ctx)).toThrow(/without overrides/);
+    const stdout = new PassThrough();
+    Object.assign(child, { stdout });
+    const build = cargo(options, ctx);
+    const [, args, { env }] = spawn.mock.calls[0];
+    expect(args.slice(-6)).toEqual([
+      '--no-default-features',
+      '--features=extra',
+      '--lib',
+      '--example',
+      'probe',
+      '--message-format=json-render-diagnostics',
+    ]);
+    expect(existsSync(output)).toBe(false);
+    await expect(cargo(options, ctx)).rejects.toThrow(/another writer/);
+    const compiled = join(env.CARGO_TARGET_DIR, host, 'release');
+    mkdirSync(join(compiled, 'examples'), { recursive: true });
+    const lib = join(compiled, 'libtool.rlib');
+    const exe = join(compiled, 'examples', 'probe');
+    writeFileSync(lib, 'library');
+    writeFileSync(exe, 'probe');
+    const record = {
+      reason: 'compiler-artifact',
+      manifest_path: join(root, projectRoot, 'Cargo.toml'),
+      package_id: 'tool',
+      profile: { test: false },
+    };
+    stdout.write(
+      JSON.stringify({
+        ...record,
+        target: { name: 'tool', kind: ['rlib'], crate_types: ['rlib'] },
+        filenames: [lib],
+      }) + '\n'
+    );
+    const path =
+      failure === 'wrong profile'
+        ? join(env.CARGO_TARGET_DIR, host, 'debug/examples/probe')
+        : exe;
+    const example =
+      JSON.stringify({
+        ...record,
+        package_id: failure === 'wrong package' ? 'other' : 'tool',
+        target: {
+          name: 'probe',
+          kind: [failure === 'wrong kind' ? 'bin' : 'example'],
+          crate_types: ['bin'],
+        },
+        filenames: [path],
+        executable: failure === 'wrong executable' ? null : path,
+      }) + '\n';
+    stdout.write(example);
+    if (failure === 'duplicate') stdout.write(example);
+    child.emit('close', failure === 'failed build' ? 1 : 0, null);
+    if (failure === 'failed build')
+      await expect(build).resolves.toEqual({ success: false });
+    else
+      await expect(build).rejects.toThrow(
+        /exactly one matching Cargo artifact for probe/
+      );
+    for (const path of [
+      output,
+      join(root, 'dist/.nx-rust-native'),
+      env.CARGO_TARGET_DIR,
+    ])
+      expect(existsSync(path)).toBe(false);
+  }
+);
+
 it('cannot report a partial or stale build as successful and never shares scratch', async () => {
   const ctx = context('build');
   const metadata = ctx.projectGraph.nodes.semantic.data.metadata;

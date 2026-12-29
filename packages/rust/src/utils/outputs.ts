@@ -46,11 +46,39 @@ function outputOption(options: Record<string, unknown>, key: string) {
   return typeof value === 'string' && value.trim() ? value : undefined;
 }
 
+// Nx's optional report template (for example ESLint) has two flat
+// alternatives relative to the command's cwd. An unset report contributes
+// no output to restore. Keep unknown expressions and invalid values broad.
+function reportOutput(claim: string, options: Record<string, unknown>) {
+  const keys =
+    /^\{options\.([\w-]+) \?\? \.\}\/\{options\.([\w-]+) \?\? options\.([\w-]+)\}$/.exec(
+      claim
+    );
+  if (!keys) return claim;
+  const read = (key: string) => {
+    const value = Object.hasOwn(options, key) ? options[key] : undefined;
+    return value === '' ? undefined : value;
+  };
+  const cwd = read(keys[1]) ?? '.';
+  const file = read(keys[2]) ?? read(keys[3]);
+  if (file == null) return undefined;
+  if (
+    typeof cwd !== 'string' ||
+    typeof file !== 'string' ||
+    !cwd.trim() ||
+    !file.trim() ||
+    /[{}]/.test(cwd + file)
+  )
+    return claim;
+  return cwd + '/' + file;
+}
+
 function* outputRoots(
   root: string,
   project: string,
   name: string,
-  task: TargetConfiguration
+  task: TargetConfiguration,
+  omitUnsetReports = false
 ) {
   for (const claim of task.outputs ?? []) {
     if (claim.startsWith('!')) continue;
@@ -59,7 +87,9 @@ function* outputRoots(
       : [{}];
     for (const variant of variants) {
       const options = { ...task.options, ...variant };
-      const expanded = claim
+      const output = omitUnsetReports ? reportOutput(claim, options) : claim;
+      if (output === undefined) continue;
+      const expanded = output
         .replace(
           /\{options\.(\w+(?:\.\w+)*)\}/g,
           (token, key) => outputOption(options, key) ?? token
@@ -88,7 +118,8 @@ function claimsFor(context: CreateDependenciesContext) {
         root,
         owner.root,
         other,
-        task
+        task,
+        true
       )) {
         claims.push({
           other,
@@ -189,6 +220,25 @@ export function outputValidator(context: CreateDependenciesContext) {
     const project = projects[source];
     const resolved = project.targets?.[target];
     const metadata = project.metadata;
+    const staged = metadata?.nxRust?.staged;
+    if (staged && Object.hasOwn(staged, target)) {
+      const plan = staged[target];
+      if (
+        resolved?.cache !== false ||
+        !isDeepStrictEqual(resolved.outputs, [
+          '{workspaceRoot}/' + plan.outputPath,
+        ]) ||
+        !isDeepStrictEqual(resolved.options, plan.options) ||
+        Object.keys(resolved.configurations ?? {}).length
+      )
+        throw new Error(
+          `${source}:${target} requires fixed stageBuilds options, declared outputs and cache: false. Check targetDefaults.`
+        );
+      const directory = resolve(root, plan.outputPath);
+      checkDestination(root, join(directory, plan.artifacts[0].file));
+      checkClaim(source, target, directory);
+      return;
+    }
     const native = metadata?.nxRust?.nodeTasks?.native;
     if (native?.build === target) {
       if (

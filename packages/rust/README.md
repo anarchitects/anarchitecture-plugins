@@ -329,6 +329,56 @@ If a prerequisite fails, remove `cacheBuilds` to restore ordinary Cargo
 execution with the caller's environment. Keep explicit builds for custom
 staging and consumers that require other artifacts.
 
+## Stage selected artifacts from a fresh build
+
+Use `stageBuilds` on a member when another task needs specific files.
+For example, select the library and a runnable example in one dev build.
+Use Cargo **target names** from `cargo metadata`, including underscores in
+library names. Add a separate `release` entry for `cargo-build-release`.
+
+```json
+{
+  "plugin": "@anarchitects/nx-rust",
+  "options": {
+    "members": {
+      "crates/engine/Cargo.toml": {
+        "stageBuilds": {
+          "dev": {
+            "outputPath": "crates/engine/dist/native/dev",
+            "artifacts": [
+              { "kind": "rlib", "name": "engine" },
+              { "kind": "example", "name": "probe" }
+            ]
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+Run `yarn nx run rust-engine:cargo-build` for a package named `engine`.
+The directory contains `libengine.rlib` and `probe` (`probe.exe` on Windows).
+Choose `rlib` for a default Rust library or an explicit rlib, `cdylib` for
+a native dynamic library, `bin` for a binary or `example` for an executable
+example. Files keep their native names. Use `nodeApi.native` for a Node
+addon. Keep distribution assembly in the consuming project and add an Nx
+`dependsOn` edge to the producer.
+
+Each profile owns a separate workspace-relative directory below workspace
+or member `dist`. Keep it free of other files. The executor clears its prior
+set before starting Cargo and publishes the complete selection together.
+If you change the selection, move any obsolete files out first. Configure
+`features`, `noDefaultFeatures` and the optional native `target` alongside
+`artifacts`. Invocation overrides that change the selection are rejected.
+
+These builds always run fresh with frozen resolution. Provision dependencies
+in advance, including those needed to resolve other workspace members.
+Use either `stageBuilds` or `cacheBuilds` per member. Leave unconfigured
+profiles unchanged and exclude staged targets from cache defaults. To roll
+back, restore your explicit targets and defaults, remove `stageBuilds` and
+clear the dedicated outputs before rebuilding.
+
 ## Project ownership and moves
 
 The plugin checks `project.json` and `package.json` at each member root.

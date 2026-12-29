@@ -5,6 +5,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { parse } from 'smol-toml';
 import { nativeTarget, rustHost, checkNodeHost, hosts } from './host';
 import type { BuildSelection } from './cache';
+import type { StagePlan } from './staged-build';
 import { manifestPath, type Action } from './options';
 import type { NativePlan } from './native';
 import type { WasmBuild } from './wasm-stage';
@@ -142,6 +143,29 @@ export function cargoCommand(options: CargoOptions, context: ExecutorContext) {
       ? plan
       : undefined;
   if (native) checkNodeHost(host);
+  const staged: StagePlan | undefined =
+    targetName && owner.staged && Object.hasOwn(owner.staged, targetName)
+      ? owner.staged[targetName]
+      : undefined;
+  if (staged) {
+    if (
+      args[0] !== 'build' ||
+      selection ||
+      native ||
+      wasm ||
+      staged.host !== host ||
+      !isDeepStrictEqual(validateBuildOptions(options), staged.options)
+    )
+      throw new Error(
+        `${member}: use the configured stageBuilds host and features without overrides. Refresh the Nx graph.`
+      );
+    if (staged.artifacts.some((a) => a.kind !== 'example' && a.kind !== 'bin'))
+      args.push('--lib');
+    for (const { kind, name } of staged.artifacts) {
+      if (kind === 'example' || kind === 'bin') args.push('--' + kind, name);
+    }
+    args.push('--message-format=json-render-diagnostics');
+  }
   if (selection) {
     if (selection.host !== host)
       throw new Error(
@@ -177,6 +201,7 @@ export function cargoCommand(options: CargoOptions, context: ExecutorContext) {
     args,
     action,
     selection,
+    staged,
     native,
     wasm,
     root,

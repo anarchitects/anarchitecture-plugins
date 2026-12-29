@@ -3,6 +3,7 @@ import { posix } from 'node:path';
 import type { discover } from './discovery';
 import { wasmCacheTargets, type WasmCachePlan } from './wasm-policy';
 import { cachePolicy } from './cache';
+import { stagedBuild, type StagePlan } from './staged-build';
 import {
   defaults,
   name,
@@ -36,6 +37,7 @@ export function inferTargets(
 ) {
   const { cargo, targetNames, buildDependencies } = member;
   const actions: Record<string, Action> = {};
+  const staged: Record<string, StagePlan> = {};
   const targets: Record<string, TargetConfiguration> = {};
   const workspace = posix.dirname(cargo.workspaceManifest);
   const inputs = [
@@ -88,7 +90,17 @@ export function inferTargets(
   }
   for (const action of Object.keys(defaults) as Action[]) {
     const target = targetNames[action];
-    if (target && !owner.explicit.has(target)) cargoTarget(target, action);
+    if (!target || owner.explicit.has(target)) continue;
+    cargoTarget(target, action);
+    if (member.staging && (action === 'build' || action === 'buildRelease')) {
+      const { pkg, profiles, cwd } = member.staging;
+      const config = profiles[action === 'build' ? 'dev' : 'release'];
+      if (!config) continue;
+      const plan = stagedBuild(pkg, member.root, cwd, config);
+      staged[target] = plan;
+      targets[target].options = plan.options;
+      targets[target].outputs = ['{workspaceRoot}/' + plan.outputPath];
+    }
   }
   const node = member.nodeApi?.options;
   const wasm = member.wasm?.options;
@@ -114,6 +126,7 @@ export function inferTargets(
   return {
     targets,
     actions,
+    staged: Object.keys(staged).length ? staged : undefined,
     nodeTasks: nodeNames && infer('nodeApi', nodeNames),
     wasmTasks: wasmNames && infer('wasm', wasmNames),
   };

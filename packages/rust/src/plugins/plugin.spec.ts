@@ -285,6 +285,107 @@ function cacheMetadata() {
   };
 }
 
+const library = { name: 'lib', kind: 'rlib' } as const;
+const dev = { outputPath: 'nested/lib/dist/native/dev', artifacts: [library] };
+
+it('stages only configured inferred profiles and preserves named producer dependencies', async () => {
+  output = JSON.stringify(cacheMetadata());
+  const { projects, edges } = await graph({
+    members: {
+      [nested]: {
+        stageBuilds: { dev: { ...dev, noDefaultFeatures: true } },
+        targetNames: { build: 'native' },
+      },
+    },
+  });
+  const targets = projects['rust-lib'].targets;
+  expect(targets?.native).toMatchObject({
+    cache: false,
+    outputs: ['{workspaceRoot}/' + dev.outputPath],
+    options: { features: [], noDefaultFeatures: true },
+  });
+  expect(targets?.['cargo-build-release'].outputs).toEqual([]);
+  expect(projects['rust-parent'].targets?.['cargo-build'].dependsOn).toEqual([
+    { projects: ['rust-lib'], target: 'native' },
+  ]);
+  expect(edges).not.toThrow();
+  if (!targets) throw new Error('Missing targets');
+  targets.native.cache = true;
+  expect(edges).toThrow(/fixed stageBuilds/);
+  targets.native.cache = false;
+  targets.native.configurations = { extra: { features: ['other'] } };
+  expect(edges).toThrow(/fixed stageBuilds/);
+});
+
+it('distinguishes an absent lint report from configured Nx fallback output paths', async () => {
+  output = JSON.stringify(cacheMetadata());
+  const { projects, edges } = await graph({
+    members: { [nested]: { stageBuilds: { dev } } },
+  });
+  const lint: TargetConfiguration = {
+    outputs: ['{options.cwd ?? .}/{options.o ?? options.output-file}'],
+  };
+  projects.tools = { root: 'tools', targets: { lint } };
+  expect(edges).not.toThrow();
+  lint.options = { o: ['out'] };
+  expect(edges).toThrow(/overlaps tools:lint/);
+  lint.options = { cwd: 'nested/lib', 'output-file': 'reports/lint.json' };
+  expect(edges).not.toThrow();
+  lint.configurations = { ci: { o: 'dist/native/dev/report.json' } };
+  expect(edges).toThrow(/overlaps tools:lint/);
+  lint.configurations = {
+    ci: { cwd: '.', 'output-file': dev.outputPath + '/report.json' },
+  };
+  expect(edges).toThrow(/overlaps tools:lint/);
+});
+
+it('retains explicit and disabled builds without claiming their staging directory', async () => {
+  write(
+    'nested/lib/project.json',
+    JSON.stringify({ targets: { 'cargo-build': { command: 'own' } } })
+  );
+  const { projects } = await graph({
+    targetNames: { buildRelease: false },
+    members: {
+      [nested]: {
+        stageBuilds: { dev, release: dev },
+      },
+    },
+  });
+  expect(projects['rust-lib'].metadata?.nxRust.staged).toBeUndefined();
+  expect(projects['rust-lib'].targets?.['cargo-build']).toBeUndefined();
+});
+
+it('rejects invalid Cargo artifact selections and conflicting staging policies', async () => {
+  output = JSON.stringify(cacheMetadata());
+  const select = (config: RustPluginOptions['members']) =>
+    nodes({ members: config });
+  expect(() =>
+    select({ [nested]: { cacheBuilds: {}, stageBuilds: { dev } } })
+  ).toThrow(/either stageBuilds or cacheBuilds/);
+  for (const invalid of [
+    { ...dev, outputPath: 'dist/../src' },
+    { ...dev, artifacts: [] },
+    { ...dev, artifacts: [library, library] },
+    { ...dev, artifacts: [{ name: 'lib', kind: 'example' as const }] },
+    { ...dev, artifacts: [{ ...library, name: '../lib' }] },
+  ])
+    expect(() =>
+      select({ [nested]: { stageBuilds: { dev: invalid } } })
+    ).toThrow(/stageBuilds/);
+  const { edges } = await graph({
+    members: {
+      [nested]: {
+        stageBuilds: {
+          dev,
+          release: { ...dev, outputPath: dev.outputPath + '/nested' },
+        },
+      },
+    },
+  });
+  expect(edges).toThrow(/overlaps/);
+});
+
 it('declares unique final artifacts only for opted-in builds and checks the resolved policy', async () => {
   output = JSON.stringify(cacheMetadata());
   const { projects, edges } = await graph({
