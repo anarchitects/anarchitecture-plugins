@@ -60,7 +60,12 @@ These are tested versions. Other browser and bundler combinations need
 their own checks. Existing Cargo and Node-API projects need no web tools.
 
 Have Rust and Cargo on `PATH`, a native linker and the SDK for your host.
-The checks used Rust and Cargo 1.100.1, edition 2024 and resolver 3.
+For native builds, use a stable Rust 1.x toolchain with matching Cargo.
+The minimum tested version is 1.100.1 (edition 2024, resolver 3). Newer
+compatible 1.x releases work with the same configuration. Your crates and
+dependencies may require a newer compiler. The plugin follows your active
+toolchain and imposes no exact version check. Cacheable builds fingerprint
+the actual compiler and Cargo versions, so changing tools causes a cache miss.
 Install Clippy for lint and rustfmt for format.
 Each Cargo workspace needs a current `Cargo.lock` and locally available
 dependencies for **all** features and target conditions before registration.
@@ -328,6 +333,56 @@ options. Project-owned targets still win.
 If a prerequisite fails, remove `cacheBuilds` to restore ordinary Cargo
 execution with the caller's environment. Keep explicit builds for custom
 staging and consumers that require other artifacts.
+
+## Stage selected artifacts from a fresh build
+
+Use `stageBuilds` on a member when another task needs specific files.
+For example, select the library and a runnable example in one dev build.
+Use Cargo **target names** from `cargo metadata`, including underscores in
+library names. Add a separate `release` entry for `cargo-build-release`.
+
+```json
+{
+  "plugin": "@anarchitects/nx-rust",
+  "options": {
+    "members": {
+      "crates/engine/Cargo.toml": {
+        "stageBuilds": {
+          "dev": {
+            "outputPath": "crates/engine/dist/native/dev",
+            "artifacts": [
+              { "kind": "rlib", "name": "engine" },
+              { "kind": "example", "name": "probe" }
+            ]
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+Run `yarn nx run rust-engine:cargo-build` for a package named `engine`.
+The directory contains `libengine.rlib` and `probe` (`probe.exe` on Windows).
+Choose `rlib` for a default Rust library or an explicit rlib, `cdylib` for
+a native dynamic library, `bin` for a binary or `example` for an executable
+example. Files keep their native names. Use `nodeApi.native` for a Node
+addon. Keep distribution assembly in the consuming project and add an Nx
+`dependsOn` edge to the producer.
+
+Each profile owns a separate workspace-relative directory below workspace
+or member `dist`. Keep it free of other files. The executor clears its prior
+set before starting Cargo and publishes the complete selection together.
+If you change the selection, move any obsolete files out first. Configure
+`features`, `noDefaultFeatures` and the optional native `target` alongside
+`artifacts`. Invocation overrides that change the selection are rejected.
+
+These builds always run fresh with frozen resolution. Provision dependencies
+in advance, including those needed to resolve other workspace members.
+Use either `stageBuilds` or `cacheBuilds` per member. Leave unconfigured
+profiles unchanged and exclude staged targets from cache defaults. To roll
+back, restore your explicit targets and defaults, remove `stageBuilds` and
+clear the dedicated outputs before rebuilding.
 
 ## Project ownership and moves
 

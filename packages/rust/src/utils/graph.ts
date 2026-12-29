@@ -204,6 +204,7 @@ export function localEdges(
       const action = expected.actions[target];
       if (
         expected.nodeTasks?.native?.build === target ||
+        (expected.staged && Object.hasOwn(expected.staged, target)) ||
         (expected.selection &&
           (action === 'build' || action === 'buildRelease'))
       ) {

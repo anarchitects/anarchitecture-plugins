@@ -54,6 +54,12 @@ export interface BindingOptions {
   semanticManifest?: string;
 }
 
+export interface StagedBuild extends CargoOptions {
+  /** Dedicated directory relative to the Nx workspace. */
+  outputPath: string;
+  artifacts: { name: string; kind: 'bin' | 'example' | 'rlib' | 'cdylib' }[];
+}
+
 export interface RustMemberOptions {
   enabled?: boolean;
   projectName?: string;
@@ -82,6 +88,8 @@ export interface RustMemberOptions {
       });
   /** Opt in to one fixed, locally cacheable build selection per profile. */
   cacheBuilds?: CargoOptions;
+  /** Stage selected native artifacts from a fresh build of each configured profile. */
+  stageBuilds?: Partial<Record<'dev' | 'release', StagedBuild>>;
 }
 
 export interface RustPluginOptions {
@@ -247,6 +255,7 @@ export function selectors(
       'enabled',
       'targetNames',
       'cacheBuilds',
+      'stageBuilds',
       'nodeApi',
       'wasm',
     ]);
@@ -326,6 +335,32 @@ export function selectors(
           member.nodeApi.semanticManifest,
           context + '.semanticManifest'
         );
+    }
+    if (member.stageBuilds !== undefined) {
+      if (member.cacheBuilds !== undefined)
+        throw new Error(`${file}: choose either stageBuilds or cacheBuilds.`);
+      fields(member.stageBuilds, file + ' stageBuilds', ['dev', 'release']);
+      if (!Object.keys(member.stageBuilds).length)
+        throw new Error(`${file}: stageBuilds requires dev or release.`);
+      for (const [profile, build] of Object.entries(member.stageBuilds)) {
+        const context = file + ' stageBuilds.' + profile;
+        fields(build, context, [
+          'outputPath',
+          'artifacts',
+          'features',
+          'noDefaultFeatures',
+          'target',
+        ]);
+        if (!Array.isArray(build.artifacts) || !build.artifacts.length)
+          throw new Error(context + ' requires a nonempty artifacts list.');
+        for (const artifact of build.artifacts) {
+          fields(artifact, context + '.artifacts', ['name', 'kind']);
+          if (!['bin', 'example', 'rlib', 'cdylib'].includes(artifact.kind))
+            throw new Error(
+              context + ' requires bin, example, rlib or cdylib kinds.'
+            );
+        }
+      }
     }
     if (member.cacheBuilds !== undefined)
       fields(member.cacheBuilds, file + ' cacheBuilds', [

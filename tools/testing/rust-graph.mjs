@@ -16,6 +16,7 @@ import { verifyNodeTasks } from './rust-node-tasks.mjs';
 import { verifyWasmTasks } from './rust-wasm-tasks.mjs';
 import { verifyExecution } from './rust-execution.mjs';
 import { verifyCache } from './rust-cache.mjs';
+import { verifyStagedBuilds } from './rust-staging.mjs';
 import { verifyRollback } from './rust-rollback.mjs';
 
 export function workspace(root, bin, env) {
@@ -202,6 +203,7 @@ export function verifyGraph({ root, bin, env, plugin, nx, core, metamodel }) {
     cpSync(join(root, file), join(split.root, file), { recursive: true });
   }
   verifyRollback(split, plugin, core, metamodel);
+  verifyStagedBuilds(isolated('staging'), plugin);
   const cacheEnv = { ...env, NX_PROFILE: root + '-cache/trace.json' };
   verifyCache(isolated('cache', cacheEnv), cacheEnv, plugin);
   verifyExecution(ws, bin, env, plugin);

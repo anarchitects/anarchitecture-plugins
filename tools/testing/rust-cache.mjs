@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
   existsSync,
@@ -232,8 +233,14 @@ export function verifyCache(ws, env, plugin) {
   run('original probe', []);
   change('Cargo.toml', (s) => s + 'opt-level = 1\n', all);
   change('Cargo.lock', (s) => s + '# changed\n', all);
+  // Change the toolchain file without requiring a second rustup installation.
+  const sysroot = execFileSync('rustc', ['--print', 'sysroot'], {
+    cwd: root,
+    env,
+    encoding: 'utf8',
+  }).trim();
   for (const [file, contents] of [
-    ['rust-toolchain.toml', '[toolchain]\nchannel = "1.100.1"\n'],
+    ['rust-toolchain.toml', `[toolchain]\npath = ${JSON.stringify(sysroot)}\n`],
     ['.cargo/config.toml', '[net]\noffline = true\n'],
   ]) {
     write(file, contents);
