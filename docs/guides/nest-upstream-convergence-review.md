@@ -26,6 +26,15 @@ to the inferred inputs fixed the discrepancy. The native plugin included
 that file automatically. Compare task inputs alongside generator output
 before adopting a different build owner.
 
+### Does Nx Rspack replace the native builder?
+
+Keep the native builder for Nest members. In the [matched Rspack comparison](../audits/nest-660-rspack-members/README.md),
+both integrations used Rspack 2.3.7. Registering `@nx/rspack/plugin` without
+a scope also matched the Nest owner's config and changed its build command.
+An explicit worker bundle could coexist with native targets after scoping
+discovery and separating outputs. It needed its own module format, dependency
+inputs and type-checking strategy. Treat this as a consumer choice.
+
 ### Which releases can be compared?
 
 | Released package                       | Published contract                                                         | Use in the comparison                                                                                                                               |

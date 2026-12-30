@@ -1,0 +1,704 @@
+{
+  "date": "2026-12-30",
+  "platform": "macOS 27.2.1 arm64",
+  "node": "24.24.0",
+  "yarn": "4.19.0",
+  "typescript": "6.0.3",
+  "nest": "12.5.0",
+  "cliAndSchematics": "12.0.13",
+  "nx": "24.2.1",
+  "anarchitectsNest": "0.2.0",
+  "nxRspackArchiveSha256": "212e07effffc9a17ea5795da31e221da50c318704da00792e9fb15b63fb59353",
+  "localCacheOnly": true,
+  "lanes": {
+    "cli": {
+      "lockSha256": "54cd75b24c08df023b7c7f9601fd1354e2f1619e63bed479f63d9054e71cf504",
+      "packages": {
+        "@rspack/core": "2.3.7",
+        "@rspack/binding-darwin-arm64": "2.3.7",
+        "webpack": "5.114.4",
+        "fork-ts-checker-webpack-plugin": "9.2.4",
+        "webpack-node-externals": "3.0.0"
+      },
+      "peerWarnings": 0,
+      "deprecations": ["memfs", "node-abort-controller"],
+      "generation": [
+        "yarn nest g sub-app worker",
+        "yarn nest g library shared"
+      ],
+      "artifacts": {
+        "raw-worker": {
+          "sha256": "cbbfc739ad54ce6fccdb1276d05b94d202052d08ac1be9067e82c703363bac8f",
+          "count": 12
+        },
+        "scoped-worker": {
+          "sha256": "02a523062164b41a54128fb8eb3751b63c222629179d9a89c9355505f5a5130f",
+          "count": 3
+        },
+        "member-worker": {
+          "sha256": "f0bb2f09e7886384bd80677fba179f283c498c323b7c81c58d90cb40643bca45",
+          "count": 3
+        },
+        "shared-worker": {
+          "sha256": "e12fcf43c2ede249b1f5d9033078db37d0af62bc4eb6492bc663862d4feb49f1",
+          "count": 3
+        }
+      },
+      "checks": {
+        "raw-worker": {
+          "exit": 0,
+          "artifact": "raw-worker",
+          "nodeExit": 1
+        },
+        "scoped-worker": {
+          "exit": 0,
+          "artifact": "scoped-worker",
+          "http200": "worker-one/shared-one"
+        },
+        "scoped-warm-worker": {
+          "exit": 0,
+          "artifact": "scoped-worker",
+          "http200": "worker-one/shared-one"
+        },
+        "member-worker": {
+          "exit": 0,
+          "artifact": "member-worker",
+          "http200": "worker-two/shared-one"
+        },
+        "shared-worker": {
+          "exit": 0,
+          "artifact": "shared-worker",
+          "http200": "worker-two/shared-two"
+        },
+        "off-worker": {
+          "exit": 0,
+          "artifact": "shared-worker",
+          "http200": "worker-two/shared-two"
+        },
+        "invalid-worker": {
+          "exit": 1,
+          "logCodes": ["TS5023"]
+        },
+        "recovered-worker": {
+          "exit": 0,
+          "artifact": "shared-worker",
+          "http200": "worker-two/shared-two"
+        },
+        "bad-type": {
+          "exit": 1,
+          "logCodes": ["TS2322"]
+        },
+        "good-type": {
+          "exit": 0,
+          "http200": "worker-two/shared-two"
+        },
+        "watch": {
+          "http200": "worker-two/shared-two",
+          "reload": "worker-watch/shared-two"
+        }
+      }
+    },
+    "native": {
+      "lockSha256": "5e7379cf9ff18a81fdddae38f98230565bfa96e6c32e729c8546148571028dfb",
+      "packages": {
+        "@rspack/core": "2.3.7",
+        "@rspack/binding-darwin-arm64": "2.3.7",
+        "webpack": "5.114.4",
+        "@nx/vitest": "24.2.1",
+        "fork-ts-checker-webpack-plugin": "9.2.4",
+        "webpack-node-externals": "3.0.0",
+        "unplugin-swc": "2.0.0"
+      },
+      "peerWarnings": 1,
+      "deprecations": ["memfs", "node-abort-controller"],
+      "generation": [
+        "yarn nx g @anarchitects/nest:sub-app worker --project=api --skipInstall --no-interactive",
+        "yarn nx g @anarchitects/nest:library shared --project=api --skipInstall --no-interactive --prefix=@app"
+      ],
+      "affected": {
+        "worker": ["api-worker", "api", "api-api", "api-shared"],
+        "library": ["api-shared", "api", "api-api", "api-worker"],
+        "parent": ["api", "api-api", "api-shared", "api-worker"]
+      },
+      "workerInputs": [
+        "default",
+        "^default",
+        {
+          "externalDependencies": ["@nestjs/cli"]
+        },
+        "{workspaceRoot}/tsconfig.json",
+        "{workspaceRoot}/tsconfig.base.json",
+        "{workspaceRoot}/apps/proof/api/apps/worker/tsconfig.app.json",
+        "{workspaceRoot}/apps/proof/api/tsconfig.json",
+        "{workspaceRoot}/shared/base.json",
+        "{workspaceRoot}/apps/proof/api/**/*"
+      ],
+      "artifacts": {
+        "raw-worker": {
+          "sha256": "3dfd78fd0b15ba6d979b040aed053fba6e3fb914a2c06100a1098d0d7e2462cb",
+          "count": 2
+        },
+        "cold-api": {
+          "sha256": "f9aab6ec4f77795e59ee47cdf329cba223efa2f1297479042ab556eefb6437b7",
+          "count": 3
+        },
+        "cold-worker": {
+          "sha256": "02a523062164b41a54128fb8eb3751b63c222629179d9a89c9355505f5a5130f",
+          "count": 3
+        },
+        "member-worker": {
+          "sha256": "f0bb2f09e7886384bd80677fba179f283c498c323b7c81c58d90cb40643bca45",
+          "count": 3
+        },
+        "shared-api": {
+          "sha256": "5393e23d37368180d5aa5c905f24b34e49ac714efb565894117b3f32dcbcdfa1",
+          "count": 3
+        },
+        "shared-worker": {
+          "sha256": "e12fcf43c2ede249b1f5d9033078db37d0af62bc4eb6492bc663862d4feb49f1",
+          "count": 3
+        }
+      },
+      "checks": {
+        "raw-worker": {
+          "exit": 0,
+          "taskHash": "3581756550900741120",
+          "cache": "cache-miss",
+          "artifact": "raw-worker",
+          "http200": "Hello World!"
+        },
+        "cold-api": {
+          "exit": 0,
+          "taskHash": "13714501907640697851",
+          "cache": "cache-miss",
+          "artifact": "cold-api",
+          "http200": "api-one/shared-one"
+        },
+        "cold-worker": {
+          "exit": 0,
+          "taskHash": "14880326167211497012",
+          "cache": "cache-miss",
+          "artifact": "cold-worker",
+          "http200": "worker-one/shared-one"
+        },
+        "replay-api": {
+          "exit": 0,
+          "taskHash": "975916132307374138",
+          "cache": "cache-miss",
+          "artifact": "cold-api",
+          "http200": "api-one/shared-one"
+        },
+        "replay-worker": {
+          "exit": 0,
+          "taskHash": "14880326167211497012",
+          "cache": "local-cache-hit",
+          "artifact": "cold-worker",
+          "http200": "worker-one/shared-one"
+        },
+        "scoped-api": {
+          "exit": 0,
+          "taskHash": "5815242505954146062",
+          "cache": "cache-miss",
+          "artifact": "cold-api",
+          "http200": "api-one/shared-one"
+        },
+        "scoped-worker": {
+          "exit": 0,
+          "taskHash": "10122143538592473545",
+          "cache": "cache-miss",
+          "artifact": "cold-worker",
+          "http200": "worker-one/shared-one"
+        },
+        "scoped-warm-api": {
+          "exit": 0,
+          "taskHash": "5815242505954146062",
+          "cache": "local-cache-hit",
+          "artifact": "cold-api",
+          "http200": "api-one/shared-one"
+        },
+        "scoped-warm-worker": {
+          "exit": 0,
+          "taskHash": "10122143538592473545",
+          "cache": "local-cache-hit",
+          "artifact": "cold-worker",
+          "http200": "worker-one/shared-one"
+        },
+        "member-api": {
+          "exit": 0,
+          "taskHash": "7245053936164759543",
+          "cache": "cache-miss",
+          "artifact": "cold-api",
+          "http200": "api-one/shared-one"
+        },
+        "member-worker": {
+          "exit": 0,
+          "taskHash": "1763025678877314037",
+          "cache": "cache-miss",
+          "artifact": "member-worker",
+          "http200": "worker-two/shared-one"
+        },
+        "shared-api": {
+          "exit": 0,
+          "taskHash": "18038421821573228088",
+          "cache": "cache-miss",
+          "artifact": "shared-api",
+          "http200": "api-one/shared-two"
+        },
+        "shared-worker": {
+          "exit": 0,
+          "taskHash": "3878803095883498450",
+          "cache": "cache-miss",
+          "artifact": "shared-worker",
+          "http200": "worker-two/shared-two"
+        },
+        "off-worker": {
+          "exit": 0,
+          "taskHash": "17198177405914381955",
+          "cache": "cache-miss",
+          "artifact": "shared-worker",
+          "http200": "worker-two/shared-two"
+        },
+        "off-fresh-worker": {
+          "exit": 0,
+          "taskHash": "17198177405914381955",
+          "cache": "bypass",
+          "artifact": "shared-worker",
+          "http200": "worker-two/shared-two"
+        },
+        "invalid-worker": {
+          "exit": 1,
+          "graphError": "Unknown compiler option"
+        },
+        "invalid-fresh-worker": {
+          "exit": 1,
+          "graphError": "Unknown compiler option"
+        },
+        "recovered-worker": {
+          "exit": 0,
+          "taskHash": "3878803095883498450",
+          "cache": "local-cache-hit",
+          "artifact": "shared-worker",
+          "http200": "worker-two/shared-two"
+        },
+        "bad-type": {
+          "exit": 1,
+          "taskHash": "4014580961323971602",
+          "cache": "cache-miss",
+          "logCodes": ["TS2322"]
+        },
+        "good-type": {
+          "exit": 0,
+          "taskHash": "3878803095883498450",
+          "cache": "local-cache-hit",
+          "http200": "worker-two/shared-two"
+        },
+        "watch": {
+          "http200": "worker-two/shared-two",
+          "reload": "worker-watch/shared-two"
+        },
+        "parallel-restore-api": {
+          "exit": 0,
+          "taskHash": "18038421821573228088",
+          "cache": "local-cache-hit",
+          "artifact": "shared-api",
+          "http200": "api-one/shared-two"
+        },
+        "parallel-restore-worker": {
+          "exit": 0,
+          "taskHash": "3878803095883498450",
+          "cache": "local-cache-hit",
+          "artifact": "shared-worker",
+          "http200": "worker-two/shared-two"
+        }
+      }
+    },
+    "nx": {
+      "lockSha256": "2733c68884471506bd22163cb338a13a07ca4a9e364ca89bd15f3b00feda98b6",
+      "packages": {
+        "@rspack/core": "2.3.7",
+        "@rspack/cli": "2.3.7",
+        "@rspack/binding-darwin-arm64": "2.3.7",
+        "webpack": "5.110.3",
+        "@nx/rspack": "24.2.1",
+        "fork-ts-checker-webpack-plugin": "9.2.0",
+        "ts-checker-rspack-plugin": "1.9.1",
+        "webpack-node-externals": "3.0.0"
+      },
+      "peerWarnings": 15,
+      "deprecations": ["memfs", "node-abort-controller", "whatwg-encoding"],
+      "buildInputs": [
+        "default",
+        "^default",
+        {
+          "externalDependencies": ["@rspack/cli"]
+        },
+        {
+          "dependentTasksOutputFiles": "**/*",
+          "transitive": true
+        }
+      ],
+      "typecheckInputs": [
+        "{projectRoot}/package.json",
+        "{workspaceRoot}/tsconfig.base.json",
+        "{projectRoot}/tsconfig.json",
+        "{projectRoot}/tsconfig.app.json",
+        "{projectRoot}/src/**/*.ts",
+        {
+          "dependentTasksOutputFiles": "**/*.{d.ts,d.cts,d.mts,tsbuildinfo}",
+          "transitive": true
+        },
+        {
+          "fileset": "{projectRoot}/**/*.{d.ts,d.cts,d.mts}",
+          "dependencies": true
+        }
+      ],
+      "artifacts": {
+        "cold": {
+          "sha256": "c4770b7da465d662841d3d4e4846ee39787be7f98ecf67f691e8b98de397f401",
+          "count": 4
+        },
+        "edit": {
+          "sha256": "88cc43f75788be846e68fbb6681c00fbe475ae6de15cce057bf5dcf5ba4f5683",
+          "count": 4
+        },
+        "rolled": {
+          "sha256": "83aa9072534a97d104b2c761083e6017cbf2a8fb4a8ba4a7001be46ccf1d37f6",
+          "count": 2
+        }
+      },
+      "checks": {
+        "cold": {
+          "exit": 0,
+          "taskHash": "7733361948652448947",
+          "cache": "cache-miss",
+          "artifact": "cold",
+          "http200": "{\"message\":\"Hello API\"}"
+        },
+        "replay": {
+          "exit": 0,
+          "taskHash": "7733361948652448947",
+          "cache": "local-cache-hit",
+          "artifact": "cold",
+          "http200": "{\"message\":\"Hello API\"}"
+        },
+        "edit": {
+          "exit": 0,
+          "taskHash": "4843063720437084084",
+          "cache": "cache-miss",
+          "artifact": "edit",
+          "http200": "{\"message\":\"api-two\"}"
+        },
+        "edited-warm": {
+          "exit": 0,
+          "taskHash": "4843063720437084084",
+          "cache": "local-cache-hit",
+          "artifact": "edit",
+          "http200": "{\"message\":\"api-two\"}"
+        },
+        "standard-invalid": {
+          "exit": 0,
+          "taskHash": "4843063720437084084",
+          "cache": "local-cache-hit",
+          "artifact": "edit",
+          "http200": "{\"message\":\"api-two\"}"
+        },
+        "standard-invalid-fresh": {
+          "exit": 0,
+          "taskHash": "4843063720437084084",
+          "cache": "bypass",
+          "artifact": "edit",
+          "http200": "{\"message\":\"api-two\"}"
+        },
+        "extended-invalid": {
+          "exit": 0,
+          "taskHash": "4292030587120043513",
+          "cache": "cache-miss",
+          "artifact": "edit",
+          "http200": "{\"message\":\"api-two\"}"
+        },
+        "extended-invalid-fresh": {
+          "exit": 0,
+          "taskHash": "4292030587120043513",
+          "cache": "bypass",
+          "artifact": "edit",
+          "http200": "{\"message\":\"api-two\"}"
+        },
+        "default-type-ok": {
+          "exit": 0,
+          "taskHash": "15935365981616020637",
+          "cache": "cache-miss"
+        },
+        "default-type-invalid": {
+          "exit": 0,
+          "taskHash": "15935365981616020637",
+          "cache": "local-cache-hit"
+        },
+        "default-type-fresh": {
+          "exit": 1,
+          "taskHash": "15935365981616020637",
+          "cache": "bypass",
+          "logCodes": ["TS5023"]
+        },
+        "scoped-type-ok": {
+          "exit": 0,
+          "taskHash": "6869348857205214735",
+          "cache": "cache-miss"
+        },
+        "scoped-type-invalid": {
+          "exit": 1,
+          "taskHash": "13792350727539036883",
+          "cache": "cache-miss",
+          "logCodes": ["TS5023"]
+        },
+        "scoped-type-fresh": {
+          "exit": 1,
+          "taskHash": "13792350727539036883",
+          "cache": "bypass",
+          "logCodes": ["TS5023"]
+        },
+        "scoped-type-recover": {
+          "exit": 0,
+          "taskHash": "6869348857205214735",
+          "cache": "local-cache-hit"
+        },
+        "bad-type-build": {
+          "exit": 0,
+          "taskHash": "12101738918740315443",
+          "cache": "cache-miss"
+        },
+        "bad-type-check": {
+          "exit": 1,
+          "taskHash": "10545502925159722542",
+          "cache": "cache-miss",
+          "logCodes": ["TS2322"]
+        },
+        "good-type-check": {
+          "exit": 0,
+          "taskHash": "15935365981616020637",
+          "cache": "local-cache-hit",
+          "logCodes": ["TS5023"]
+        },
+        "serve": {
+          "http200": "{\"message\":\"Hello API\"}",
+          "reload": "no changed response within 35 seconds"
+        },
+        "daemon-watch": {
+          "http200": "{\"message\":\"api-two\"}",
+          "reload": "no changed response within 35 seconds"
+        },
+        "ignored-daemon-watch": {
+          "http200": "{\"message\":\"api-two\"}",
+          "reload": "{\"message\":\"watch-two\"}"
+        },
+        "rolled": {
+          "exit": 0,
+          "taskHash": "11808857232204397135",
+          "cache": "cache-miss",
+          "artifact": "rolled",
+          "http200": "{\"message\":\"Hello API\"}"
+        }
+      }
+    },
+    "dual": {
+      "lockSha256": "3f4a929ac6c53967932ce5aa4627c9f6dbbd3ac3d873e6642402f0c818dc2b9c",
+      "packages": {
+        "@rspack/core": "2.3.7",
+        "@rspack/cli": "2.3.7",
+        "@rspack/binding-darwin-arm64": "2.3.7",
+        "webpack": "5.112.2",
+        "@nx/vitest": "24.2.1",
+        "@nx/rspack": "24.2.1",
+        "fork-ts-checker-webpack-plugin": "9.2.4",
+        "ts-checker-rspack-plugin": "1.9.1",
+        "webpack-node-externals": "3.0.0",
+        "unplugin-swc": "2.0.0"
+      },
+      "peerWarnings": 5,
+      "deprecations": ["memfs", "node-abort-controller", "whatwg-encoding"],
+      "outputs": {
+        "api-shared:build": ["apps/proof/api/dist/libs/shared"],
+        "api-worker:build": ["apps/proof/api/dist/apps/worker"],
+        "api-worker:bundle": ["apps/proof/api/dist/alt/worker"],
+        "api-api:build": ["apps/proof/api/dist/apps/api"],
+        "api:build": ["apps/proof/api/dist/apps/api"]
+      },
+      "scopedWorkerInputs": [
+        "default",
+        "^default",
+        {
+          "externalDependencies": ["@rspack/cli"]
+        },
+        {
+          "dependentTasksOutputFiles": "**/*",
+          "transitive": true
+        },
+        "{workspaceRoot}/apps/proof/api/libs/shared/**/*",
+        "{workspaceRoot}/apps/proof/api/tsconfig.json",
+        "{workspaceRoot}/shared/base.json"
+      ],
+      "owner": {
+        "no-plugin": "nest build",
+        "plugin": "rspack build",
+        "custom-api": "nest build"
+      },
+      "artifacts": {
+        "cold": {
+          "sha256": "132f9a68c3c34049e70bee218b6cbfd5321c5db875112404d4c6b341f9da45cd",
+          "count": 3
+        },
+        "cjs": {
+          "sha256": "78c9f41e54d326dd6bd89a29d021b37197466ceef1f5eac304ee616486156669",
+          "count": 3
+        },
+        "esm": {
+          "sha256": "d69f29cc8b199d1267daac968dcd576edee9b8080308863c6f5d6dd003065b5f",
+          "count": 3
+        },
+        "implicit-member": {
+          "sha256": "d034281f523f1f6081bcb494b341925886bc2e42994c34a06a587d15d11c298c",
+          "count": 3
+        },
+        "implicit-fresh": {
+          "sha256": "388a07434836081507847da19ccec74aacf910ff62a0286a114ee7db4b8e34f3",
+          "count": 3
+        },
+        "explicit-prime": {
+          "sha256": "292898bbed8017ea2532cdbf0494bc76230bd8070631013d2d6e062c6f079942",
+          "count": 3
+        },
+        "explicit-shared": {
+          "sha256": "0dc9de64caa8e817231d1b55cbb5cd9af75115fb158e0838b42d1ccae4bb3829",
+          "count": 3
+        },
+        "written": {
+          "sha256": "abdd95807681c283656a47b82538e0da8c886381b2cc3ddf94ced9a1866fec7d",
+          "count": 3
+        },
+        "written-shared": {
+          "sha256": "f7543ddf1fdee0f0f05f5eadd0965f69a23fce6bbc72d673e529401c6fc5a80e",
+          "count": 3
+        }
+      },
+      "checks": {
+        "cold": {
+          "exit": 0,
+          "taskHash": "2753283580330686502",
+          "cache": "cache-miss",
+          "artifact": "cold",
+          "nodeExit": 1
+        },
+        "cjs": {
+          "exit": 0,
+          "taskHash": "8075012867621848283",
+          "cache": "cache-miss",
+          "artifact": "cjs",
+          "http200": "worker-two/shared-two"
+        },
+        "esm": {
+          "exit": 0,
+          "taskHash": "5419939964994513777",
+          "cache": "cache-miss",
+          "artifact": "esm",
+          "nodeExit": 1
+        },
+        "coexist-native": {
+          "exit": 0,
+          "taskHash": "688153250949198513",
+          "cache": "cache-miss",
+          "http200": "worker-two/shared-two"
+        },
+        "implicit-member": {
+          "exit": 0,
+          "taskHash": "11750447610379848181",
+          "cache": "cache-miss",
+          "artifact": "implicit-member",
+          "http200": "worker-three/shared-two"
+        },
+        "implicit-shared": {
+          "exit": 0,
+          "taskHash": "11750447610379848181",
+          "cache": "local-cache-hit",
+          "artifact": "implicit-member",
+          "http200": "worker-three/shared-two"
+        },
+        "implicit-fresh": {
+          "exit": 0,
+          "taskHash": "11750447610379848181",
+          "cache": "bypass",
+          "artifact": "implicit-fresh",
+          "http200": "worker-three/shared-three"
+        },
+        "explicit-prime": {
+          "exit": 0,
+          "taskHash": "16228051754728754423",
+          "cache": "cache-miss",
+          "artifact": "explicit-prime",
+          "http200": "worker-two/shared-two"
+        },
+        "explicit-restore": {
+          "exit": 0,
+          "taskHash": "16228051754728754423",
+          "cache": "local-cache-hit",
+          "artifact": "explicit-prime",
+          "http200": "worker-two/shared-two"
+        },
+        "explicit-member": {
+          "exit": 0,
+          "taskHash": "8854944520523036394",
+          "cache": "cache-miss",
+          "artifact": "implicit-member",
+          "http200": "worker-three/shared-two"
+        },
+        "explicit-shared": {
+          "exit": 0,
+          "taskHash": "13667608182060840154",
+          "cache": "cache-miss",
+          "artifact": "explicit-shared",
+          "http200": "worker-three/shared-three"
+        },
+        "explicit-fresh": {
+          "exit": 0,
+          "taskHash": "13667608182060840154",
+          "cache": "bypass",
+          "artifact": "implicit-fresh",
+          "http200": "worker-three/shared-three"
+        },
+        "explicit-recover": {
+          "exit": 0,
+          "taskHash": "16228051754728754423",
+          "cache": "local-cache-hit",
+          "artifact": "explicit-prime",
+          "http200": "worker-two/shared-two"
+        },
+        "written": {
+          "exit": 0,
+          "taskHash": "12587444739115682571",
+          "cache": "cache-miss",
+          "artifact": "written",
+          "http200": "worker-two/shared-two"
+        },
+        "written-warm": {
+          "exit": 0,
+          "taskHash": "12587444739115682571",
+          "cache": "local-cache-hit",
+          "artifact": "written",
+          "http200": "worker-two/shared-two"
+        },
+        "written-shared": {
+          "exit": 0,
+          "taskHash": "3793301897186056465",
+          "cache": "cache-miss",
+          "artifact": "written-shared",
+          "http200": "worker-two/shared-four"
+        },
+        "written-recovery": {
+          "exit": 0,
+          "taskHash": "12587444739115682571",
+          "cache": "local-cache-hit",
+          "artifact": "written",
+          "http200": "worker-two/shared-two"
+        }
+      }
+    }
+  }
+}
