@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync, readdirSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { executable } from './native-tools';
 import { localArtifacts } from './local-artifacts';
 import { bindingInputs, digest, localEnvironment } from './native-inputs';
 import type { WasmCachePlan } from './local-policy';
@@ -12,10 +13,7 @@ export function wasmFiles(library: string) {
 
 export function generator(cwd: string) {
   const tool = process.env.WASM_BINDGEN ?? 'wasm-bindgen';
-  return resolve(
-    cwd,
-    execFileSync('/usr/bin/which', [tool], { cwd, encoding: 'utf8' }).trim()
-  );
+  return executable(cwd, tool);
 }
 
 function key(root: string, plan: WasmCachePlan) {
@@ -35,7 +33,9 @@ function key(root: string, plan: WasmCachePlan) {
       'Expected wasm-bindgen ' + plan.version + ', received ' + version
     );
   const dir = run('rustc', '--print', 'target-libdir', '--target', plan.target);
-  const libraries = readdirSync(dir)
+  // Some Rust distributions also install a self-contained/ subtree.
+  const libraries = readdirSync(dir, { recursive: true, encoding: 'utf8' })
+    .filter((name) => statSync(join(dir, name)).isFile())
     .sort()
     .map((name) => [name, digest(readFileSync(join(dir, name)))]);
   if (!libraries.length)

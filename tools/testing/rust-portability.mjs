@@ -88,6 +88,9 @@ function nx(args, status = 0) {
 }
 function task(id, ...args) {
   nx(['run', id, '--output-style=static', ...args]);
+  return status(id);
+}
+function status(id) {
   return JSON.parse(readFileSync(path('trace.json'))).find(
     (e) => e.ph === 'X' && e.name === id
   ).args.status;
@@ -113,7 +116,11 @@ try {
     if (env.RUSTUP_TOOLCHAIN && env.RUSTUP_TOOLCHAIN !== 'stable')
       assert.equal(release, env.RUSTUP_TOOLCHAIN);
   }
-  const cached = host === 'aarch64-apple-darwin';
+  const cached = [
+    'aarch64-apple-darwin',
+    'x86_64-unknown-linux-gnu',
+    'x86_64-pc-windows-msvc',
+  ].includes(host);
   console.log(
     'Packed plugin',
     digest(archive),
@@ -174,14 +181,45 @@ try {
     features: ['selected'],
     noDefaultFeatures: true,
     profile: 'release',
-    ...(cached && { localStage: { outputPath: 'dist/restored' } }),
+    localStage: { outputPath: 'dist/restored' },
+  };
+  // One fixed reviewed selection. Registry compilation is still fresh on
+  // unqualified hosts. Never turn an inspection result into approval.
+  mkdirSync(path('reviewed/src'), { recursive: true });
+  write(
+    'reviewed/Cargo.toml',
+    '[package]\nname = "reviewed"\nversion = "1.0.0"\nedition = "2024"\n[workspace]\n[dependencies]\nunicode-ident = "=1.0.27"\n'
+  );
+  write(
+    'reviewed/src/lib.rs',
+    "pub fn check() -> bool { unicode_ident::is_xid_start('a') }\n"
+  );
+  execFileSync(
+    'cargo',
+    [
+      'generate-lockfile',
+      '--offline',
+      '--manifest-path',
+      'reviewed/Cargo.toml',
+    ],
+    options
+  );
+  const reviewed = {
+    outputPath: 'dist/reviewed',
+    artifacts: [{ kind: 'rlib', name: 'reviewed' }],
+    localCache: { reviewedRegistry: 'inspect' },
   };
   const members = {
+    'reviewed/Cargo.toml': {
+      projectName: 'reviewed',
+      stageBuilds: { release: reviewed },
+    },
     'engine/Cargo.toml': {
       projectName: 'engine',
       stageBuilds: {
         dev: {
           outputPath: 'dist/selected',
+          localCache: { sharedInputs: ['shared.txt'] },
           artifacts: [
             { kind: 'rlib', name: 'engine' },
             { kind: 'example', name: 'probe' },
@@ -196,21 +234,60 @@ try {
     },
   };
   mkdirSync(path('engine/examples'));
+  write('shared.txt', 'first');
+  write(
+    'engine/Cargo.toml',
+    readFileSync(path('engine/Cargo.toml'), 'utf8') +
+      '\n[features]\nextra = []\n'
+  );
   write(
     'engine/examples/probe.rs',
-    'fn main() { println!("{}", engine::value()); }\n'
+    'fn main() { println!("{}", engine::value() + if cfg!(feature="extra") { 2 } else { 0 }); }\n'
   );
-  write('nx.json', {
-    plugins: [
-      {
-        plugin: manifest.name,
-        options: {
-          workspaceManifests: ['Cargo.toml', 'tool/Cargo.toml'],
-          members,
+  const configure = () =>
+    write('nx.json', {
+      plugins: [
+        {
+          plugin: manifest.name,
+          options: {
+            workspaceManifests: [
+              'Cargo.toml',
+              'tool/Cargo.toml',
+              'reviewed/Cargo.toml',
+            ],
+            members,
+          },
         },
-      },
-    ],
-  });
+      ],
+    });
+  configure();
+  const reviewTask = 'reviewed:cargo-build-release';
+  const approval =
+    '2357a458cd33a185c0fc6ded0bc18aa78c3ae5cbdc3cfad7e48f531c184b9f09';
+  const inspect = nx(
+    ['run', reviewTask + '-check', '--output-style=static'],
+    1
+  );
+  assert(inspect.includes('reviewedRegistry: ' + approval), inspect);
+  reviewed.localCache.reviewedRegistry = approval;
+  configure();
+  const reviewCache = host === 'aarch64-apple-darwin';
+  const profile = JSON.parse(nx(['show', 'project', 'reviewed', '--json']));
+  assert.equal(
+    profile.targets['cargo-build-release-compile'].cache,
+    reviewCache
+  );
+  for (const repeat of [false, true]) {
+    for (const suffix of ['', '-compiled', '-inputs'])
+      rmSync(path('dist/reviewed' + suffix), clean);
+    assert.equal(task(reviewTask), 'success');
+    assert.equal(status(reviewTask + '-check'), 'success');
+    assert.match(
+      status(reviewTask + '-compile'),
+      repeat && reviewCache ? /^local-cache/ : /^success$/
+    );
+    assert(readFileSync(path('dist/reviewed/libreviewed.rlib')).length);
+  }
   const project = JSON.parse(nx(['show', 'project', 'tool', '--json']));
   const build = project.targets['cargo-build'];
   assert.equal(build.cache, cached);
@@ -235,6 +312,7 @@ try {
       hashes
     );
   } else assert.equal(restored, 'success');
+  assert.equal(execFileSync(path(dir + binary), [], options).trim(), '40');
   for (const action of ['check', 'lint', 'format', 'test'])
     task('tool:cargo-' + action);
   assert.match(
@@ -246,34 +324,87 @@ try {
         '--verbose',
         '--',
         '--target=' +
-          (cached ? 'x86_64-pc-windows-msvc' : 'aarch64-apple-darwin'),
+          (host === 'aarch64-apple-darwin'
+            ? 'x86_64-pc-windows-msvc'
+            : 'aarch64-apple-darwin'),
       ],
       1
     ),
     /native target/
   );
-  assert.equal(task('engine:cargo-build'), 'success');
   const probe = process.platform === 'win32' ? 'probe.exe' : 'probe';
-  assert(readFileSync(path('dist/selected/libengine.rlib')).length);
-  assert.equal(
-    execFileSync(path('dist/selected/' + probe), [], options).trim(),
-    '40'
+  const selected = ['libengine.rlib', probe].map((f) =>
+    path('dist/selected/' + f)
   );
+  const engine = JSON.parse(nx(['show', 'project', 'engine', '--json']));
+  assert.equal(engine.targets['cargo-build-compile'].cache, cached);
+  const cleanSelection = () => {
+    for (const suffix of ['', '-compiled', '-inputs'])
+      rmSync(path('dist/selected' + suffix), clean);
+  };
+  function buildEngine(hit, value = '40') {
+    assert.equal(task('engine:cargo-build'), 'success');
+    assert.equal(status('engine:cargo-build-check'), 'success');
+    assert.match(
+      status('engine:cargo-build-compile'),
+      hit ? /^local-cache/ : /^success$/
+    );
+    assert.equal(execFileSync(selected[1], [], options).trim(), value);
+    return selected.map(digest);
+  }
+  const original = buildEngine(false);
+  cleanSelection();
+  const rebuilt = buildEngine(cached);
+  if (cached) assert.deepEqual(rebuilt, original);
+  write('shared.txt', 'second');
+  buildEngine(false);
+  const source = readFileSync(path('engine/src/lib.rs'), 'utf8');
+  write('engine/src/lib.rs', source.replace('40', '41'));
+  buildEngine(false, '41');
+  write('engine/src/lib.rs', source);
+  buildEngine(cached);
+  const locked = readFileSync(path('Cargo.lock'), 'utf8');
+  write('Cargo.lock', locked + '\n# portable invalidation check\n');
+  buildEngine(false);
+  write('Cargo.lock', locked);
+  buildEngine(cached);
+  const sysroot = execFileSync('rustc', ['--print', 'sysroot'], options).trim();
+  write(
+    'rust-toolchain.toml',
+    '[toolchain]\npath = ' + JSON.stringify(sysroot) + '\n'
+  );
+  buildEngine(false);
+  rmSync(path('rust-toolchain.toml'));
+  write('shared.txt', 'first');
+  cleanSelection();
+  const restoredSelection = buildEngine(cached);
+  if (cached) assert.deepEqual(restoredSelection, original);
+  const dev = members['engine/Cargo.toml'].stageBuilds.dev;
+  dev.features = ['extra'];
+  configure();
+  buildEngine(false, '42');
+  delete dev.features;
+  const policy = dev.localCache;
+  delete dev.localCache;
+  configure();
+  cleanSelection();
+  assert.equal(task('engine:cargo-build'), 'success');
+  assert.equal(execFileSync(selected[1], [], options).trim(), '40');
+  dev.localCache = policy;
+  configure();
   task('binding:node-build');
   const hash = digest(path(addon));
-  if (cached) {
-    task('binding:node-stage');
-    rmSync(path('dist/restored'), clean);
-    task('binding:node-stage');
-    const trace = JSON.parse(readFileSync(path('trace.json')));
-    assert.match(
-      trace.find((e) => e.name === 'binding:node-stage-copy').args.status,
-      /^local-cache/
-    );
-    assert.equal(digest(path(replay)), hash);
-  }
+  task('binding:node-stage');
+  assert.equal(status('binding:node-stage-copy'), 'success');
+  rmSync(path('dist/restored'), clean);
+  task('binding:node-stage');
+  assert.match(
+    status('binding:node-stage-copy'),
+    cached ? /^local-cache/ : /^success$/
+  );
+  assert.equal(digest(path(replay)), hash);
   mkdirSync(path('installed app'));
-  cpSync(path(cached ? replay : addon), path('installed app/first.node'));
+  cpSync(path(replay), path('installed app/first.node'));
   execFileSync(
     process.execPath,
     [
@@ -290,6 +421,14 @@ try {
       env: { PATH: '', SystemRoot: process.env.SystemRoot },
     }
   );
+  const bytes = readFileSync(path(addon));
+  writeFileSync(path(addon), Buffer.concat([bytes, Buffer.from('tampered')]));
+  assert.match(
+    nx(['run', 'binding:node-stage', '--output-style=static'], 1),
+    /Changed native inputs or snapshot/
+  );
+  assert(!existsSync(path(replay)));
+  writeFileSync(path(addon), bytes);
   if (process.platform === 'darwin') {
     // The cleanup probe above deliberately embeds OUT_DIR in the addon.
     // Compare fresh release builds of a binding without that export.

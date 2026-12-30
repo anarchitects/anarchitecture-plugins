@@ -1,10 +1,10 @@
 import { execFileSync } from 'node:child_process';
 import { arch, platform } from 'node:os';
 
-export const cacheHost = 'aarch64-apple-darwin';
+const appleArm = 'aarch64-apple-darwin';
 
 export const hosts = {
-  [cacheHost]: ['darwin', 'arm64'],
+  [appleArm]: ['darwin', 'arm64'],
   'x86_64-apple-darwin': ['darwin', 'x64'],
   'x86_64-unknown-linux-gnu': ['linux', 'x64'],
   'aarch64-unknown-linux-gnu': ['linux', 'arm64'],
@@ -14,6 +14,20 @@ export const hosts = {
 } as const;
 
 export type Host = keyof typeof hosts;
+
+// Qualification is per capability. A valid Rust host can always run fresh.
+// Keep the check and publication tasks even when the middle task cannot replay.
+export function cacheableHost(
+  host: Host,
+  profile: 'native' | 'registry' | 'wasm' = 'native'
+) {
+  return (
+    host === appleArm ||
+    (profile === 'native' &&
+      (host === 'x86_64-unknown-linux-gnu' ||
+        host === 'x86_64-pc-windows-msvc'))
+  );
+}
 
 export function nativeTarget(value: string): Host {
   if (typeof value !== 'string' || !Object.hasOwn(hosts, value))
@@ -133,6 +147,6 @@ export function checkAddon(bytes: Buffer, host: Host) {
       return;
   }
   throw new Error(
-    `Expected a ${host === cacheHost ? 'macOS ARM64' : host} dynamic library.`
+    `Expected a ${host === appleArm ? 'macOS ARM64' : host} dynamic library.`
   );
 }

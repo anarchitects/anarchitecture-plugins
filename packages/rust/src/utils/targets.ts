@@ -3,6 +3,7 @@ import { posix } from 'node:path';
 import type { discover } from './discovery';
 import { localCacheTargets, type WasmCachePlan } from './local-policy';
 import { cachePolicy } from './cache';
+import { rustHost } from './host';
 import { stagedBuild, type StagePlan } from './staged-build';
 import {
   defaults,
@@ -99,10 +100,10 @@ export function inferTargets(
     if (!target || owner.explicit.has(target)) continue;
     cargoTarget(target, action);
     if (member.staging && (action === 'build' || action === 'buildRelease')) {
-      const { pkg, profiles, cwd } = member.staging;
+      const { pkg, profiles } = member.staging;
       const config = profiles[action === 'build' ? 'dev' : 'release'];
       if (!config) continue;
-      const plan = stagedBuild(pkg, member.root, cwd, config);
+      const plan = stagedBuild(pkg, member.root, member.cwd, config);
       if (config.localCache) {
         const { sharedInputs = [] } = config.localCache;
         validateSharedInputs(sharedInputs, 'stageBuilds.localCache');
@@ -270,6 +271,7 @@ function inferBindingTasks(
       if (!library) throw new Error('Missing WASM library name.');
       cache = {
         ...selection,
+        host: rustHost(member.cwd),
         build,
         library,
         target: 'wasm32-unknown-unknown',
@@ -333,6 +335,7 @@ function inferBindingTasks(
       compile,
       member.root,
       member.nodeApi.pkg.id,
+      member.cwd,
       test,
       member.cargo.workspaceManifest,
       member.nodeApi.options.packageJson
@@ -346,6 +349,7 @@ function inferBindingTasks(
       const { sharedInputs = [], reviewedRegistry } = config.localCache;
       validateSharedInputs(sharedInputs, 'nodeApi.native.localCache');
       native.cache = {
+        host: rustHost(member.cwd, native.options.target),
         build,
         sharedInputs,
         reviewedRegistry,

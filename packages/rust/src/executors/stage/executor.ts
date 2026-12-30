@@ -2,7 +2,12 @@ import type { ExecutorContext } from '@nx/devkit';
 import { realpathSync } from 'node:fs';
 import { checkSnapshot, stageFiles } from '../../utils/local-stage';
 import { checkWasmInputs, stageWasm } from '../../utils/wasm-cache';
-import type { AddonCachePlan, WasmCachePlan } from '../../utils/local-policy';
+import {
+  canRestore,
+  type AddonCachePlan,
+  type WasmCachePlan,
+} from '../../utils/local-policy';
+import { cacheableHost, type Host } from '../../utils/host';
 import { stagedCache, type StagePlan } from '../../utils/staged-build';
 import type { LocalPlan } from '../../utils/native-inputs';
 
@@ -14,6 +19,11 @@ export default async function stage(
   const metadata = projectName
     ? projectGraph.nodes[projectName]?.data.metadata?.nxRust
     : undefined;
+  function fresh(host: Host) {
+    console.warn(
+      `nx-rust: running ${projectName}:${targetName} fresh. Local cache restoration is unverified for this profile on ${host}.`
+    );
+  }
   const builds: Record<string, StagePlan> = metadata?.staged ?? {};
   const addon: AddonCachePlan | undefined = metadata?.nodeTasks?.native?.cache;
   for (const build of [...Object.values(builds), addon]) {
@@ -25,7 +35,10 @@ export default async function stage(
     ) {
       const cache = stagedCache(realpathSync(context.root), build);
       if (targetName === build.build) cache.publish();
-      else cache.check();
+      else {
+        if (!canRestore(build)) fresh(build.host);
+        cache.check();
+      }
       return { success: true };
     }
   }
@@ -37,7 +50,10 @@ export default async function stage(
   ) {
     const root = realpathSync(context.root);
     if (targetName === web.build) stageWasm(root, web);
-    else checkWasmInputs(root, web);
+    else {
+      if (!canRestore(web)) fresh(web.host);
+      checkWasmInputs(root, web);
+    }
     return { success: true };
   }
   const plan: LocalPlan | undefined = metadata?.nodeTasks?.native;
@@ -52,7 +68,9 @@ export default async function stage(
   )
     throw new Error('Use an inferred localStage target without overrides.');
   const root = realpathSync(context.root);
-  if (targetName === target + '-check') checkSnapshot(root, plan);
-  else stageFiles(root, plan, targetName !== target);
+  if (targetName === target + '-check') {
+    if (!cacheableHost(plan.stage.host)) fresh(plan.stage.host);
+    checkSnapshot(root, plan);
+  } else stageFiles(root, plan, targetName !== target);
   return { success: true };
 }

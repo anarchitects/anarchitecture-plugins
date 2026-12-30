@@ -2,8 +2,10 @@ import type { TargetConfiguration } from '@nx/devkit';
 import type { validateBuildOptions } from './command';
 import type { CachedBuild } from './staged-build';
 import { name } from './options';
+import { cacheableHost, type Host } from './host';
 
 export interface CachePlan {
+  host: Host;
   build: string;
   packageId: string;
   profile: string;
@@ -28,6 +30,13 @@ export interface WasmCachePlan extends CachePlan {
   library: string;
   target: 'wasm32-unknown-unknown';
   version: string;
+}
+
+export function canRestore(plan: WasmCachePlan | CompilePlan) {
+  return cacheableHost(
+    plan.host,
+    'target' in plan ? 'wasm' : plan.reviewedRegistry ? 'registry' : 'native'
+  );
 }
 
 // A cache hit skips the executor. Compute live inputs before lookup and
@@ -58,7 +67,7 @@ export function localCacheTargets(
     },
     [generate]: {
       executor: name + ':cargo',
-      cache: true,
+      cache: canRestore(plan),
       dependsOn: [check],
       options,
       inputs: [

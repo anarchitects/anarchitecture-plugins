@@ -24,6 +24,11 @@ import {
 import { wasmFiles } from '../../utils/wasm-cache';
 import stage from './executor';
 
+jest.mock('../../utils/host', () => ({
+  ...jest.requireActual('../../utils/host'),
+  rustHost: () => 'aarch64-apple-darwin',
+}));
+
 jest.mock('../../utils/native-inputs', () => ({
   ...jest.requireActual('../../utils/native-inputs'),
   nativeInputs: jest.fn(),
@@ -38,7 +43,8 @@ const plan = nativePlan(
   },
   'node-build',
   'binding',
-  'pkg'
+  'pkg',
+  '.'
 ) as LocalPlan;
 
 let root: string;
@@ -79,6 +85,7 @@ afterEach(() => rmSync(root, { recursive: true, force: true }));
 
 it('binds registry review to verified crates, features, manifests and build script', () => {
   const cache: AddonCachePlan = {
+    host: plan.stage.host,
     build: 'node-build',
     addon: plan.addon,
     options: plan.options,

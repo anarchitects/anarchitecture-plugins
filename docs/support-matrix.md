@@ -183,17 +183,32 @@ The original packed consumer used Nx and devkit 24.1.0, Node.js 24.24.0
 range above still applies. Published 0.0.1 and 0.0.2 retain their
 original macOS ARM64 execution limit.
 
-| Rust host                   | Cargo tasks and addon loading              | Local cache restoration                                 |
-| --------------------------- | ------------------------------------------ | ------------------------------------------------------- |
-| `aarch64-apple-darwin`      | Verified on macOS 15 ARM64                 | Eligible Cargo builds, reviewed addons and addon copies |
-| `x86_64-unknown-linux-gnu`  | Verified on Ubuntu 24.04 x64 (glibc)       | Disabled                                                |
-| `x86_64-pc-windows-msvc`    | Verified on Windows Server 2025 x64 (MSVC) | Disabled                                                |
-| `x86_64-apple-darwin`       | Unverified                                 | Disabled                                                |
-| `aarch64-unknown-linux-gnu` | Unverified                                 | Disabled                                                |
-| `x86_64-unknown-linux-musl` | Unverified                                 | Disabled                                                |
-| `aarch64-pc-windows-msvc`   | Unverified                                 | Disabled                                                |
+| Rust host                   | Cargo tasks and addon loading              | Local cache eligibility in this source tree                         |
+| --------------------------- | ------------------------------------------ | ------------------------------------------------------------------- |
+| `aarch64-apple-darwin`      | Verified on macOS 15 ARM64                 | Local Cargo builds, reviewed registry builds, addon copies and WASM |
+| `x86_64-unknown-linux-gnu`  | Verified on Ubuntu 24.04 x64 (glibc)       | Local Cargo builds and addon copies                                 |
+| `x86_64-pc-windows-msvc`    | Verified on Windows Server 2025 x64 (MSVC) | Local Cargo builds and addon copies                                 |
+| `x86_64-apple-darwin`       | Unverified                                 | Fresh execution only                                                |
+| `aarch64-unknown-linux-gnu` | Unverified                                 | Fresh execution only                                                |
+| `x86_64-unknown-linux-musl` | Unverified                                 | Fresh execution only                                                |
+| `aarch64-pc-windows-msvc`   | Unverified                                 | Fresh execution only                                                |
 
-The [three hosted checks](https://github.com/anarchitects/anarchitecture-plugins/actions/runs/51109593722)
+The [packed portability check](../tools/testing/rust-portability.mjs) uses
+one registration across the three priority hosts. It deletes outputs,
+compares restored bytes, runs an executable and loads an addon. It checks
+changes to source, shared files, the lockfile, features and toolchain
+configuration. Check the [native workflow results](https://github.com/anarchitects/anarchitecture-plugins/actions/workflows/rust-portability.yml)
+for the revision and host you use. Version 0.0.6 only qualified restoration
+on macOS ARM64.
+
+Outside macOS ARM64, reviewed registry compilation and WASM generation
+remain fresh because their full replay checks have only run there.
+The nx-rust maintainers can enable further profiles after native restoration,
+invalidation and downstream execution pass on the relevant host. Use the
+same configuration for fresh execution. Unknown targets, cross-compilation
+and remote or distributed reuse remain unsupported by these profiles.
+
+The [original three hosted checks](https://github.com/anarchitects/anarchitecture-plugins/actions/runs/51109593722)
 each build a native library and executable, run Cargo check,
 Clippy, rustfmt and tests, stage a release addon and load it with
 no compiler on the search path. They check failure cleanup and locally
@@ -202,7 +217,7 @@ its distributed binaries, loader and JavaScript fallback. This check
 does not extend any consumer's supported platform list.
 
 The [staged build cache](../packages/rust/README.md#restore-selected-builds-from-the-local-cache)
-is a separate opt-in for trusted local execution on macOS ARM64. The
+is a separate opt-in for trusted local execution. The macOS ARM64
 [packed check](../tools/testing/rust-cache.mjs) restores a library,
 an executable example and a binary from a workspace with a path dependency.
 It compares file digests and runs a fresh consumer after deleting the outputs.
