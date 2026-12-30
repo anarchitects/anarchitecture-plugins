@@ -1,4 +1,3 @@
-import { execSync } from 'child_process';
 import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
 import {
@@ -6,6 +5,7 @@ import {
   createInitializedGovernanceWorkspace,
   defaultProfileName,
   expectProfileExists,
+  runYarn,
 } from './test-utils';
 
 describe('nx-governance repo-health', () => {
@@ -24,17 +24,12 @@ describe('nx-governance repo-health', () => {
   it('initializes governance and runs repo-health', () => {
     expectProfileExists(projectDirectory);
 
-    execSync('yarn nx workspace-graph --skip-nx-cache > workspace-graph.txt', {
-      cwd: projectDirectory,
-      stdio: 'inherit',
-      env: {
-        ...process.env,
-        NX_DAEMON: 'false',
-        YARN_ENABLE_IMMUTABLE_INSTALLS: 'false',
-      },
-    });
-
-    const workspaceGraphPath = join(projectDirectory, 'workspace-graph.txt');
+    const workspaceGraphPath = join(projectDirectory, 'workspace graph.txt');
+    runYarn(
+      projectDirectory,
+      ['nx', 'workspace-graph', '--skip-nx-cache'],
+      workspaceGraphPath
+    );
     expect(existsSync(workspaceGraphPath)).toBe(true);
 
     const workspaceGraph = readFileSync(workspaceGraphPath, 'utf-8');
@@ -42,23 +37,18 @@ describe('nx-governance repo-health', () => {
     expect(workspaceGraph).toMatch(/^Relations:\s+\d+$/m);
     expect(workspaceGraph).toMatch(/^Dependency Relations:\s+\d+$/m);
 
-    execSync(
-      `yarn nx repo-health --profile=${defaultProfileName} --output=json --outputStyle=static --skip-nx-cache > governance-report.json`,
-      {
-        cwd: projectDirectory,
-        stdio: 'inherit',
-        env: {
-          ...process.env,
-          NX_DAEMON: 'false',
-          // Preserve large JSON writes when capturing the command's stdout.
-          NX_NATIVE_COMMAND_RUNNER: 'false',
-          NX_STREAM_OUTPUT: 'false',
-          YARN_ENABLE_IMMUTABLE_INSTALLS: 'false',
-        },
-      }
+    const reportPath = join(projectDirectory, 'governance report.json');
+    runYarn(
+      projectDirectory,
+      [
+        'nx',
+        'repo-health',
+        '--profile=' + defaultProfileName,
+        '--output=json',
+        '--skip-nx-cache',
+      ],
+      reportPath
     );
-
-    const reportPath = join(projectDirectory, 'governance-report.json');
     expect(existsSync(reportPath)).toBe(true);
 
     const raw = readFileSync(reportPath, 'utf-8');

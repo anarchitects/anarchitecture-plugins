@@ -80,7 +80,7 @@
             "dependentTasksOutputFiles": "**/dist/**/*"
           },
           {
-            "runtime": "node -p 'process.version + process.platform'"
+            "runtime": "node -p \"process.version + process.platform + process.arch\""
           },
           {
             "runtime": "npm --version"
@@ -130,6 +130,7 @@
     "typeorm": "^1.0.0"
   },
   "dependencies": {
+    "cross-spawn": "^7.0.6",
     "ts-morph": "^28.0.0",
     "tslib": "^2.8.1"
   },

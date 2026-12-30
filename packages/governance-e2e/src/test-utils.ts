@@ -1,5 +1,12 @@
-import { execSync } from 'child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync } from 'fs';
+import { sync } from 'cross-spawn';
+import {
+  closeSync,
+  openSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+} from 'fs';
 import { dirname, join } from 'path';
 
 export const defaultProfileName = 'frontend-layered';
@@ -11,25 +18,61 @@ export function createInitializedGovernanceWorkspace(
   const workspaceRoot = join(__dirname, '../../..');
   const governancePackagePath = join(workspaceRoot, 'packages/governance');
 
-  execSync(
-    `yarn add -D @anarchitects/nx-governance@file:${governancePackagePath}`,
-    {
-      cwd: projectDirectory,
-      stdio: 'inherit',
-      env: createChildWorkspaceEnv(),
-    }
-  );
+  try {
+    runYarn(projectDirectory, [
+      'add',
+      '-D',
+      '@anarchitects/nx-governance@file:' +
+        governancePackagePath.replaceAll('\\', '/'),
+    ]);
+    runYarn(projectDirectory, [
+      'nx',
+      'g',
+      '@anarchitects/nx-governance:init',
+      '--no-interactive',
+      '--targetPreset=full',
+      '--profile=' + defaultProfileName,
+    ]);
+    return projectDirectory;
+  } catch (error) {
+    cleanupTestProject(projectDirectory);
+    throw error;
+  }
+}
 
-  execSync(
-    `yarn nx g @anarchitects/nx-governance:init --no-interactive --targetPreset=full --profile=${defaultProfileName}`,
-    {
-      cwd: projectDirectory,
-      stdio: 'inherit',
-      env: createChildWorkspaceEnv(),
+export function runYarn(
+  cwd: string,
+  args: string[],
+  outputPath?: string
+): void {
+  // Stream to a real file descriptor. Large Nx reports can exceed a pipe buffer.
+  const fd = outputPath ? openSync(outputPath, 'w') : undefined;
+  try {
+    // Nx's compact renderer hides successful output when stdout is a file.
+    const result = sync(
+      'yarn',
+      outputPath ? [...args, '--output-style=static'] : args,
+      {
+        cwd,
+        stdio: ['inherit', fd ?? 'inherit', 'inherit'],
+        env: {
+          ...createChildWorkspaceEnv(),
+          ...(outputPath && {
+            NX_NATIVE_COMMAND_RUNNER: 'false',
+            NX_STREAM_OUTPUT: 'false',
+          }),
+        },
+      }
+    );
+    if (result.error) throw result.error;
+    if (result.status !== 0) {
+      throw new Error(
+        'yarn ' + args[0] + ' failed with ' + (result.signal ?? result.status)
+      );
     }
-  );
-
-  return projectDirectory;
+  } finally {
+    if (fd !== undefined) closeSync(fd);
+  }
 }
 
 export function cleanupTestProject(projectDirectory: string | undefined): void {
@@ -40,6 +83,7 @@ export function cleanupTestProject(projectDirectory: string | undefined): void {
   rmSync(projectDirectory, {
     recursive: true,
     force: true,
+    maxRetries: 5,
   });
 }
 
@@ -55,19 +99,20 @@ export function runGovernanceCommand(
   projectDirectory: string,
   command: string,
   outputPath: string,
-  args = ''
-): any {
-  execSync(
-    `yarn nx ${command} --profile=${defaultProfileName} --output=json --skip-nx-cache${
-      args ? ' ' + args : ''
-    } > ${outputPath}`,
-    {
-      cwd: projectDirectory,
-      stdio: 'inherit',
-      env: createChildWorkspaceEnv(),
-    }
+  args: readonly string[] = []
+) {
+  runYarn(
+    projectDirectory,
+    [
+      'nx',
+      command,
+      '--profile=' + defaultProfileName,
+      '--output=json',
+      '--skip-nx-cache',
+      ...args,
+    ],
+    outputPath
   );
-
   return readJsonFromCommandOutput(outputPath);
 }
 
@@ -106,35 +151,48 @@ export function expectAiPayloadArtifacts(
   expect(scopeMetadata).toBeDefined();
 }
 
-function readJsonFromCommandOutput(filePath: string): any {
+function readJsonFromCommandOutput(filePath: string): {
+  request?: { kind?: string };
+  analysis?: {
+    kind?: string;
+    summary?: string;
+    findings?: unknown[];
+    recommendations?: unknown[];
+  };
+} {
   const raw = readFileSync(filePath, 'utf-8');
   const start = raw.indexOf('{');
   const end = raw.lastIndexOf('}');
+  if (start < 0 || end < start)
+    throw new Error('Missing Governance JSON report in ' + filePath);
   return JSON.parse(raw.slice(start, end + 1));
 }
 
 function createTestProject(projectName: string): string {
   const workspaceRoot = join(__dirname, '../../..');
-  const projectDirectory = join(workspaceRoot, 'tmp', projectName);
-
-  rmSync(projectDirectory, {
-    recursive: true,
-    force: true,
-  });
-  mkdirSync(dirname(projectDirectory), {
-    recursive: true,
-  });
-
-  execSync(
-    `yarn dlx create-nx-workspace@latest ${projectName} --preset apps --nxCloud=skip --no-interactive`,
-    {
-      cwd: dirname(projectDirectory),
-      stdio: 'inherit',
-      env: createChildWorkspaceEnv(),
-    }
+  const projectDirectory = join(
+    workspaceRoot,
+    'tmp',
+    'governance tests',
+    projectName
   );
-
-  return projectDirectory;
+  cleanupTestProject(projectDirectory);
+  mkdirSync(dirname(projectDirectory), { recursive: true });
+  try {
+    runYarn(dirname(projectDirectory), [
+      'dlx',
+      'create-nx-workspace@latest',
+      projectName,
+      '--preset',
+      'apps',
+      '--nxCloud=skip',
+      '--no-interactive',
+    ]);
+    return projectDirectory;
+  } catch (error) {
+    cleanupTestProject(projectDirectory);
+    throw error;
+  }
 }
 
 function createChildWorkspaceEnv(): NodeJS.ProcessEnv {

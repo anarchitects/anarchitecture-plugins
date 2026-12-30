@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import {
   mkdirSync,
   mkdtempSync,
@@ -10,16 +10,16 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { packageArchive } from './package-archive.mjs';
 import { verifyTypeormAstDependencies } from './typeorm-ast-dependencies.mjs';
 
 const workspaceRoot = resolve(import.meta.dirname, '../..');
 const packageRoot = join(workspaceRoot, 'packages/typeorm');
-const temporary = mkdtempSync(join(tmpdir(), 'nx-typeorm-package-'));
+const temporary = mkdtempSync(join(tmpdir(), 'nx typeorm package '));
 
 try {
-  const { archive, files, manifest } = packageArchive(packageRoot, temporary);
+  const { entries, files, manifest } = packageArchive(packageRoot, temporary);
   const packedPaths = new Set(files);
   assert(
     packedPaths.has(manifest.main),
@@ -35,7 +35,7 @@ try {
       packedPaths.has(name),
       `Missing package/${name} in ${manifest.name}`
     );
-    const packed = execFileSync('tar', ['-xOf', archive, `package/${name}`]);
+    const packed = entries.get(name);
     assert.deepEqual(
       packed,
       readFileSync(join(sourceRoot, name)),
@@ -43,14 +43,14 @@ try {
     );
   }
   console.log(`Verified LICENSE, NOTICE, and README.md in ${manifest.name}`);
-  verifyScaffoldPreview(archive, temporary);
+  verifyScaffoldPreview(entries, temporary);
 } finally {
-  rmSync(temporary, { recursive: true, force: true });
+  rmSync(temporary, { recursive: true, force: true, maxRetries: 5 });
 }
 
 // An offline packed consumer: use the installed toolchain, but resolve the
 // plugin from its extracted archive, never from workspace source conditions.
-function verifyScaffoldPreview(archive, temporary) {
+function verifyScaffoldPreview(entries, temporary) {
   const consumer = join(temporary, 'consumer');
   const modules = join(consumer, 'node_modules');
   const nxBin = JSON.parse(
@@ -59,12 +59,23 @@ function verifyScaffoldPreview(archive, temporary) {
   const plugin = join(modules, '@anarchitects/nx-typeorm');
   const projectRoot = 'apps/blueprint/api';
   mkdirSync(plugin, { recursive: true });
-  execFileSync('tar', ['-xf', archive, '--strip-components=1', '-C', plugin]);
-  for (const dependency of ['nx', '@nx', 'typeorm', 'ts-morph', 'tslib']) {
+  for (const [name, bytes] of entries) {
+    const file = join(plugin, name);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, bytes, { flag: 'wx' });
+  }
+  for (const dependency of [
+    'nx',
+    '@nx',
+    'typeorm',
+    'cross-spawn',
+    'ts-morph',
+    'tslib',
+  ]) {
     symlinkSync(
       join(workspaceRoot, 'node_modules', dependency),
       join(modules, dependency),
-      'dir'
+      process.platform === 'win32' ? 'junction' : 'dir'
     );
   }
   verifyTypeormAstDependencies(plugin);
@@ -141,7 +152,12 @@ function verifyScaffoldPreview(archive, temporary) {
     const preview = runNx([...args, '--dry-run']);
     assert.equal(preview.status, 0, preview.stdout + preview.stderr);
     assert.match(preview.stdout, /CREATE/);
-    assert(preview.stdout.includes(relativePath), preview.stdout);
+    assert(
+      preview.stdout
+        .replaceAll('\\', '/')
+        .includes(relativePath.replaceAll('\\', '/')),
+      preview.stdout
+    );
     assert.deepEqual(
       snapshotConsumer(consumer),
       before,

@@ -37,6 +37,22 @@ describe('version executor', () => {
     rmSync(tempDir, { recursive: true, force: true });
   });
 
+  it('keeps the launcher and literal arguments separate', async () => {
+    getPmSpy.mockReturnValue({
+      exec: '"C:\\Program Files\\pnpm.cmd"  exec',
+    } as ReturnType<typeof devkit.getPackageManagerCommand>);
+    const args = ['--name', 'with spaces & symbols', 'dir\\test'];
+    spawnMock.mockResolvedValue(17);
+    await expect(typeormVersion({ args }, context)).resolves.toEqual({
+      success: false,
+    });
+    expect(spawnMock).toHaveBeenCalledWith(
+      'C:\\Program Files\\pnpm.cmd',
+      ['exec', 'typeorm', 'version', ...args],
+      { cwd: context.root }
+    );
+  });
+
   it('invokes typeorm version', async () => {
     const result = await typeormVersion({}, context);
 

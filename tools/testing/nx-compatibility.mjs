@@ -11,6 +11,7 @@ import {
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
+import { packageArchive, runNpm } from './package-archive.mjs';
 
 // Pack once, then install into independent workspaces. Never publish packages or
 // mutate repository versions. CI selects one exact Nx version per matrix job.
@@ -23,7 +24,7 @@ assert(
   versions.every((version) => /^\d+\.\d+\.\d+$/.test(version)),
   'Use exact stable Nx versions'
 );
-const temporary = mkdtempSync(join(tmpdir(), 'nx-compatibility-'));
+const temporary = mkdtempSync(join(tmpdir(), 'nx compatibility '));
 const env = Object.fromEntries(
   Object.entries(process.env).filter(
     ([key]) =>
@@ -47,13 +48,16 @@ Object.assign(env, {
 });
 function run(command, args, cwd, timeout = 180_000) {
   try {
-    return execFileSync(command, args, {
+    const options = {
       cwd,
       env,
       encoding: 'utf8',
       timeout,
       maxBuffer: 10 * 1024 * 1024,
-    });
+    };
+    return command === 'npm'
+      ? runNpm(args, options)
+      : execFileSync(command, args, options);
   } catch (error) {
     throw new Error(
       `${command} ${args.join(' ')} failed in ${cwd}\n${error.stdout ?? ''}\n${
@@ -82,17 +86,9 @@ try {
     'nest',
   ]) {
     const root = join(repository, 'packages', directory);
-    const [artifact] = JSON.parse(
-      run(
-        'npm',
-        ['pack', '--json', '--ignore-scripts', '--pack-destination', temporary],
-        root
-      )
-    );
-    packages[read(root, 'package.json').name] = `file:${join(
-      temporary,
-      artifact.filename
-    )}`;
+    const { manifest, archive } = packageArchive(root, temporary);
+    // npm file: specs use literal filesystem paths, including spaces.
+    packages[manifest.name] = 'file:' + archive.replaceAll('\\', '/');
   }
   for (const version of versions) {
     const major = Number(version.split('.')[0]);
@@ -494,7 +490,7 @@ if (mode === 'mixed') {
           `${projectRoot}/${bundler}.config.mjs`,
           bundler === 'vite'
             ? `export default { build: { lib: { entry: 'src/index.ts', formats: ['es'], fileName: (_format, name) => name + '.js' } } };\n`
-            : `import typescript from '@rollup/plugin-typescript'; export default { input: 'src/index.ts', output: { dir: 'dist', format: 'es', entryFileNames: '[name].js' }, plugins: [typescript({ tsconfig: new URL('./tsconfig.json', import.meta.url).pathname })] };\n`
+            : `import typescript from '@rollup/plugin-typescript'; import { fileURLToPath } from 'node:url'; export default { input: 'src/index.ts', output: { dir: 'dist', format: 'es', entryFileNames: '[name].js' }, plugins: [typescript({ tsconfig: fileURLToPath(new URL('./tsconfig.json', import.meta.url)) })] };\n`
         );
         generate(
           '@anarchitects/nx-js:secondary-entry-point',
@@ -523,5 +519,5 @@ if (mode === 'mixed') {
     console.log(`[Nx ${version}] PASS`);
   }
 } finally {
-  rmSync(temporary, { recursive: true, force: true });
+  rmSync(temporary, { recursive: true, force: true, maxRetries: 5 });
 }
