@@ -498,7 +498,9 @@ Check the resolved command before counting a CI run as an inferred build.
    corrected both cases. The [native member and Rspack comparison](../audits/nest-660-rspack-members/README.md)
    also verified member startup, local restoration and watch reload. Keep
    explicit Nx Rspack configuration scoped to the projects that select it.
-   Continue with explicit adapter and tooling choices.
+   The [lint, formatting and test comparison](../audits/nest-660-tooling/README.md)
+   found that same-name package scripts still owned `lint` and `test`.
+   Check explicit adapter choices separately.
 3. **Check library consumers and deployment (C05/C09–C11/C13).** Exercise an
    independent library through its public entry point and declarations.
    Compare the generated exports and custom barrel handling. Check a
@@ -521,6 +523,23 @@ Nx can discover, schedule and cache them. When adding an explicit Nx bundler,
 verify the resolved command for every existing owner, including owners whose
 Nest configuration already uses a file named `rspack.config.cjs`. Check the
 expanded outputs and change a shared dependency before accepting cache hits.
+
+For tooling, keep the generated type-aware Oxlint command, local Prettier
+policy and module-specific test runner. On Nx 24.2.1 the published plugin
+can generate native Vitest for ESM, while its explicit Nx Vitest and ESLint
+selectors reject this host. Compare alternatives under separate target
+names. Check an unhandled promise in both source and tests, change a shared
+formatting rule and remove coverage before a warm run. The [coverage
+results](../audits/nest-660-tooling/README.md#unit-tests-http-and-coverage)
+show why a hit alone cannot establish restoration. For CommonJS, verify
+Jest resolution after hoisting and preserve the VM module flag.
+
+For an [Oxfmt workspace](../audits/nest-660-tooling/README.md#oxfmt-versus-prettier),
+check which formatter Nx selects and which one the app script invokes.
+Nx 24.2.1 chose Oxfmt when both root configs were present. The generated
+app still ran Prettier. Single quotes and a width of 80 aligned this
+fixture. Choose one writer per file and track the selected policy and
+ignore files in the read-only check.
 
 Each comparison can proceed independently after its own prerequisites are
 met. Use the [replacement and retirement gates](#replacement-and-retirement-gates)

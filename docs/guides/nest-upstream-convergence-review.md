@@ -35,6 +35,24 @@ An explicit worker bundle could coexist with native targets after scoping
 discovery and separating outputs. It needed its own module format, dependency
 inputs and type-checking strategy. Treat this as a consumer choice.
 
+### Can Nx own lint and tests without changing Nest defaults?
+
+Nx scheduled the native scripts. In the [tooling comparison](../audits/nest-660-tooling/README.md),
+distinct target names exposed what each inferred command actually checked.
+Nx Oxlint needed type-aware arguments and explicit source and test paths.
+A separate shared Prettier check needed the root policy as an input.
+[Oxfmt](../audits/nest-660-tooling/README.md#oxfmt-versus-prettier) worked
+through Nx's existing formatter support. Its default line width caused
+the native Prettier script to undo a change in the HTTP test.
+Vitest needed the app's coverage output, and Jest needed VM modules even
+after it found the hoisted executable.
+
+Retain the native defaults. Reuse the Nx integrations where selected and
+verified. The published ESLint and Vitest selectors both rejected Nx 24.2.1
+even with the corresponding plugins installed. Keep the direct integration
+results separate from [generator compatibility](../audits/nest-660-tooling/README.md#what-can-a-consumer-select)
+when deciding whether to widen those checks.
+
 ### Which releases can be compared?
 
 | Released package                       | Published contract                                                         | Use in the comparison                                                                                                                               |

@@ -1,0 +1,352 @@
+{
+  "date": "2026-12-30",
+  "platform": "macOS 27.2.1 arm64",
+  "node": "24.24.0",
+  "yarn": "4.19.0",
+  "root": "apps/proof/api",
+  "cache": "local only",
+  "versions": {
+    "nx": "24.2.1",
+    "@nx/devkit": "24.2.1",
+    "@anarchitects/nest": "0.2.0",
+    "@nestjs/common": "12.5.0",
+    "@nestjs/cli": "12.0.13",
+    "@nestjs/schematics": "12.0.13",
+    "@nestjs/core": "12.5.0",
+    "@nestjs/testing": "12.5.0",
+    "@nestjs/platform-express": "12.5.0",
+    "typescript": "6.0.3",
+    "prettier": "3.7.4",
+    "oxlint": "1.99.0",
+    "oxlint-tsgolint": "7.1.2000",
+    "@nx/oxlint": "24.2.1",
+    "vitest": "4.1.12",
+    "@vitest/coverage-v8": "4.1.12",
+    "vite": "8.4.1",
+    "@nx/vitest": "24.2.1",
+    "@nx/eslint": "24.2.1",
+    "eslint": "10.17.0",
+    "typescript-eslint": "8.77.0",
+    "jest": "30.5.2",
+    "ts-jest": "29.4.16",
+    "@nx/jest": "24.2.1",
+    "webpack": "5.110.3"
+  },
+  "lanes": {
+    "esm": {
+      "lockSha256": "deeb15e0f63bc85d29d3a6032b8ee45943716ad9a45723b6bd815db59c92f0de",
+      "unchangedTreeExit": {
+        "dry": 0,
+        "second": 0,
+        "custom": 1,
+        "eslint": 1,
+        "vitest": 1,
+        "workspace": 1,
+        "override": 1
+      },
+      "generationExit": 0,
+      "sameNameOwners": {
+        "lint": "nx:run-script",
+        "test": "nx:run-script"
+      },
+      "unit": {
+        "options": {
+          "cwd": "apps/proof/api",
+          "command": "vitest run"
+        },
+        "inputs": [
+          "default",
+          "^default",
+          {
+            "externalDependencies": ["vitest"]
+          },
+          {
+            "env": "CI"
+          },
+          {
+            "dependentTasksOutputFiles": "**/*.js",
+            "transitive": true
+          }
+        ],
+        "outputs": ["{workspaceRoot}/coverage/{projectRoot}"]
+      },
+      "unitPrerequisites": [],
+      "affectedByUnitEdit": ["api"],
+      "exit": {
+        "lint": 0,
+        "native-unit": 0,
+        "unit": 0,
+        "direct-test": 0,
+        "script-test": 0,
+        "direct-test:e2e": 0,
+        "script-test:e2e": 0,
+        "direct-test:cov": 0,
+        "script-test:cov": 0,
+        "ready": 0,
+        "broken": 1,
+        "broken-script": 1,
+        "recovered": 0,
+        "recovered-script": 0,
+        "failed-http": 1,
+        "restored-http": 0
+      },
+      "unitWarmHit": true,
+      "coverage": {
+        "inferredOutput": {
+          "coldFiles": 12,
+          "warmHit": true,
+          "restoredFiles": 0,
+          "identicalTree": false,
+          "coverageJsonMatchesScript": true
+        },
+        "override": ["{projectRoot}/coverage"],
+        "withOverride": {
+          "coldFiles": 12,
+          "warmHit": true,
+          "restoredFiles": 12,
+          "identicalTree": true,
+          "coverageJsonMatchesScript": true
+        }
+      },
+      "selectorDryRunWithPluginsInstalled": {
+        "eslint-installed": 1,
+        "vitest-installed": 1
+      },
+      "lint": {
+        "nativeAndScopedFiles": [
+          "src/app.controller.spec.ts",
+          "src/app.controller.ts",
+          "src/app.module.ts",
+          "src/app.service.ts",
+          "src/main.ts",
+          "test/app.e2e-spec.ts"
+        ],
+        "extraOxlintFiles": [
+          "eslint.config.mjs",
+          "vitest.config.e2e.ts",
+          "vitest.config.ts"
+        ],
+        "eslintFiles": [
+          "eslint.config.mjs",
+          "src/app.controller.spec.ts",
+          "src/app.controller.ts",
+          "src/app.module.ts",
+          "src/app.service.ts",
+          "src/main.ts",
+          "test/app.e2e-spec.ts"
+        ],
+        "oxOptions": {
+          "args": ["--type-aware"],
+          "lintFilePatterns": ["apps/proof/api/src", "apps/proof/api/test"]
+        },
+        "exit": {
+          "floating-direct": 1,
+          "floating-native": 1,
+          "floating-ox": 0,
+          "floating-es": 1,
+          "floating-typed": 1,
+          "recovered-native": 0,
+          "recovered-es": 0,
+          "recovered-typed": 0,
+          "rule-off": 0,
+          "rule-on": 1,
+          "rule-restored": 0
+        },
+        "ruleOffWarmHit": true,
+        "cleanWarmHit": true,
+        "affectedByOxlintConfig": ["api"]
+      },
+      "prettier": {
+        "exit": {
+          "local-format": 0,
+          "shared-red": 1,
+          "shared-green": 0,
+          "shared-changed": 1,
+          "shared-restored": 0
+        },
+        "sharedWarmHit": true,
+        "affectedByRootConfigBefore": [],
+        "affectedByRootConfigAfter": ["api"]
+      },
+      "oxfmtComparison": {
+        "version": "0.72.0",
+        "nxJsRange": "^0.72.0",
+        "lockSha256": "c75676f18d4e7ed30aeba42b0ae75c5c2de50566f59177953d5347af890851ba",
+        "archiveSha256": {
+          "oxfmt": "bd76b27cabc788330680419f16141e26f1731c95b4196957f017f457be1ac065",
+          "@oxfmt/binding-darwin-arm64": "d3541719a84f7d8e1eda1a4f00fdce374edb1393823f9fe5ed788bc52772db76"
+        },
+        "sixFileMismatchCounts": {
+          "prettierLocal": 0,
+          "prettierRootOpposite": 0,
+          "prettierExplicit": 6,
+          "oxDefault": 6,
+          "dependenciesOnly": 6,
+          "nxSetup": 1,
+          "oxSetup": 1,
+          "conflict": 6,
+          "alignedNx": 0,
+          "alignedOx": 0,
+          "overrideWidth": 0,
+          "localOpposite": 6,
+          "prettierUnderLocalOx": 0
+        },
+        "conflictingRootConfigsWarned": true,
+        "changedPaths": {
+          "nxWriteSix": ["apps/proof/api/test/app.e2e-spec.ts", "nx.json"],
+          "nxRepeatSix": [],
+          "nativeAfterNx": ["apps/proof/api/test/app.e2e-spec.ts"],
+          "alignedOxWrite": [],
+          "alignedPrettier": [],
+          "prettierOne": [
+            "apps/proof/api/test/app.e2e-spec.ts",
+            "nx.json",
+            "tsconfig.base.json"
+          ],
+          "singleWrite": [
+            "apps/proof/api/test/app.e2e-spec.ts",
+            "nx.json",
+            "tsconfig.base.json"
+          ],
+          "prettierOnly": ["apps/proof/api/test/app.e2e-spec.ts"],
+          "directWrite": ["apps/proof/api/test/app.e2e-spec.ts"],
+          "ignoredNxWrite": ["nx.json"],
+          "ignoredFromApp": ["apps/proof/api/src/ignored.ts"]
+        },
+        "widthProbeChangedFiles": {
+          "lineOx": 0,
+          "linePrettier": 1,
+          "lineOxAgain": 1,
+          "lineAligned": 1
+        },
+        "widthProbeFinalExit": {
+          "lineNativeAgain": 0,
+          "lineStable": 0
+        },
+        "checkTarget": {
+          "command": "oxfmt --check \"apps/proof/api/src/**/*.ts\" \"apps/proof/api/test/**/*.ts\"",
+          "cache": true,
+          "inputs": [
+            "default",
+            "{workspaceRoot}/.oxfmtrc.json",
+            "{workspaceRoot}/.prettierignore",
+            "{workspaceRoot}/.gitignore",
+            "{workspaceRoot}/.editorconfig",
+            {
+              "externalDependencies": ["oxfmt"]
+            }
+          ],
+          "affectedByRootConfigBefore": [],
+          "affectedByRootConfigAfter": ["api"],
+          "affectedByIgnore": ["api"],
+          "runs": {
+            "cold": {
+              "exit": 0,
+              "cacheHit": false
+            },
+            "warm": {
+              "exit": 0,
+              "cacheHit": true
+            },
+            "changedWidth": {
+              "exit": 1
+            },
+            "recovered": {
+              "exit": 0,
+              "cacheHit": true
+            },
+            "badSource": {
+              "exit": 1
+            },
+            "ignoreApplied": {
+              "exit": 0,
+              "cacheHit": false
+            },
+            "ignoreWarm": {
+              "exit": 0,
+              "cacheHit": true
+            },
+            "ignoreRemoved": {
+              "exit": 1
+            },
+            "cleanAgain": {
+              "exit": 0,
+              "cacheHit": true
+            }
+          }
+        }
+      }
+    },
+    "cjs": {
+      "lockSha256": "c5886ff608b21f4f178f76cc7ab5e73cebbe1f67496d395b6a8add00087561ad",
+      "unchangedTreeExit": {
+        "dry": 0,
+        "second": 0,
+        "custom": 1
+      },
+      "generationExit": 0,
+      "sameNameOwners": {
+        "lint": "nx:run-script",
+        "test": "nx:run-script"
+      },
+      "unit": {
+        "options": {
+          "cwd": "apps/proof/api",
+          "env": {
+            "TS_NODE_COMPILER_OPTIONS": "{\"moduleResolution\":\"node10\",\"module\":\"commonjs\",\"customConditions\":null}"
+          },
+          "command": "jest"
+        },
+        "inputs": [
+          "default",
+          "^default",
+          {
+            "externalDependencies": ["jest", "ts-jest"]
+          }
+        ],
+        "outputs": ["{projectRoot}/coverage"],
+        "mergedEnvironment": {
+          "NODE_OPTIONS": "--experimental-vm-modules",
+          "TS_NODE_COMPILER_OPTIONS": "{\"moduleResolution\":\"node10\",\"module\":\"commonjs\",\"customConditions\":null}"
+        }
+      },
+      "unitPrerequisites": [],
+      "affectedByUnitEdit": ["api"],
+      "exit": {
+        "lint": 0,
+        "native-unit": 1,
+        "unit": 1,
+        "direct-test": 0,
+        "script-test": 0,
+        "direct-test:e2e": 0,
+        "script-test:e2e": 0,
+        "direct-test:cov": 0,
+        "script-test:cov": 0,
+        "ready": 0,
+        "broken": 1,
+        "broken-script": 1,
+        "recovered": 0,
+        "recovered-script": 0,
+        "failed-http": 1,
+        "restored-http": 0
+      },
+      "unitWarmHit": true,
+      "coverage": {
+        "inferredOutput": {
+          "coldFiles": 15,
+          "warmHit": true,
+          "restoredFiles": 15,
+          "identicalTree": true,
+          "coverageJsonMatchesScript": true
+        },
+        "preservedEnvironment": {
+          "coldFiles": 15,
+          "warmHit": true,
+          "restoredFiles": 15,
+          "identicalTree": true,
+          "coverageJsonMatchesScript": true
+        }
+      }
+    }
+  }
+}
