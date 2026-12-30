@@ -42,6 +42,19 @@ Before generating, editing or refactoring **any code**, enumerate and read **ALL
 - Require tests for generators, executors, and inference behavior, including regression coverage for fixed bugs.
 - Document install path using `nx add` and explain inference conventions, defaults, and precedence rules.
 
+## Commit and pull request titles
+
+Follow [Commit Messages](CONTRIBUTING.md#commit-messages) for both commits and
+PR titles, including documentation changes. Copy package scopes exactly from
+`yarn nx show projects` (for example, `nx-nest`). Leave repository-wide work
+unscoped.
+
+Before pushing, check the intended squash title with the same validator as CI,
+`node tools/release/prepare.cjs pr`. Set `GITHUB_SHA` to the checked-out commit
+and `GITHUB_EVENT_PATH` to a temporary JSON file containing `pull_request.title`,
+`pull_request.base.sha` and `pull_request.head.sha` for the proposed PR.
+For an existing PR, check its actual title before pushing the new head.
+
 ## Ecosystem architecture decisions
 
 For changes affecting HTTP adapters, Nest presentation, SSR or generator defaults, review the applicable cross-repository architecture decisions in [Anarchitecture Meta](https://github.com/anarchitects/anarchitecture-meta/tree/main/adr), especially [HTTP Platform Independence](https://github.com/anarchitects/anarchitecture-meta/blob/main/adr/0008-http-platform-independence.md) and [Native Node Candidate Default](https://github.com/anarchitects/anarchitecture-meta/blob/main/adr/0009-native-node-candidate-default.md), **as well as all repository ADRs**. Proposed ADRs establish review intent, not currently shipped behavior or automatic authorization to change supported defaults. If Meta is inaccessible, report that explicitly and avoid assuming the policy was reviewed; local ADRs remain authoritative for repository implementation details. Do not silently change existing Fastify behavior or advertised compatibility.
