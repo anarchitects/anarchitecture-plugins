@@ -495,8 +495,10 @@ Check the resolved command before counting a CI run as an inferred build.
    independent Express apps. Both Nx builds restored runnable outputs.
    The generated Webpack target repeated the [inherited config false hit](../audits/nest-660-2026-12-05/README.md)
    and hid a real injection failure. [Extending its inputs](../audits/nest-660-nx-24-2-1/README.md#inherited-typescript-configuration)
-   corrected both cases. Continue with native members, explicit adapter and
-   tooling choices, Rspack and watch behavior before considering replacement.
+   corrected both cases. The [native member and Rspack comparison](../audits/nest-660-rspack-members/README.md)
+   also verified member startup, local restoration and watch reload. Keep
+   explicit Nx Rspack configuration scoped to the projects that select it.
+   Continue with explicit adapter and tooling choices.
 3. **Check library consumers and deployment (C05/C09–C11/C13).** Exercise an
    independent library through its public entry point and declarations.
    Compare the generated exports and custom barrel handling. Check a
@@ -511,6 +513,14 @@ with Nx packages advanced together to 24.2.1 where present. It used Node
 and Nest common, core, testing and Express adapter 12.5.0. See the
 [resolved versions and substitutions](../audits/nest-660-nx-24-2-1/observations.json).
 These versions isolate the comparison and impose no new consumer pins.
+
+**First-class Nx integration with Nest-native defaults** means that direct
+Nest commands and Nx tasks can use the same project configuration. Keep
+ordinary TSC builds and Nest-selected Rspack builds under Nest CLI control.
+Nx can discover, schedule and cache them. When adding an explicit Nx bundler,
+verify the resolved command for every existing owner, including owners whose
+Nest configuration already uses a file named `rspack.config.cjs`. Check the
+expanded outputs and change a shared dependency before accepting cache hits.
 
 Each comparison can proceed independently after its own prerequisites are
 met. Use the [replacement and retirement gates](#replacement-and-retirement-gates)
