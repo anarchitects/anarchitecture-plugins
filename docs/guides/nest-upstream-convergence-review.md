@@ -18,13 +18,21 @@ versions below, but still generates an Nx Node app with Webpack. A consumer
 upgrading Nx can evaluate that change independently of switching generators,
 renaming targets or migrating an existing application.
 
+The [three-way runtime comparison](../audits/nest-660-nx-24-2-1/README.md)
+confirmed that both Nx routes can restore a runnable app locally. In the
+generated Webpack project, an inherited TypeScript change left the task hash
+unchanged. A cached HTTP 200 hid a fresh HTTP 500. Adding the shared config
+to the inferred inputs fixed the discrepancy. The native plugin included
+that file automatically. Compare task inputs alongside generator output
+before adopting a different build owner.
+
 ### Which releases can be compared?
 
 | Released package                       | Published contract                                                         | Use in the comparison                                                                                                                               |
 | -------------------------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `@nx/nest@24.0.7`                      | Both Nest common and core require `>=10.0.0 <12.0.0`                       | Exclude this combination from a Nest 12 runtime comparison. Preserve the earlier native consumer baseline.                                          |
 | `@nx/nest@24.1.1`                      | Both peers allow `>=10.0.0 <13.0.0`                                        | Keep the [existing consumer results](nest-nx-workspace-integration.md#published-capability-assessment--9-december-2026) on their recorded versions. |
-| `@nx/nest@24.2.1`                      | Same Nest range. Devkit, JS and Node dependencies move together to 24.2.1. | Next official comparison, in a separate workspace with aligned Nx packages.                                                                         |
+| `@nx/nest@24.2.1`                      | Same Nest range. Devkit, JS and Node dependencies move together to 24.2.1. | Tested the generated Node and Webpack app in a separate workspace with aligned Nx packages.                                                         |
 | `@anarchitects/nest@0.1.2` and `0.2.0` | Nx and Devkit `>=23.2.0 <25`, Nest CLI `>=12.0.0 <13`                      | Keep 0.1.2 for the host-only upgrade control. Compare the published 0.2.0 separately from that control and from the repository candidate.           |
 
 [PR #801](https://github.com/anarchitects/anarchitecture-plugins/pull/801)
@@ -87,8 +95,8 @@ use the release tag commits. The Anarchitects npm commit IDs matched the
 [0.1.2](https://github.com/anarchitects/anarchitecture-plugins/tree/829014a18212998a643f9098e2425d57b79c8794/packages/nest)
 and [0.2.0](https://github.com/anarchitects/anarchitecture-plugins/tree/61faf56938e756d07a45284137d10dd4088007f4/packages/nest)
 tags. All eleven manifests declare MIT. This inspection covered published
-files and metadata only. Dependency closure, security, rights and runtime
-behavior on 24.2.1 still require verification for the selected consumers.
+files and metadata only. The separate [installed comparison](../audits/nest-660-nx-24-2-1/README.md)
+records dependency checks and runtime limits for the three independent apps.
 
 ## Standalone delivery review — 19 December 2026
 
