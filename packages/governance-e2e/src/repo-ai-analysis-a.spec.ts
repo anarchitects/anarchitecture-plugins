@@ -20,9 +20,9 @@ describe('nx-governance AI analysis commands A', () => {
   });
 
   it.each([
-    ['repo-ai-cognitive-load', 'cognitive-load', '--topProjects=5'],
-    ['repo-ai-recommendations', 'recommendations', '--topViolations=5'],
-    ['repo-ai-smell-clusters', 'smell-clusters', '--topViolations=5'],
+    ['repo-ai-cognitive-load', 'cognitive-load', ['--topProjects=5']],
+    ['repo-ai-recommendations', 'recommendations', ['--topViolations=5']],
+    ['repo-ai-smell-clusters', 'smell-clusters', ['--topViolations=5']],
   ] as const)(
     'runs %s and returns deterministic analysis',
     (target, kind, args) => {

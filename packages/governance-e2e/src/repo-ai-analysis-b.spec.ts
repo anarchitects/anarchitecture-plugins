@@ -23,9 +23,13 @@ describe('nx-governance AI analysis commands B', () => {
     [
       'repo-ai-refactoring-suggestions',
       'refactoring-suggestions',
-      '--topViolations=5 --topProjects=3',
+      ['--topViolations=5', '--topProjects=3'],
     ],
-    ['repo-ai-onboarding', 'onboarding', '--topViolations=5 --topProjects=3'],
+    [
+      'repo-ai-onboarding',
+      'onboarding',
+      ['--topViolations=5', '--topProjects=3'],
+    ],
   ] as const)(
     'runs %s and returns deterministic analysis',
     (target, kind, args) => {

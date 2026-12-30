@@ -38,6 +38,40 @@ The [portability and compatibility ADR](adr/adr-plugin-portability-and-compatibi
 sets coverage goals for all plugins. Use the ranges and tested
 combinations in this matrix when choosing a plugin version.
 
+## Native plugin workflows
+
+The [packed consumer](../tools/testing/nx-compatibility.mjs) installs the
+plugins in a temporary directory with spaces. Run
+`yarn nx run @anarchitecture-plugins/source:nx-compatibility --versions=24.0.1`
+to exercise all four families with one configuration. The version selects
+the fixture. Consumer ranges are listed above.
+
+| Capability | What the check exercises                                                                                                                                                    |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| JS         | Generate a secondary entry point, inspect its export and load built output from TypeScript, Vite and Rollup.                                                                |
+| Nest       | Generate a project, inspect build and serve targets, compile ESM and CommonJS apps with TypeORM and load their data sources.                                                |
+| TypeORM    | Discover database targets and run the version executor. Separate tests check argument boundaries, failed launches, exit status, signals and packed scaffold previews.       |
+| Governance | Repeat initialization, inspect inferred targets, run repository health and read the graph through the adapter. Yarn contributor tests capture reports in files with spaces. |
+
+The packed checks passed locally on macOS ARM64 with Node 24.24.0,
+Nx 24.0.1 and npm. The previous Linux version matrix used ordinary
+checkout paths. Check the [native jobs](https://github.com/anarchitects/anarchitecture-plugins/actions/workflows/nx-compatibility.yml)
+for spaced checkouts on Linux x64, macOS ARM64 and Windows x64. Treat
+each new host and capability as unverified until its native job passes.
+
+The [compatibility workflow](../.github/workflows/nx-compatibility.yml)
+keeps the Linux Nx version sample and adds one macOS and one Windows job
+for affected plugins and shared tooling. These jobs run fresh on the
+selected host without sharing a remote cache. The Plugins maintainers
+can expand coverage when a native runner and a reproducible case are
+available. Use a verified runner for combinations without native evidence.
+
+The PostgreSQL service checks and release automation use their own Linux
+runners. They do not establish native database or publication support
+on developer machines. The JS and TypeORM contributor suites that use
+shell commands are separate from installed plugin execution. The native
+checks do not qualify every shell, package manager or toolchain combination.
+
 ## Rust plugin
 
 If you use [`@anarchitects/nx-rust` 0.0.1](https://github.com/anarchitects/anarchitecture-plugins/releases/tag/nx-rust%400.0.1),

@@ -291,6 +291,12 @@ target options or command-line options retain their normal Nx precedence.
 
 ## Executor Usage
 
+The executors run the package manager selected by Nx from the workspace
+root. Keep it on your `PATH`. Windows command shims are supported. Pass
+each CLI argument as one entry in `args`, including paths with spaces.
+Leave shell quotes out of the entries. A missing launcher reports a start
+error. A nonzero exit or terminated command fails the target.
+
 Run inferred targets:
 
 ```bash

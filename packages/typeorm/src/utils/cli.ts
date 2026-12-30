@@ -23,11 +23,6 @@ export interface DataSourceCommandArgs {
   afterDataSourceArgs?: string[];
 }
 
-function splitCommand(command: string): [string, string[]] {
-  const [cmd, ...rest] = command.split(' ');
-  return [cmd, rest];
-}
-
 function relativeToWorkspace(root: string, filePath: string): string {
   return relative(root, filePath) || '.';
 }
@@ -38,8 +33,19 @@ function ensureArgs(options?: string[]): string[] {
 
 function packageManagerCommand(): [string, string[]] {
   const pmc = getPackageManagerCommand();
-  const execCommand = pmc.exec ?? pmc.dlx ?? 'npx';
-  return splitCommand(execCommand);
+  const command = (pmc.exec ?? pmc.dlx ?? 'npx').trim();
+  // Nx supplies a launcher, e.g. "pnpm exec". Only tokenize that prefix.
+  // Keep quoted paths and Windows backslashes literal, with no shell expansion.
+  const token = /(?:"([^"]*)"|'([^']*)'|([^\s"']+))(?:\s+|$)/y;
+  const words: string[] = [];
+  while (token.lastIndex < command.length) {
+    const match = token.exec(command);
+    if (!match) throw new Error('Invalid Nx package manager command.');
+    words.push(match[1] ?? match[2] ?? match[3]);
+  }
+  const [program, ...args] = words;
+  if (!program) throw new Error('Missing Nx package manager command.');
+  return [program, args];
 }
 
 export async function runTypeormCommand(

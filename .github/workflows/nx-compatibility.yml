@@ -12,24 +12,74 @@ concurrency:
   group: nx-compatibility-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  NX_DAEMON: 'false'
+  NX_NO_CLOUD: 'true'
+  NX_DISABLE_REMOTE_CACHE: 'true'
+
 jobs:
-  packed-consumers:
+  select:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        nx:
-          ['19.0.0', '19.2.0', '20.0.0', '21.6.4', '22.0.0', '23.2.0', '24.0.1']
-    env:
-      NX_DAEMON: 'false'
-      NX_NO_CLOUD: 'true'
+    timeout-minutes: 10
+    outputs:
+      hosts: ${{ steps.selection.outputs.hosts }}
     steps:
       - uses: actions/checkout@v6
-      - run: corepack enable
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@v6
         with:
           node-version-file: .nvmrc
-          cache: yarn
+          package-manager-cache: false
+      - run: corepack enable
       - run: yarn install --immutable
-      - run: yarn nx run @anarchitecture-plugins/source:nx-compatibility --versions=${{ matrix.nx }} --output-style=static
+      - id: selection
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.sha }}
+        run: |
+          # Keep the Linux version sample. Add two native jobs only for
+          # affected consumers, shared inputs, manual runs or uncertain diffs.
+          hosts='[{"runner":"windows-2025","nx":"24.0.1"},{"runner":"macos-15","nx":"24.0.1"}]'
+          if [[ -n "$BASE" && "$(git rev-parse HEAD)" == "$HEAD" ]] &&
+            git diff --quiet "$BASE" "$HEAD" -- tools/testing/nx-compatibility.mjs \
+              tools/testing/package-archive.mjs 'tools/testing/typeorm-*.mjs' \
+              .github/workflows/nx-compatibility.yml package.json yarn.lock .yarnrc.yml .nvmrc nx.json &&
+            projects=$(yarn nx show projects --affected --base="$BASE" --head="$HEAD" --json) &&
+            jq -e 'type == "array" and all(.[]; test("^(nx-(js|nest|typeorm|governance)(-e2e)?|governance-(adapter|extension)-nx)$") | not)' <<< "$projects" > /dev/null; then
+            hosts='[]'
+          fi
+          echo "hosts=$hosts" >> "$GITHUB_OUTPUT"
+
+  packed-consumers:
+    needs: select
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest]
+        nx:
+          ['19.0.0', '19.2.0', '20.0.0', '21.6.4', '22.0.0', '23.2.0', '24.0.1']
+        include: ${{ fromJSON(needs.select.outputs.hosts) }}
+    defaults:
+      run:
+        working-directory: plugin checkout
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          path: plugin checkout
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: plugin checkout/.nvmrc
+          package-manager-cache: false
+      - run: corepack enable
+      - run: yarn install --immutable
+      - run: yarn nx run '@anarchitecture-plugins/source:nx-compatibility' --versions=${{ matrix.nx }} --output-style=static
+      # The focused test target depends on the packed scaffold check.
+      - if: matrix.nx == '24.0.1'
+        run: yarn nx run nx-typeorm:test --testPathPatterns=spawn.spec.ts --runInBand --output-style=static
+      - if: matrix.runner != 'ubuntu-latest'
+        run: yarn nx run nx-governance-e2e:e2e --testPathPatterns=repo-health.spec.ts --output-style=static

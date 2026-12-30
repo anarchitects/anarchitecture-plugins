@@ -1,4 +1,4 @@
-import { spawn as nativeSpawn } from 'node:child_process';
+import spawnCommand from 'cross-spawn';
 
 export interface SpawnOptions {
   cwd?: string;
@@ -13,9 +13,11 @@ export function spawn(
   const cwd = options.cwd ?? process.cwd();
   const env = { ...process.env, ...options.env };
 
-  return new Promise((resolve) => {
-    const child = nativeSpawn(cmd, args, { stdio: 'inherit', cwd, env });
-    child.on('close', (code) => {
+  return new Promise((resolve, reject) => {
+    // Resolve Windows package-manager shims without enabling a shell for argv.
+    const child = spawnCommand(cmd, args, { stdio: 'inherit', cwd, env });
+    child.once('error', reject);
+    child.once('close', (code) => {
       resolve(code ?? 1);
     });
   });

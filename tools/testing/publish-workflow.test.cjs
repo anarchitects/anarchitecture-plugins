@@ -999,4 +999,19 @@ test('a supplied release archive is used unchanged, never regenerated on a misma
   writeFileSync(file, 'changed');
   assert.throws(() => packageArchive(dir, temp), /Changed release archive/);
   assert.deepEqual(readdirSync(temp).sort(), ['original.tgz', 'package']);
+  writeFileSync(join(dir, 'package.json'), JSON.stringify(manifest));
+  for (const [extra, expected] of [
+    ['package/package.json', /Duplicate package entry/],
+    ['outside.txt', /Unsafe package entry/],
+  ]) {
+    writeFileSync(join(temp, 'outside.txt'), 'outside');
+    npmModule('tar').create({ file, cwd: temp, sync: true, gzip: true }, [
+      'package/package.json',
+      extra,
+    ]);
+    process.env.RELEASE_ARCHIVES = JSON.stringify({
+      [item.name]: { file, sha256: hash(readFileSync(file)) },
+    });
+    assert.throws(() => packageArchive(dir, temp), expected);
+  }
 });

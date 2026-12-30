@@ -21,10 +21,10 @@ describe('nx-governance AI core payload commands', () => {
   });
 
   it.each([
-    ['repo-ai-root-cause', 'root-cause', '--topViolations=5'],
-    ['repo-ai-drift', 'drift', ''],
-    ['repo-ai-pr-impact', 'pr-impact', ''],
-    ['repo-ai-scorecard', 'scorecard', ''],
+    ['repo-ai-root-cause', 'root-cause', ['--topViolations=5']],
+    ['repo-ai-drift', 'drift', []],
+    ['repo-ai-pr-impact', 'pr-impact', []],
+    ['repo-ai-scorecard', 'scorecard', []],
   ] as const)(
     'runs %s and persists deterministic payload artifacts',
     (target, kind, args) => {
