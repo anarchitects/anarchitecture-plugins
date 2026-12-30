@@ -10,6 +10,86 @@ Johan as target architecture and convergence direction on 30 November 2026
 the [capability guide](nest-nx-workspace-integration.md#upstream-convergence-amendment--30-november-2026)
 contains dispositions, retirement gates R1–R6, execution focus and comparative proof.
 
+## Nx 24.2.1 release comparison
+
+**30 December 2026 · #660.** Keep the native Nest integration for discovery,
+build and start. The official package accepts Nest 12 on the two newer Nx
+versions below, but still generates an Nx Node app with Webpack. A consumer
+upgrading Nx can evaluate that change independently of switching generators,
+renaming targets or migrating an existing application.
+
+### Which releases can be compared?
+
+| Released package                       | Published contract                                                         | Use in the comparison                                                                                                                               |
+| -------------------------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@nx/nest@24.0.7`                      | Both Nest common and core require `>=10.0.0 <12.0.0`                       | Exclude this combination from a Nest 12 runtime comparison. Preserve the earlier native consumer baseline.                                          |
+| `@nx/nest@24.1.1`                      | Both peers allow `>=10.0.0 <13.0.0`                                        | Keep the [existing consumer results](nest-nx-workspace-integration.md#published-capability-assessment--9-december-2026) on their recorded versions. |
+| `@nx/nest@24.2.1`                      | Same Nest range. Devkit, JS and Node dependencies move together to 24.2.1. | Next official comparison, in a separate workspace with aligned Nx packages.                                                                         |
+| `@anarchitects/nest@0.1.2` and `0.2.0` | Nx and Devkit `>=23.2.0 <25`, Nest CLI `>=12.0.0 <13`                      | Keep 0.1.2 for the host-only upgrade control. Compare the published 0.2.0 separately from that control and from the repository candidate.           |
+
+[PR #801](https://github.com/anarchitects/anarchitecture-plugins/pull/801)
+upgraded the Plugins workspace to Nx 24.2.1. The
+[packed library consumer](../../packages/nest-e2e/src/packed-library-consumer.ts)
+still selects Nx 24.0.1 and the
+[transitive declarations fixture](../../packages/nest-e2e/src/nest-scenarios/transitive-declarations.spec.ts)
+selects 24.1.1. Count each result against its installed host.
+
+### What changed in the published files?
+
+The official 24.1.1 and 24.2.1 archives have the same 128 paths. Comparing
+SHA-256 for each unpacked entry found five changes under `package/`.
+
+| File                                                       | Effect to check                                                                                                                                                                                       |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `package.json`                                             | The three updated Nx dependencies can change behavior even where generator files match.                                                                                                               |
+| `dist/src/generators/library/lib/add-exports-to-barrel.js` | Explicit errors for an unreadable index or a missing export statement. Check the existing index and the failed generation's file changes.                                                             |
+| `dist/src/generators/library/schema.d.ts`                  | The TypeScript declaration makes `prefix` optional. The JSON schema is unchanged. Check typed callers separately from CLI defaults.                                                                   |
+| `dist/src/generators/utils/normalize-options.js`           | Path clearing uses `Object.assign`. Verify nested paths and custom directories in the generator replay.                                                                                               |
+| `dist/src/migrations/update-24-1-0/upgrade-to-nest-12.js`  | A null file read falls back to empty text before trimming. This remains a framework upgrade, separate from [lifecycle conversion](https://github.com/anarchitects/anarchitecture-plugins/issues/558). |
+
+All three official archives delegate to `@nx/node` in
+`dist/src/generators/application/application.js` and select Webpack in
+`lib/normalize-options.js` beside it. None exports a native discovery plugin.
+Both Anarchitects archives expose `./plugin` and match `**/nest-cli.json`
+through `createNodes` and its `createNodesV2` alias. Keep
+[inference #35551](https://github.com/nrwl/nx/pull/35551) and
+[bundler selection #36881](https://github.com/nrwl/nx/pull/36881) separate
+from the published comparison. Both proposals were open on the review date.
+
+For delivery, the Nx Node target factory matched byte for byte. The Nx JS
+prune and copy executors and the Nx Yarn parser changed. In 24.2.1,
+`pruneLockfileExecutor` still generates the pruned output before rewriting
+workspace specifiers. The Yarn parser still consults the app's package
+manager when formatting root dependency ranges. Keep the
+[copied-library check](#standalone-results-and-next-check) open. Only an
+immutable install of the original output and a working public import can
+establish that the reported failure is resolved.
+
+### Archive identities
+
+Each download matched npm's SHA-512 integrity value. These are SHA-256
+digests of the compressed archives. The [24.1.1 toolchain and native 0.2.0
+digests](#published-packages) matched the earlier review.
+
+| Archive                                                                                    | SHA-256                                                            |
+| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| [@nx/nest 24.0.7](https://registry.npmjs.org/@nx/nest/-/nest-24.0.7.tgz)                   | `26b9e1ad08132cfc05c08545373bc1417a87ae3fa605e20be316f7d190301466` |
+| [@anarchitects/nest 0.1.2](https://registry.npmjs.org/@anarchitects/nest/-/nest-0.1.2.tgz) | `d8ea4552d8adf6dfee0f1bc2029516a294af8c38b398ca72e9bf1aabe6edfbcc` |
+| [nx 24.2.1](https://registry.npmjs.org/nx/-/nx-24.2.1.tgz)                                 | `ab1a6f590c71a445752e7ad38309d742bc0366356e80dd0b2b895fff1385f1a4` |
+| [@nx/js 24.2.1](https://registry.npmjs.org/@nx/js/-/js-24.2.1.tgz)                         | `7a61c7cd4fe07da93c6dbee611db4d0256857c91000eadad98ae911f7df395ad` |
+| [@nx/node 24.2.1](https://registry.npmjs.org/@nx/node/-/node-24.2.1.tgz)                   | `9ddce80a19baeebe280ffd08992efb9252e999a039724d373c39b17740cb5bd7` |
+| [@nx/nest 24.2.1](https://registry.npmjs.org/@nx/nest/-/nest-24.2.1.tgz)                   | `169ac7afbf25e5558da4d9b33538eecb8c20ce3d78e0844818c3db65c29457d8` |
+
+Source references for [Nx 24.0.7](https://github.com/nrwl/nx/tree/856146713132766cc569a32cb1907b54ec23637a/packages/nest),
+[24.1.1](https://github.com/nrwl/nx/tree/057e26cc1bd3e22287fc2fbc067e7717077411d8/packages/nest)
+and [24.2.1](https://github.com/nrwl/nx/tree/a855985648df5b67c2f98c919544371f5bc354e3/packages/nest)
+use the release tag commits. The Anarchitects npm commit IDs matched the
+[0.1.2](https://github.com/anarchitects/anarchitecture-plugins/tree/829014a18212998a643f9098e2425d57b79c8794/packages/nest)
+and [0.2.0](https://github.com/anarchitects/anarchitecture-plugins/tree/61faf56938e756d07a45284137d10dd4088007f4/packages/nest)
+tags. All eleven manifests declare MIT. This inspection covered published
+files and metadata only. Dependency closure, security, rights and runtime
+behavior on 24.2.1 still require verification for the selected consumers.
+
 ## Standalone delivery review — 19 December 2026
 
 **C10/C11/C13 decision.** Reuse Nx JS packaging for the tested registry-only
