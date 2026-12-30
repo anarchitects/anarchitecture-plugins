@@ -1,0 +1,297 @@
+{
+  "date": "2026-12-30",
+  "platform": "macOS 27.2.1 arm64",
+  "versions": {
+    "node": "24.24.0",
+    "yarn": "4.19.0",
+    "typescript": "6.0.3",
+    "nx": "24.2.1",
+    "@nx/nest": "24.2.1",
+    "@nx/js": "24.2.1",
+    "@anarchitects/nest": "0.2.0",
+    "@nestjs/cli": "12.0.13",
+    "@nestjs/schematics": "12.0.13",
+    "appNest": "12.5.0",
+    "libraryCommonFromRange": "12.7.6"
+  },
+  "independent": {
+    "anarchitects": {
+      "command": "@anarchitects/nest:library @proof/greetings --directory=libs/greetings --skipInstall",
+      "entry": {
+        "types": "./src/index.ts",
+        "import": "./src/index.ts",
+        "default": "./src/index.ts"
+      },
+      "index": "export * from './greetings.module.js';",
+      "dependencies": {
+        "@nestjs/common": "^12.0.1",
+        "reflect-metadata": "^0.2.2",
+        "rxjs": "^7.8.1"
+      },
+      "targets": [],
+      "exit": {
+        "preview": 0,
+        "generate": 0,
+        "repeat": 1,
+        "custom": 1,
+        "no-barrel": 1,
+        "source-ts": 0,
+        "source-import": 1
+      },
+      "repeatChanged": [],
+      "customChanged": [],
+      "customResult": "export const preserved = 660;\nexport * from './greetings.module.js';",
+      "onlyConstResult": "export const preserved = 660;"
+    },
+    "nx": {
+      "command": "@nx/nest:library libs/greetings --importPath=@proof/greetings --linter=none --unitTestRunner=none --skipFormat",
+      "entry": {
+        "types": "./src/index.ts",
+        "import": "./src/index.ts",
+        "default": "./src/index.ts"
+      },
+      "index": "export * from './lib/greetings.module';",
+      "dependencies": {},
+      "targets": [],
+      "exit": {
+        "preview": 0,
+        "generate": 0,
+        "repeat": 0,
+        "custom": 0,
+        "no-barrel": 0,
+        "source-ts": 0,
+        "source-import": 1
+      },
+      "repeatChanged": ["tsconfig.json"],
+      "customChanged": ["libs/greetings/src/index.ts", "tsconfig.json"],
+      "customResult": "export * from './lib/greetings.module';",
+      "onlyConstResult": "export * from './lib/greetings.module';"
+    },
+    "nxRepeatWithSecondLibrary": [
+      {
+        "path": "./libs/greetings"
+      },
+      {
+        "path": "./libs/parcel"
+      },
+      {
+        "path": "./libs/greetings"
+      }
+    ],
+    "nxOccupiedPreviewChanges": [],
+    "sourceApp": {
+      "source-build": 0,
+      "source-runtime": 1
+    }
+  },
+  "publishable": {
+    "command": "@nx/nest:library libs/parcel --importPath=@proof/parcel --linter=none --unitTestRunner=none --skipFormat --publishable --service",
+    "exit": {
+      "publish-preview": 0,
+      "publish-create": 1,
+      "parcel-ts": 0,
+      "parcel-import": 0
+    },
+    "offlineCallback": "YN0080",
+    "changed": [
+      ".verdaccio/config.yml",
+      "libs/parcel/README.md",
+      "libs/parcel/package.json",
+      "libs/parcel/src/index.ts",
+      "libs/parcel/src/lib/parcel.module.ts",
+      "libs/parcel/src/lib/parcel.service.ts",
+      "libs/parcel/tsconfig.json",
+      "libs/parcel/tsconfig.lib.json",
+      "nx.json",
+      "package.json",
+      "tsconfig.json"
+    ],
+    "targets": ["nx-release-publish"],
+    "archive": {
+      "sha256": "b4d29000aeccbe43e903f787d10aa4f7f68dac07094dfa28db72bf8d5b2fe844",
+      "files": [
+        "README.md",
+        "dist/index.d.ts",
+        "dist/index.d.ts.map",
+        "dist/index.js",
+        "dist/lib/parcel.module.d.ts",
+        "dist/lib/parcel.module.d.ts.map",
+        "dist/lib/parcel.module.js",
+        "dist/lib/parcel.service.d.ts",
+        "dist/lib/parcel.service.d.ts.map",
+        "dist/lib/parcel.service.js",
+        "package.json"
+      ]
+    },
+    "consumerMissingNest": "Cannot find module @nestjs/common",
+    "host": {
+      "import": 0,
+      "missing": 1,
+      "recovery": 0
+    },
+    "injected": "ProofParcelService",
+    "missingDeclaration": "TS7016"
+  },
+  "built": {
+    "tasks": {
+      "api:prune": ["api:prune-lockfile", "api:copy-workspace-modules"],
+      "api:prune-lockfile": ["api:build"],
+      "api:build": ["@proof/greetings:build"],
+      "@proof/greetings:build": [],
+      "api:copy-workspace-modules": ["api:build"]
+    },
+    "coldOutputsSha256": "fc266f5b66a9e0cb792cb71a4bda47621e717a6396920639511821ed748c8062",
+    "restoredOutputsSha256": "fc266f5b66a9e0cb792cb71a4bda47621e717a6396920639511821ed748c8062",
+    "restoredTasks": [
+      "@proof/greetings:build",
+      "api:build",
+      "api:prune-lockfile",
+      "api:copy-workspace-modules"
+    ],
+    "workspace": {
+      "status": 200,
+      "body": "built-A",
+      "exit": 0
+    },
+    "archive": {
+      "sha256": "00ceccc454e77e9baf6955b4d6f0ea8d65ec93716482c5b2811f361697992488",
+      "files": [
+        "dist/greetings.module.d.ts",
+        "dist/greetings.module.d.ts.map",
+        "dist/greetings.module.js",
+        "dist/index.d.ts",
+        "dist/index.d.ts.map",
+        "dist/index.js",
+        "dist/message.d.ts",
+        "dist/message.d.ts.map",
+        "dist/message.js",
+        "package.json"
+      ]
+    },
+    "extraCopiedFiles": [
+      "dist/tsconfig.lib.tsbuildinfo",
+      "project.json",
+      "src/fixture.spec.ts",
+      "src/greetings.module.ts",
+      "src/index.ts",
+      "src/message.ts",
+      "src/source.marker",
+      "tsconfig.json",
+      "tsconfig.lib.json"
+    ]
+  },
+  "delivery": {
+    "registry": {
+      "manifest": null,
+      "lockSha256": "ced87a4b80864b1cdc92e3a908773701158ac496eba2d26c9ea1b68290720a6b",
+      "emptyDescriptor": false,
+      "installExit": 0,
+      "result": {
+        "status": 200,
+        "body": "Hello World!",
+        "exit": 0
+      }
+    },
+    "copied": {
+      "manifest": "file:./workspace_modules/@proof/greetings",
+      "lockSha256": "a69c427135296819f10688f5b616d5a2071f4885405c43d28f225af0a3726cc9",
+      "emptyDescriptor": true,
+      "installExit": 1,
+      "result": "Invalid descriptor ()"
+    },
+    "aligned": {
+      "manifest": "file:./workspace_modules/@proof/greetings",
+      "lockSha256": "b9de16d78985e1916be1c760a2c3e27448f1a635ce684a60eda3beec17c0c9f5",
+      "emptyDescriptor": false,
+      "installExit": 1,
+      "result": "YN0028"
+    },
+    "packed-clean": {
+      "manifest": "file:./greetings.tgz",
+      "lockSha256": "430ea88d1545113cafd7ed5c6d192304bf13c1f8a1e4fed1781204ab548d680e",
+      "emptyDescriptor": false,
+      "installExit": 0,
+      "result": {
+        "status": 200,
+        "body": "built-A",
+        "exit": 0
+      }
+    }
+  },
+  "packedControl": {
+    "import": "GreetingsModule built-A",
+    "missingEntry": {
+      "exit": 1
+    },
+    "recovered": {
+      "status": 200,
+      "body": "built-A",
+      "exit": 0
+    }
+  },
+  "transitive": {
+    "tasks": {
+      "api:build": ["@proof/greetings:build"],
+      "@proof/greetings:build": ["@proof/leaf:build"],
+      "@proof/leaf:build": []
+    },
+    "affectedByLeaf": ["@proof/leaf", "@proof/greetings", "api"],
+    "runs": {
+      "first": {
+        "buildExit": 0,
+        "cacheHits": [],
+        "outputsSha256": "e3dae0db7b2397953c9afe9cdb13d1600654a260eb22f57d9e5a8e1bd0401c95",
+        "http": {
+          "status": 200,
+          "body": "leaf-A",
+          "exit": 0
+        }
+      },
+      "hit": {
+        "buildExit": 0,
+        "cacheHits": [
+          "@proof/leaf:build",
+          "@proof/greetings:build",
+          "api:build"
+        ],
+        "outputsSha256": "e3dae0db7b2397953c9afe9cdb13d1600654a260eb22f57d9e5a8e1bd0401c95",
+        "http": {
+          "status": 200,
+          "body": "leaf-A",
+          "exit": 0
+        }
+      },
+      "changed": {
+        "buildExit": 0,
+        "cacheHits": [],
+        "outputsSha256": "17e487efb90ce97df499c68ebb02a7d82595f482bad48c40a401fd68de21d367",
+        "http": {
+          "status": 200,
+          "body": "leaf-B",
+          "exit": 0
+        }
+      },
+      "wrong": {
+        "buildExit": 1,
+        "cacheHits": [],
+        "outputsSha256": "69e155b17b7f61a3d61bb9cc6b79566616b83b2b7cbafe7debb3f79978070885",
+        "http": null
+      },
+      "restored": {
+        "buildExit": 0,
+        "cacheHits": [
+          "@proof/leaf:build",
+          "@proof/greetings:build",
+          "api:build"
+        ],
+        "outputsSha256": "e3dae0db7b2397953c9afe9cdb13d1600654a260eb22f57d9e5a8e1bd0401c95",
+        "http": {
+          "status": 200,
+          "body": "leaf-A",
+          "exit": 0
+        }
+      }
+    },
+    "wrongType": "TS2322"
+  }
+}

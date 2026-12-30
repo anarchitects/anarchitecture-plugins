@@ -53,6 +53,20 @@ even with the corresponding plugins installed. Keep the direct integration
 results separate from [generator compatibility](../audits/nest-660-tooling/README.md#what-can-a-consumer-select)
 when deciding whether to widen those checks.
 
+### Can an independent library be reused unchanged?
+
+Check the package's public exports and preserve its builder. In the
+[library comparison](../audits/nest-660-library-delivery/README.md),
+both generators produced source entry points that failed direct Node
+imports. Repeating the official generator also replaced a customized
+index and duplicated a TypeScript solution reference. The Anarchitects
+generator rejected the occupied destination without writing.
+
+Retain the independent library guard and reuse Nx task ordering for
+built libraries. All three builds restored after a transitive change
+was reverted. Check a packed consumer separately to catch dependencies
+that the workspace supplied implicitly.
+
 ### Which releases can be compared?
 
 | Released package                       | Published contract                                                         | Use in the comparison                                                                                                                               |
@@ -95,10 +109,13 @@ For delivery, the Nx Node target factory matched byte for byte. The Nx JS
 prune and copy executors and the Nx Yarn parser changed. In 24.2.1,
 `pruneLockfileExecutor` still generates the pruned output before rewriting
 workspace specifiers. The Yarn parser still consults the app's package
-manager when formatting root dependency ranges. Keep the
-[copied-library check](#standalone-results-and-next-check) open. Only an
-immutable install of the original output and a working public import can
-establish that the reported failure is resolved.
+manager when formatting root dependency ranges. The
+[24.2.1 delivery check](../audits/nest-660-library-delivery/README.md#what-the-copied-artifact-contains)
+reproduced [nrwl/nx#38297](https://github.com/nrwl/nx/issues/38297)
+even with the app package manager declared and dependency versions aligned.
+The copied tree also contained source and test files excluded from the
+tarball. Defer this delivery route. After an upstream fix, repeat the
+[original-output checks](#standalone-results-and-next-check) before adoption.
 
 ### Archive identities
 
