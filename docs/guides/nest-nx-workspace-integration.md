@@ -470,6 +470,54 @@ implementation**, never for an accepted requirement. DEFER applies to optional
 consumer gap or mark an unrun scenario passed. Existing #581 contract verification
 remains independent and does not transfer canonical contract ownership to Nest.
 
+### Nx 24.2.1 comparison priorities
+
+**30 December 2026 · [#660](https://github.com/anarchitects/anarchitecture-plugins/issues/660).**
+Prioritize the mixed Angular and Nest workspace for near-term consumer
+feedback. Keep the independent library, standalone delivery and native
+multi-project comparisons in scope. The [published file comparison](nest-upstream-convergence-review.md#nx-2421-release-comparison)
+leaves the sixteen dispositions below unchanged. No 24.2.1 runtime result
+or consumer upgrade is assumed.
+
+1. **Isolate the Nx upgrade (C02–C09/C16).** Capture the existing workspace's
+   task owners, inputs, outputs and dependency edges before and after aligning
+   Nx and its first-party packages. Keep the installed native plugin and its
+   target names fixed. Record required migration edits separately. Compare the
+   frontend production build, backend and every other selected project. Verify
+   [one build writer](nest-native-task-ownership.md) and preserve type-aware
+   lint, the actual unit suite and TypeORM discovery. Change CI routing only
+   after comparing output digests and source invalidation. A local restore
+   proves nothing about an authorized remote writer or a clean agent's read.
+2. **Compare released alternatives (C01/C07/C08/C12/C14/C15).** Use independent
+   workspaces for the native CLI control, `@nx/nest@24.2.1` and
+   `@anarchitects/nest@0.2.0`. Use the same supported toolchain in all three
+   and align Nx packages where present. Exercise application generation,
+   native owner/member adoption, DI and HTTP startup, supported adapter
+   choices, CLI help, repeatability and recovery. Keep repository-only
+   improvements and upstream experiments separate from published behavior.
+   Repeat the [invalid inherited TypeScript configuration check](../audits/nest-660-2026-12-05/README.md).
+   A cached success paired with a failing fresh build disqualifies reuse.
+3. **Check library consumers and deployment (C05/C09–C11/C13).** Exercise an
+   independent library through its public entry point and declarations.
+   Compare the generated exports and custom barrel handling. Check a
+   transitive edit against the consuming app, then verify the
+   [standalone artifact](nest-upstream-convergence-review.md#standalone-results-and-next-check)
+   outside the workspace. An app that consumes registry dependencies alone
+   cannot settle the copied-library case.
+
+For the second comparison, start from the [19 December versions](../audits/nest-660-standalone-delivery/observations.json)
+with Nx packages advanced together to 24.2.1. The proposed control uses Node
+24.24.0, Yarn 4.19.0, TypeScript 6.0.3, Nest CLI and schematics 12.0.13,
+and Nest common, core, testing and Express adapter 12.5.0. Check compatibility,
+package age, rights and security against the actual resolution before execution.
+Record any required substitutions and apply them to all relevant consumers.
+These versions isolate the comparison and impose no new consumer pins.
+
+Each comparison can proceed independently after its own prerequisites are
+met. Use the [replacement and retirement gates](#replacement-and-retirement-gates)
+for any ownership change. An unavailable remote cache leaves the remote
+result open without blocking the other comparisons.
+
 ### Published capability assessment — 9 December 2026
 
 **Recommendation for #660.** Retain native Nest scaffolding, compilation and startup. Reuse Nx for project and task orchestration, caching, ESLint and Vitest in the verified independent-app cases. Keep the native inference adapter while pursuing the bounded upstream contribution under #661. Whole-plugin retirement still requires a released replacement and consumer cutover under R1–R6.
