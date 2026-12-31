@@ -20,7 +20,7 @@ import {
 import { applicationLintTarget } from './eslint';
 import type { ApplicationGeneratorSchema } from './schema';
 
-const nxVersion = '24.1.1';
+const supportedNx = '>=24.1.1 <25';
 const pluginName = '@nx/vitest';
 const verified = {
   vitest: '4.1.12',
@@ -45,7 +45,7 @@ function selectedRegistration(tree: Tree, root: string, lintTarget?: string) {
       'Expected exactly one @nx/vitest registration covering ' + config
     );
   const options = applicable[0].options as
-    | { testTargetName?: string; cwd?: string; ciTargetName?: string }
+    | { testTargetName?: string; ciTargetName?: string }
     | undefined;
   const target = options?.testTargetName ?? 'test';
   const ciTarget = options?.ciTargetName;
@@ -77,7 +77,7 @@ function selectedRegistration(tree: Tree, root: string, lintTarget?: string) {
     throw new Error(
       'Conflicting Vitest target owner at ' + root + ': ' + target
     );
-  return { target, workspaceCwd: options?.cwd === 'workspaceRoot' };
+  return { target };
 }
 
 function exportedConfigObject(source: string) {
@@ -171,7 +171,14 @@ function composeUnitConfig(tree: Tree, root: string, shared?: string) {
     !source.trimEnd().endsWith('});')
   )
     throw new Error('Unrecognized native Vitest unit config at ' + config);
-  source = source.replace("root: './'", 'root: import.meta.dirname');
+  // Without a reportsDirectory, Nx infers workspace coverage while Vitest
+  // writes under the app root. Keep an explicit shared policy authoritative.
+  source = source.replace(
+    "root: './'",
+    shared
+      ? 'root: import.meta.dirname'
+      : "root: import.meta.dirname,\n    coverage: { reportsDirectory: './coverage' }"
+  );
   if (shared) {
     const path = posix.relative(root, shared);
     const specifier = JSON.stringify(
@@ -185,7 +192,8 @@ function composeUnitConfig(tree: Tree, root: string, shared?: string) {
         'export default defineConfig({',
         'const nativeConfig = defineConfig({'
       ) +
-      '\nexport default mergeConfig(shared, nativeConfig);\n';
+      "\nconst defaults = { test: { coverage: { reportsDirectory: './coverage' } } };\n" +
+      'export default mergeConfig(defaults, mergeConfig(shared, nativeConfig));\n';
   }
   tree.write(config, source);
 }
@@ -226,10 +234,16 @@ export async function planApplicationVitest(
   const installed = installedNestPackageResolver(tree.root);
   const resolveVersion = (name: string) =>
     installed('package.json', name)?.version;
+  const nxVersion = resolveVersion('nx');
   const plugin = resolveVersion(pluginName);
-  if (resolveVersion('nx') !== nxVersion || (plugin && plugin !== nxVersion))
+  if (
+    !nxVersion ||
+    !satisfies(nxVersion, supportedNx) ||
+    (plugin && plugin !== nxVersion)
+  )
     throw new Error(
-      'Nx Vitest selection requires matching Nx and @nx/vitest ' + nxVersion
+      'Nx Vitest selection requires matching Nx and @nx/vitest versions in ' +
+        supportedNx
     );
   const pkg = readJson(tree, 'package.json');
   const declared = (name: string): string | undefined =>
@@ -385,8 +399,7 @@ export async function planApplicationVitest(
       throw new Error(
         'Nx setup did not give the selected Vitest target ownership at ' + root
       );
-    if (selected.workspaceCwd || shared)
-      composeUnitConfig(staged, root, shared);
+    composeUnitConfig(staged, root, shared);
     updateJson(staged, root + '/project.json', (project) => {
       project.metadata ??= {};
       project.metadata['@anarchitects/nest'] = {

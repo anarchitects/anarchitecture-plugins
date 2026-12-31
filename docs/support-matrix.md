@@ -24,6 +24,21 @@ The historical Nest **0.0.1** contract remains documented in its
 [release notes](releases/nest-0.0.1.md); these changes do not retroactively change
 published package manifests.
 
+Two optional Nest application generator integrations have narrower Nx ranges.
+Use stable versions and match each selected Nx plugin to the workspace Nx version.
+
+| New full TypeScript app                                                                             | Nx range       | Tooling                                                        |
+| --------------------------------------------------------------------------------------------------- | -------------- | -------------------------------------------------------------- |
+| [ESLint](../packages/nest/README.md#select-workspace-eslint-for-a-new-app) (ESM or CommonJS)        | `>=24.1.0 <25` | `@nx/eslint`, ESLint 10 flat config                            |
+| [Vitest](../packages/nest/README.md#select-nx-vitest-for-a-new-esm-app) (ESM, alone or with ESLint) | `>=24.1.1 <25` | `@nx/vitest`, Vite 8, matching Vitest and V8 coverage versions |
+
+Packed checks on Nx 24.2.1 used macOS ARM64, Node 24.24.0 and Yarn 4.19.0
+with `node_modules`. They covered clean setup, workspace policy reuse and local
+coverage restoration. Later stable Nx 24 minors are allowed by the version
+checks but were not exercised in this packed run. Other platforms and package
+managers remain unverified for this combination. Native scaffolding remains
+the default.
+
 **Breaking installation change:** governance, TypeORM, the Nx adapter and JS
 now declare host-owned `nx` / `@nx/devkit` as peers; JS also peers on `@nx/js`.
 Declare matching versions in the consumer workspace. This prevents silently
