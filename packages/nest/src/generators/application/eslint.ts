@@ -133,19 +133,21 @@ export async function planApplicationEslint(
   }
   const load = createRequire(join(tree.root, 'package.json'));
   const installed = installedNestPackageResolver(tree.root);
-  const nxLane = installed('package.json', 'nx')?.version;
+  const nxVersion = installed('package.json', 'nx')?.version;
+  const supportedNx = '>=24.1.0 <25';
   if (
-    (nxLane !== '24.1.0' && nxLane !== '24.1.1') ||
+    !nxVersion ||
+    !satisfies(nxVersion, supportedNx) ||
     process.env.ESLINT_USE_FLAT_CONFIG === 'false'
   ) {
     throw new Error(
-      'This ESLint generator path requires Nx 24.1.0 or 24.1.1 and flat config.'
+      `This ESLint generator path requires Nx ${supportedNx} and flat config.`
     );
   }
   const plugin = installed('package.json', '@nx/eslint')?.version;
-  if (plugin && plugin !== nxLane)
+  if (plugin && plugin !== nxVersion)
     throw new Error(
-      'Align @nx/eslint with Nx ' + nxLane + ' before selecting ESLint.'
+      'Align @nx/eslint with Nx ' + nxVersion + ' before selecting ESLint.'
     );
   const eslint = installed('package.json', 'eslint')?.version;
   if (eslint && !satisfies(eslint, '^10.0.0'))
@@ -199,20 +201,20 @@ export async function planApplicationEslint(
   ) {
     throw new Error(
       'Preview and --skipInstall require @nx/eslint@' +
-        nxLane +
+        nxVersion +
         ' in the workspace. Install it first or run normal generation.'
     );
   }
   return async (staged: Tree, project: string) => {
     const integration = plugin
       ? load('@nx/eslint')
-      : ensurePackage('@nx/eslint', nxLane);
+      : ensurePackage('@nx/eslint', nxVersion);
     await integration.lintProjectGenerator(staged, {
       project,
       eslintFilePatterns: ['{projectRoot}'],
       skipFormat: true,
     });
-    // The pinned generator defers package installation. The enclosing application
+    // The Nx generator defers package installation. The enclosing application
     // returns one install covering both the new workspace member and Nx tooling.
     const pkg = readJson(staged, 'package.json');
     if (

@@ -681,8 +681,10 @@ describe('explicit Nx Vitest selection', () => {
       await applicationGenerator(tree,options);
       const project=JSON.parse(tree.read('apps/api/project.json'));
       assert.deepEqual(project.targets.unit.inputs,['...','{workspaceRoot}/tools/shared.mjs']);
-      assert.match(tree.read('apps/api/vitest.config.ts','utf8'),/mergeConfig\(shared, nativeConfig\)/);
-      assert.match(tree.read('apps/api/vitest.config.ts','utf8'),/root: import.meta.dirname/);
+      const config=tree.read('apps/api/vitest.config.ts','utf8');
+      assert.match(config,/mergeConfig\(defaults, mergeConfig\(shared, nativeConfig\)\)/);
+      assert.ok(config.includes("reportsDirectory: './coverage'"));
+      assert.match(config,/root: import.meta.dirname/);
       const manifest=JSON.parse(tree.read('apps/api/package.json'));
       assert.equal(manifest.scripts.test,'vitest run');
       assert.ok(manifest.nx.includedScripts.includes('test'));
@@ -730,12 +732,14 @@ describe('Nx Vitest workspace compatibility', () => {
 });
 
 describe('joint workspace ESLint and Vitest selection', () => {
-  it('keeps target owners distinct on generation and repeat, including the Vitest CI target', () => {
-    runApplication(
-      `
+  it.each(['24.1.1', '24.2.1', '24.3.0'])(
+    'keeps target owners distinct on generation and repeat, including the Vitest CI target on Nx %s',
+    (version) => {
+      runApplication(
+        `
       const versions = {
-        nx: '24.1.1', '@nx/eslint': '24.1.1', eslint: '10.9.1',
-        '@nx/vitest': '24.1.1', vitest: '4.1.12', vite: '8.4.1'
+        nx: '${version}', '@nx/eslint': '${version}', eslint: '10.17.0',
+        '@nx/vitest': '${version}', vitest: '4.1.12', vite: '8.4.1'
       };
       local('./dist/utils/installed-nest-package').installedNestPackageResolver =
         () => (_, name) => versions[name] && {version: versions[name]};
@@ -769,10 +773,47 @@ describe('joint workspace ESLint and Vitest selection', () => {
       const project = JSON.parse(tree.read('apps/api/project.json'));
       assert.equal(project.metadata['@anarchitects/nest'].linter, 'eslint');
       assert.equal(project.metadata['@anarchitects/nest'].vitestTarget, 'unit');
+      assert.ok(tree.read('apps/api/vitest.config.ts','utf8').includes("reportsDirectory: './coverage'"));
       const before = snapshotNxTree(tree);
       await applicationGenerator(tree, options);
       assert.deepEqual(snapshotNxTree(tree), before);
       await expectConflict('unit');
+    `,
+        true
+      );
+    }
+  );
+
+  it('checks the installed host and each selected plugin before staging files', () => {
+    runApplication(
+      String.raw`
+      const versions = { nx: '24.2.1', '@nx/eslint': '24.2.1', '@nx/vitest': '24.2.1' };
+      local('./dist/utils/installed-nest-package').installedNestPackageResolver =
+        () => (_, name) => versions[name] && {version: versions[name]};
+      const before = snapshotNxTree(tree);
+      async function reject(options, pattern) {
+        await assert.rejects(() => applicationGenerator(tree, {
+          name: 'api', directory: 'apps/api', skipInstall: true, ...options
+        }), pattern);
+        assert.deepEqual(snapshotNxTree(tree), before);
+      }
+      const lint = {linter:'eslint'};
+      const unit = {unitTestRunner:'vitest'};
+      for (const nx of ['24.0.7','24.2.1-beta.0','24.3.0-rc.1','25.0.0']) {
+        versions.nx = versions['@nx/eslint'] = versions['@nx/vitest'] = nx;
+        await reject(lint, /ESLint generator path/);
+        await reject(unit, /Nx Vitest selection requires matching/);
+      }
+      versions.nx = versions['@nx/vitest'] = '24.1.0';
+      await reject(unit, /Nx Vitest selection requires matching/);
+      versions.nx = '24.2.1';
+      versions['@nx/eslint'] = versions['@nx/vitest'] = '24.1.1';
+      await reject(lint, /Align @nx\/eslint/);
+      await reject(unit, /matching Nx and @nx\/vitest/);
+      delete versions['@nx/eslint'];
+      delete versions['@nx/vitest'];
+      await reject(lint, /@nx\/eslint@24\.2\.1/);
+      await reject(unit, /@nx\/vitest@24\.2\.1/);
     `,
       true
     );
