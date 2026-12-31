@@ -5,9 +5,10 @@
 **31 December 2026 · [#660](https://github.com/anarchitects/anarchitecture-plugins/issues/660).**
 The upgrade preserved the seven CI tasks. The backend still runs its package
 scripts for build, lint and test. Its cacheable Nest target, `compile`, remains
-outside CI. **Keep the current routing pending a build comparison on the
-upgraded workspace.** The [earlier local restore](#local-build-comparison)
-covered a different revision.
+outside CI. The [local comparison on the upgraded lock](#local-replay-on-nx-2421)
+verified all 57 build files and exposed stale hits when shared test and
+lint settings were omitted from the inputs. The consumer still owns CI
+routing. Remote replay remains unverified.
 
 ### What changed
 
@@ -62,22 +63,97 @@ above come from existing main CI runs.
   three frontend tasks. The root TypeScript base selected all eight. Neither
   the emitted entry point nor the ignored incremental file selected a task.
 
+## Local replay on Nx 24.2.1
+
+**31 December 2026 · C04/C06/C07/C08.** The inferred `compile` can replace
+the package build for the tested output set. Keep a single build writer.
+The existing Vitest and Oxlint scripts can also use Nx caching if their
+inputs cover the configuration they actually read. No new executor was
+needed for these checks.
+
+We used a clean, disposable export of the merged revision on macOS arm64.
+The offline, immutable Yarn install used the original lock and skipped
+install scripts. It reproduced the ten known peer warnings. We disabled
+Cloud, the daemon and dotenv loading. We compared each task's hash, cache
+status and exit code in the Nx run record with its actual output. The
+CI workflow, dependencies and consumer checkout stayed unchanged.
+
+### Build equivalence and invalidation
+
+We ran one target at a time, moving both `dist` and the adjacent
+`tsconfig.build.tsbuildinfo` out of the workspace after every run. We compared
+relative paths and SHA-256 digests for every file. The [18 December
+comparison](#local-build-comparison) had 18 files. This revision emitted
+19 JavaScript files, 19 declarations and 19 source maps.
+
+| Backend operation                                  | Result in `dist`                                                                                              | Incremental state          |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| Fresh package `build` and fresh inferred `compile` | Identical 57 files                                                                                            | Identical                  |
+| Cold `compile`, then local hit                     | Both matched all 57 originals                                                                                 | Only the cold run wrote it |
+| Change one service response, then repeat           | New hash and a miss. Only the service JavaScript changed. The hit restored all 57 files including the change. | Only the miss wrote it     |
+| Revert that edit                                   | Original hash and a hit. All 57 originals restored.                                                           | Absent                     |
+
+Use the [split selection](#reproduce-the-selection) to compare the graph
+while the edit is present. The six other task definitions, edges and input
+plans stayed identical. We inspected those tasks without executing them.
+Plugin 0.1.2 declares only `dist` here. A consumer that needs incremental
+state must verify that output separately. The [independent 0.2.0 result](../nest-660-compilers-adapters/README.md)
+applies to different apps.
+
+### Unit and lint checks
+
+We first ran the original uncached scripts. In the export, we then added
+only target metadata for `test` and `lint` in the app's `project.json`.
+Each used `cache: true`, `inputs: ["default", "^default"]` and `outputs: []`.
+Nx retained `nx:run-script`, the workspace package and both commands.
+These checks produce a pass or fail result. They do not generate coverage
+or report files.
+
+| Script                                    | Selection before and after                                                      | Failure control on both routes                                                                        |
+| ----------------------------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `vitest run` (4.1.12)                     | Same 54 named tests in five files. No end-to-end suite.                         | Changing one expectation failed one test and passed 53.                                               |
+| `oxlint --type-aware src/ test/` (1.94.0) | Same 24 source files and one test file. All 112 resolved rule settings matched. | An unhandled promise in source and then in the test file independently failed `no-floating-promises`. |
+
+Compare `vitest list --json` by file and test name. Compare Oxlint's
+`--debug=files` and `--print-config` with the original arguments. Both
+cacheable checks missed on first use and hit on repeat. Each failure
+changed the hash, executed and exited 1. Reverting the edits recovered
+the original successful local hits. The checks left source files unchanged.
+
+### Shared settings can hide failures
+
+The original settings were app-local. In a separate control we imported
+the Vitest globals switch from a workspace file and extended a workspace
+Oxlint policy. We kept a fixed explicit `any` example in the lint input.
+After warming the targets, we changed only one shared setting at a time.
+
+| Shared edit                                | File omitted from inputs    | Fresh run and file explicitly tracked                      |
+| ------------------------------------------ | --------------------------- | ---------------------------------------------------------- |
+| Disable Vitest globals                     | Same hash and stale success | Two files failed to load because `describe` was undefined. |
+| Change `no-explicit-any` from off to error | Same hash and stale success | Oxlint rejected the existing example.                      |
+
+Append each external file to the corresponding target's inputs using
+its `{workspaceRoot}/` path. Verify the file appears in the output of
+`yarn nx show target inputs <backend>:<target> --json`. In both cases the edit then changed
+the hash and failed on a miss. Restoring the policy recovered the passing
+hit. The Vitest result also held with an explicit `.mjs` import, which
+avoided Vite's warning about an extensionless TypeScript config import.
+
+For a fresh diagnostic, give `NX_CACHE_DIRECTORY` and
+`NX_WORKSPACE_DATA_DIRECTORY` separate temporary paths from the normal
+run. When we reused the normal paths for a failing `--skipNxCache` run with
+an omitted input, the next successful hit after rollback printed the
+failure text. Separate directories restored the expected passing output.
+The stale hits on the changed policies reproduced in both arrangements.
+
 ### Decision and remaining work
 
-Retain the native integration and existing target names. The split selection
-preserves the rest of the workspace without adding an executor. Before
-adoption, compare fresh package and inferred builds on the new lock, remove
-outputs, verify local restoration and change an emitted source to prove
-invalidation. Check incremental state separately. The [independent 0.2.0
-comparison](../nest-660-compilers-adapters/README.md) cannot establish what
-this 0.1.2 consumer restores.
-
-Remote storage was unavailable for both runs. The current task-level Cloud
-records were inaccessible. The local cache flags describe scheduling and
-the CI logs establish execution. Neither supplies a remote hit or restored
-file digests. Keep [clean-agent replay](#remaining-evidence-for-s08s09)
-open. These observations establish no change to CI, package adoption or
-database behavior.
+Retain the native commands and reuse Nx scheduling. After rollback, the
+original source, lock, seven-task graph and input plans matched the baseline.
+Changing consumer CI still requires its owner's decision. Both hosted runs
+reported unavailable remote storage. Task-level Cloud records were
+inaccessible. Keep [clean-agent replay](#remaining-evidence-for-s08s09)
+open for all three targets.
 
 ## Original eligibility comparison
 
@@ -108,7 +184,7 @@ The published-plugin observation and local restore establish a consumer routing 
 
 ## Backend build routing · 18 December 2026
 
-Johan validated the routing audit on 18 December 2026. The [local build comparison](#local-build-comparison) below followed that review. The consumer's CI routing decision, remote replay and invalidation checks remain open.
+Johan validated the routing audit on 18 December 2026. The [local build comparison](#local-build-comparison) below followed that review. The [31 December follow-up](#build-equivalence-and-invalidation) verified local source invalidation on the upgraded workspace. The consumer's CI routing decision and remote replay remain open.
 
 For the [first open check after #693](https://github.com/anarchitects/anarchitecture-plugins/issues/660#issuecomment-7600127680), **invoke the backend compile target directly**. A missing target must fail CI. Keep workspace-wide lint and test, and exclude only the backend from the usual build selection.
 
@@ -173,7 +249,15 @@ The graph comparison on this installation again selected seven unique tasks. Onl
 
 ### Remaining evidence for S08/S09
 
-1. **Remote replay.** Freeze the workflow before priming. Use an authorized writer for the first clean run and a second clean agent with read access to that entry. Two read-only PR runs cannot seed a fresh result. Verify the source revision, Cloud eligibility, equal compile hashes, a remote hit and the restored file digests. Preserve the consumer's cache access policy.
-2. **Invalidation.** Change only a backend source that affects emitted JavaScript. Require a new hash, actual execution and changed output. Confirm the other six tasks remain scheduled throughout.
+The [local replay](#local-replay-on-nx-2421) covers source invalidation,
+unit and lint failures, shared settings and recovery on the upgraded lock.
+The [independent comparison](../nest-660-check-targets/README.md) remains
+separate evidence for Nx 24.1.1. Keep C07 and C08 at **CONTRIBUTE UPSTREAM**.
 
-Backend lint and test still resolve to uncached scripts. The [independent comparison](../nest-660-check-targets/README.md) covers local build invalidation, Vitest failure and recovery, and [type-aware Oxlint on Nx 24.1.1](../nest-660-check-targets/README.md#local-oxlint-results). In that fixture the script needed the shared rule file as a cache input. Repeat the failure controls on the consumer's actual pins before enabling caching. Keep C07 and C08 at **CONTRIBUTE UPSTREAM** and retain the current native build metadata for this consumer.
+Once the consumer approves routing and remote storage is available, freeze
+the workflow before priming. Use an authorized writer for the first clean
+run and a second clean agent with read access to the entry. Two read-only
+PR runs cannot seed a fresh result. For each target, verify the revision,
+eligibility, equal hashes and remote hit. Check the restored build file
+digests and confirm the other six tasks remain scheduled. Preserve the
+consumer's cache access policy.

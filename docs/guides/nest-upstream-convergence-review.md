@@ -32,8 +32,10 @@ before adopting a different build owner.
 kept `@anarchitects/nest` 0.1.2 and its custom target names. Both main
 runs passed the script-owned backend build. Neither scheduled the
 cacheable `compile`. The two graphs support a direct substitution while
-preserving the other six tasks. Build equivalence on the new lock and
-remote replay remain separate checks for the consumer.
+preserving the other six tasks. On the new lock, the [local comparison](../audits/nest-660-consumer-ci-cache/README.md#build-equivalence-and-invalidation)
+matched all 57 build files across both routes. A service edit forced
+execution and changed only the corresponding JavaScript. The consumer
+still owns CI routing. Remote replay remains unverified.
 
 ### What changes when the app selects another compiler or HTTP adapter?
 
@@ -59,6 +61,12 @@ discovery and separating outputs. It needed its own module format, dependency
 inputs and type-checking strategy. Treat this as a consumer choice.
 
 ### Can Nx own lint and tests without changing Nest defaults?
+
+Yes, for the [mixed workspace's existing scripts](../audits/nest-660-consumer-ci-cache/README.md#unit-and-lint-checks).
+Adding Nx cache metadata preserved the 54 unit tests and the read-only,
+type-aware lint check. When configuration moved outside the app in a
+separate control, both tasks replayed stale successes until their inputs
+included the [shared settings](../audits/nest-660-consumer-ci-cache/README.md#shared-settings-can-hide-failures).
 
 Nx scheduled the native scripts. In the [tooling comparison](../audits/nest-660-tooling/README.md),
 distinct target names exposed what each inferred command actually checked.
