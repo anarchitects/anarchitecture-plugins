@@ -339,6 +339,15 @@ follow the effective TypeScript `outDir`, including inherited configuration;
 writes elsewhere or copies assets outside that output, declare those additional
 Nx `outputs` yourself. Preserve dependency inputs when customizing cache settings.
 
+When `nest-cli.json` selects SWC, Rspack or Webpack, the inferred build lets
+Nx hash all resolved external dependencies.
+This covers optional tools such as `@swc/cli` and `webpack-node-externals`, so
+removing one from the dependency graph invalidates cached builds. An unrelated
+dependency change can also invalidate these builds. Native members inherit the
+owner's builder unless they override it. TSC builds keep the narrower Nest CLI
+dependency filter unless they load TypeScript configuration from a package.
+Use an immutable install to keep installed tools consistent with the lockfile.
+
 Independent native TypeScript apps hash the `.d.ts`, `.d.mts` and `.d.cts`
 files emitted by scheduled dependency tasks, including transitive dependencies.
 A library can re-export another library's type while its own output stays

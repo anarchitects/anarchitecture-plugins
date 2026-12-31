@@ -111,7 +111,7 @@ describe('effective Nest build outputs', () => {
     });
     write('apps/api/tsconfig.json', { extends: 'example-config' });
     expect(output().outputs).toEqual(['{workspaceRoot}/package-output']);
-    expect(output().usesPackageConfigs).toBe(true);
+    expect(output().hashAllExternalDependencies).toBe(true);
     write('config/last.json', {
       compilerOptions: { outDir: '../last-output' },
     });

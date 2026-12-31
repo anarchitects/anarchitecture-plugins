@@ -55,7 +55,7 @@ describe('Nest build target', () => {
         '{workspaceRoot}/tsconfig.base.json',
         '{workspaceRoot}/config/shared.json',
       ],
-      usesPackageConfigs: true,
+      hashAllExternalDependencies: true,
     });
     expect(target.outputs).toEqual(['{workspaceRoot}/dist/api']);
     expect(target.inputs).toEqual([

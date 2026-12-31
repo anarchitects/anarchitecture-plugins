@@ -39,9 +39,9 @@ export function createNestBuildTarget(
             },
           ]
         : []),
-      // Without an explicit filter Nx hashes all external dependencies, including
-      // installed tsconfig packages and their transitive base configurations.
-      ...(buildOutputs.usesPackageConfigs
+      // Let Nx hash all external dependencies when the CLI alone cannot
+      // represent the builder's optional tools or installed base configs.
+      ...(buildOutputs.hashAllExternalDependencies
         ? []
         : [{ externalDependencies: ['@nestjs/cli'] }]),
       // Hash shared TypeScript settings without depending on private Nx helpers.

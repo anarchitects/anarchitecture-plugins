@@ -16,8 +16,8 @@ export interface NestBuildOutputs {
   hashDependencyDeclarations?: boolean;
   /** Compiler-generated input to exclude from the build that produces it. */
   buildInfoFile?: string;
-  /** Let Nx hash all external dependencies when installed config packages are read. */
-  usesPackageConfigs?: boolean;
+  /** Optional builders and installed TypeScript configs can load additional packages. */
+  hashAllExternalDependencies?: boolean;
 }
 
 /** Read configuration only: no CLI execution, compiler emit, or filesystem writes. */
@@ -38,6 +38,7 @@ export function readBuildOutputs(
     nestConfig,
     configFiles,
     parsed,
+    usesTsc,
     standaloneTsc,
     canonicalWorkspacePath,
   } = readNestCompiler(workspaceRoot, projectRoot, nativeProjectName);
@@ -67,6 +68,9 @@ export function readBuildOutputs(
       outputs.push(buildInfoOutput);
     }
   }
+  const hashAllExternalDependencies =
+    !usesTsc ||
+    [...configFiles].some((path) => path.split(sep).includes('node_modules'));
   return {
     outputs,
     ...(standaloneTsc &&
@@ -75,11 +79,7 @@ export function readBuildOutputs(
         hashDependencyDeclarations: true,
       }),
     ...(buildInfoOutput && { buildInfoFile: buildInfoOutput }),
-    ...([...configFiles].some((path) =>
-      path.split(sep).includes('node_modules')
-    )
-      ? { usesPackageConfigs: true }
-      : {}),
+    ...(hashAllExternalDependencies && { hashAllExternalDependencies }),
     configInputs: [...configFiles]
       .filter(
         (path) =>
@@ -103,18 +103,15 @@ export function readNestCompiler(
   const nestConfig = readJsonFile<NestCliConfig>(
     join(absoluteRoot, 'nest-cli.json')
   );
+  const compilerOptions = {
+    ...nestConfig.compilerOptions,
+    ...(nativeProjectName &&
+      nestConfig.projects?.[nativeProjectName]?.compilerOptions),
+  };
   const configPath = resolve(
     absoluteRoot,
     selectTsConfigPath(
-      nativeProjectName
-        ? {
-            ...nestConfig,
-            compilerOptions: {
-              ...nestConfig.compilerOptions,
-              ...nestConfig.projects?.[nativeProjectName]?.compilerOptions,
-            },
-          }
-        : nestConfig,
+      { compilerOptions },
       existsSync(join(absoluteRoot, 'tsconfig.build.json'))
     )
   );
@@ -130,13 +127,15 @@ export function readNestCompiler(
     return path;
   }
 
-  const builder = nestConfig.compilerOptions?.builder ?? 'tsc';
+  const builder = compilerOptions.builder ?? 'tsc';
+  const usesTsc =
+    !compilerOptions.webpack &&
+    (typeof builder === 'string' ? builder : builder.type) === 'tsc';
   const standaloneTsc =
+    usesTsc &&
     !nativeProjectName &&
     !nestConfig.monorepo &&
-    !Object.keys(nestConfig.projects ?? {}).length &&
-    !nestConfig.compilerOptions?.webpack &&
-    (typeof builder === 'string' ? builder : builder.type) === 'tsc';
+    !Object.keys(nestConfig.projects ?? {}).length;
 
   if (existsSync(configPath)) {
     parsed = ts.getParsedCommandLineOfConfigFile(
@@ -169,6 +168,7 @@ export function readNestCompiler(
     configPath,
     configFiles,
     parsed,
+    usesTsc,
     standaloneTsc,
     canonicalWorkspacePath,
   };
