@@ -501,13 +501,15 @@ Check the resolved command before counting a CI run as an inferred build.
    The [lint, formatting and test comparison](../audits/nest-660-tooling/README.md)
    found that same-name package scripts still owned `lint` and `test`.
    Check explicit adapter choices separately.
-3. **Check library consumers and deployment (C05/C09–C11/C13).** Exercise an
-   independent library through its public entry point and declarations.
-   Compare the generated exports and custom barrel handling. Check a
-   transitive edit against the consuming app, then verify the
-   [standalone artifact](nest-upstream-convergence-review.md#standalone-results-and-next-check)
-   outside the workspace. An app that consumes registry dependencies alone
-   cannot settle the copied-library case.
+3. **Check library consumers and deployment (C05/C09–C11/C13).** Both
+   [independent library generators](../audits/nest-660-library-delivery/README.md)
+   exported TypeScript source by default. Keep the existing builder and
+   check public JavaScript and declaration exports before using a library
+   in a direct Node runtime. With built packages, a leaf edit changed the
+   app response and an incompatible type failed compilation. The standalone
+   registry-only app passed. The [copied library](../audits/nest-660-library-delivery/README.md#what-the-copied-artifact-contains)
+   included nine files outside its pack list and failed immutable installation.
+   Verify both the inventory and the original lock before adopting this route.
 
 The second comparison used the [19 December versions](../audits/nest-660-standalone-delivery/observations.json)
 with Nx packages advanced together to 24.2.1 where present. It used Node
