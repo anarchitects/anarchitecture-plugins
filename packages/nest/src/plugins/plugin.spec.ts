@@ -196,6 +196,26 @@ describe('Nest project discovery', () => {
     });
   });
 
+  it('tracks a standalone bundle and separate copied assets on a renamed build', async () => {
+    write('apps/api/nest-cli.json', {
+      compilerOptions: { builder: 'rspack', assets: ['assets/**/*'] },
+    });
+    write('apps/api/project.json', { projectType: 'application' });
+    write('apps/api/tsconfig.json', { extends: '../../base.json' });
+    write('base.json', { compilerOptions: { outDir: './apps/api/compiled' } });
+    const [[, { projects }]] = await createNodesV2[1](
+      ['apps/api/nest-cli.json'],
+      { buildTargetName: 'compile' },
+      context
+    );
+    expect(projects?.['apps/api'].targets?.compile).toMatchObject({
+      command: 'nest build',
+      options: { cwd: 'apps/api' },
+      outputs: ['{projectRoot}/dist', '{projectRoot}/compiled'],
+      inputs: expect.arrayContaining(['{workspaceRoot}/base.json']),
+    });
+  });
+
   it.each([
     { owner: 'swc', override: 'tsc' },
     { owner: 'tsc', override: 'rspack' },

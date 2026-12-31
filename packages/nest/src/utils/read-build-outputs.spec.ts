@@ -31,6 +31,123 @@ describe('effective Nest build outputs', () => {
     write('apps/api/tsconfig.json', {});
     expect(output().outputs).toEqual(['{projectRoot}/dist']);
   });
+
+  describe('standalone Nest bundles', () => {
+    beforeEach(() => {
+      write('apps/api/tsconfig.build.json', { extends: './tsconfig.json' });
+      write('apps/api/tsconfig.json', {
+        compilerOptions: { outDir: 'compiled' },
+      });
+    });
+
+    it.each([
+      { builder: 'rspack' },
+      { builder: { type: 'rspack' } },
+      { builder: 'webpack' },
+      { builder: { type: 'webpack' } },
+      { webpack: true },
+    ])(
+      'tracks the default bundle instead of unused outDir for %j',
+      (compilerOptions) => {
+        write('apps/api/nest-cli.json', { compilerOptions });
+        expect(output()).toEqual({
+          outputs: ['{projectRoot}/dist'],
+          configInputs: [
+            '{workspaceRoot}/apps/api/tsconfig.build.json',
+            '{workspaceRoot}/apps/api/tsconfig.json',
+          ],
+          hashAllExternalDependencies: true,
+        });
+      }
+    );
+
+    it.each(['rspack', 'webpack'])(
+      'keeps %s asset and bundle outputs distinct',
+      (builder) => {
+        const assets = [
+          'assets/**/*',
+          { include: 'public/**/*', outDir: 'other' },
+        ];
+        write('apps/api/nest-cli.json', {
+          compilerOptions: { builder, assets },
+        });
+        expect(output().outputs).toEqual([
+          '{projectRoot}/dist',
+          '{projectRoot}/compiled',
+        ]);
+        for (const outDir of ['dist', 'dist/nested']) {
+          write('apps/api/tsconfig.json', { compilerOptions: { outDir } });
+          expect(output().outputs).toEqual(['{projectRoot}/dist']);
+        }
+      }
+    );
+
+    it.each([
+      ['elsewhere', ['{projectRoot}/dist']],
+      ['./compiled', ['{projectRoot}/dist', '{projectRoot}/compiled']],
+      ['compiled/files', ['{projectRoot}/dist', '{projectRoot}/compiled']],
+    ] as const)(
+      'checks whether assets redirected to %s use the TypeScript directory',
+      (outDir, expected) => {
+        write('apps/api/nest-cli.json', {
+          compilerOptions: {
+            builder: 'rspack',
+            assets: [{ include: 'public/**/*', outDir }],
+          },
+        });
+        expect(output().outputs).toEqual(expected);
+      }
+    );
+
+    it.each(['webpack', 'rspack'])(
+      'does not evaluate or assume outputs for a custom %s config',
+      (type) => {
+        write('apps/api/nest-cli.json', {
+          compilerOptions: {
+            builder: { type, options: { configPath: 'custom.js' } },
+          },
+        });
+        expect(output().outputs).toEqual(['{projectRoot}/compiled']);
+        write('apps/api/nest-cli.json', { compilerOptions: { builder: type } });
+        write(
+          'apps/api/' + type + '.config.js',
+          'throw new Error("never execute")'
+        );
+        expect(output().outputs).toEqual(['{projectRoot}/compiled']);
+      }
+    );
+
+    it('preserves legacy custom Webpack configs and SWC output selection', () => {
+      for (const compilerOptions of [
+        { webpack: true, webpackConfigPath: 'custom.js' },
+        { builder: 'swc' },
+      ]) {
+        write('apps/api/nest-cli.json', { compilerOptions });
+        expect(output().outputs).toEqual(['{projectRoot}/compiled']);
+      }
+    });
+
+    it('does not claim a shared dist for libraries, owners or named members', () => {
+      const compilerOptions = { builder: 'rspack' };
+      for (const config of [
+        { type: 'library' },
+        { monorepo: true },
+        { projects: { api: {} } },
+      ]) {
+        write('apps/api/nest-cli.json', { ...config, compilerOptions });
+        expect(output().outputs).toEqual(['{projectRoot}/compiled']);
+      }
+      write('apps/api/nest-cli.json', { compilerOptions });
+      for (const options of [
+        { nativeProjectName: 'api' },
+        { projectType: 'library' as const },
+      ]) {
+        expect(
+          readBuildOutputs(workspace, 'apps/api', options).outputs
+        ).toEqual(['{projectRoot}/compiled']);
+      }
+    });
+  });
   it('selects tsconfig.build.json before tsconfig.json', () => {
     write('apps/api/tsconfig.json', {
       compilerOptions: { outDir: 'fallback' },

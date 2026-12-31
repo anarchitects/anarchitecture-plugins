@@ -38,21 +38,25 @@ export function readBuildOutputs(
     nestConfig,
     configFiles,
     parsed,
-    usesTsc,
-    standaloneTsc,
+    builder,
+    standalone,
     canonicalWorkspacePath,
   } = readNestCompiler(workspaceRoot, projectRoot, nativeProjectName);
+  const independentApp =
+    standalone && projectType !== 'library' && nestConfig.type !== 'library';
   const outDir = canonicalWorkspacePath(parsed?.options.outDir);
   const buildInfoFile =
-    parsed && standaloneTsc
+    parsed && standalone && builder === 'tsc'
       ? canonicalWorkspacePath(
           ts.getTsBuildInfoEmitOutputFilePath(parsed.options)
         )
       : undefined;
 
-  const outputs = [
-    normalizeBuildOutput(realWorkspaceRoot, projectRoot, outDir),
-  ];
+  const tsOutput = normalizeBuildOutput(realWorkspaceRoot, projectRoot, outDir);
+  const outputs =
+    independentApp && outDir && (builder === 'webpack' || builder === 'rspack')
+      ? bundleOutputs(absoluteRoot, builder, nestConfig, outDir, tsOutput)
+      : [tsOutput];
   let buildInfoOutput: string | undefined;
   if (
     buildInfoFile &&
@@ -69,13 +73,12 @@ export function readBuildOutputs(
     }
   }
   const hashAllExternalDependencies =
-    !usesTsc ||
+    builder !== 'tsc' ||
     [...configFiles].some((path) => path.split(sep).includes('node_modules'));
   return {
     outputs,
-    ...(standaloneTsc &&
-      projectType !== 'library' &&
-      nestConfig.type !== 'library' && {
+    ...(independentApp &&
+      builder === 'tsc' && {
         hashDependencyDeclarations: true,
       }),
     ...(buildInfoOutput && { buildInfoFile: buildInfoOutput }),
@@ -88,6 +91,43 @@ export function readBuildOutputs(
       .sort()
       .map((path) => workspaceFileInput(realWorkspaceRoot, path)),
   };
+}
+
+function bundleOutputs(
+  root: string,
+  builder: 'webpack' | 'rspack',
+  { compilerOptions }: NestCliConfig,
+  outDir: string,
+  tsOutput: string
+): string[] {
+  const dist = '{projectRoot}/dist';
+  const configured = compilerOptions?.builder;
+  // Keep the existing fallback for custom bundlers. Never load a consumer's
+  // executable configuration during project graph construction.
+  if (
+    tsOutput === dist ||
+    (builder === 'webpack' && compilerOptions?.webpackConfigPath) ||
+    (typeof configured === 'object' &&
+      configured?.type === builder &&
+      configured.options?.configPath) ||
+    existsSync(join(root, builder + '.config.js'))
+  ) {
+    return [tsOutput];
+  }
+
+  // Nest's default bundles go to dist. Its asset copier uses the TS outDir
+  // unless the asset has its own destination.
+  const assets = compilerOptions?.assets;
+  if (!Array.isArray(assets) || tsOutput.startsWith(dist + '/')) return [dist];
+  const copiesToOutDir = assets.some((asset) => {
+    if (typeof asset === 'string' || !asset?.outDir) return true;
+    const destination = resolve(root, asset.outDir);
+    return destination === outDir || isDescendant(outDir, destination);
+  });
+  if (!copiesToOutDir) return [dist];
+  return isDescendant(outDir, join(root, 'dist'))
+    ? [tsOutput]
+    : [dist, tsOutput];
 }
 
 /** Resolve the same compiler options for inference and independent write checks. */
@@ -127,12 +167,13 @@ export function readNestCompiler(
     return path;
   }
 
-  const builder = compilerOptions.builder ?? 'tsc';
-  const usesTsc =
-    !compilerOptions.webpack &&
-    (typeof builder === 'string' ? builder : builder.type) === 'tsc';
-  const standaloneTsc =
-    usesTsc &&
+  const configured = compilerOptions.builder ?? 'tsc';
+  const builder = compilerOptions.webpack
+    ? 'webpack'
+    : typeof configured === 'string'
+    ? configured
+    : configured.type;
+  const standalone =
     !nativeProjectName &&
     !nestConfig.monorepo &&
     !Object.keys(nestConfig.projects ?? {}).length;
@@ -168,8 +209,8 @@ export function readNestCompiler(
     configPath,
     configFiles,
     parsed,
-    usesTsc,
-    standaloneTsc,
+    builder,
+    standalone,
     canonicalWorkspacePath,
   };
 }

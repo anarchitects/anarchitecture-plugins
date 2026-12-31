@@ -349,12 +349,23 @@ existing choices. Preserve other plugins and any registration include/exclude sc
 Nx target defaults and explicit project configuration retain their usual precedence.
 
 Build caching includes project and dependency source (`production`/`^production`,
-or `default`/`^default`), Nest CLI, and relevant TypeScript configuration. Outputs
-follow the effective TypeScript `outDir`, including inherited configuration;
-`dist` is the fallback. Selection uses Nest's `tsConfigPath`, then a tsc builder's
-`configPath`, then `tsconfig.build.json` or `tsconfig.json`. If a custom bundler
-writes elsewhere or copies assets outside that output, declare those additional
-Nx `outputs` yourself. Preserve dependency inputs when customizing cache settings.
+or `default`/`^default`), Nest CLI, and relevant TypeScript configuration.
+Selection uses Nest's `tsConfigPath`, then a tsc builder's `configPath`, then
+`tsconfig.build.json` or `tsconfig.json`.
+
+- TSC and SWC outputs follow the effective TypeScript `outDir`, including
+  inherited configuration. The fallback is `dist`.
+- Independent applications using Nest's default Rspack or Webpack configuration
+  put bundles in the app's `dist`. When Nest copies assets to a separate
+  TypeScript `outDir`, Nx caches both directories. For example, with
+  `outDir: "./compiled"` and `assets: ["assets/**/*"]`, a cache hit restores
+  both `dist/main.js` and the files under `compiled/assets`.
+- For custom bundler configurations, libraries and native monorepos, inference
+  keeps the TypeScript output convention. The plugin does not execute bundler
+  configs during discovery. Check the resolved target with
+  `yarn nx show project api --json` and set `outputs` to cover the actual bundle
+  and any separately redirected assets. Preserve dependency inputs and give
+  each output directory a single writer.
 
 When `nest-cli.json` selects SWC, Rspack or Webpack, the inferred build lets
 Nx hash all resolved external dependencies.
