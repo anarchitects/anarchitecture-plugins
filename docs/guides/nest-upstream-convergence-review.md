@@ -12,6 +12,11 @@ contains dispositions, retirement gates R1–R6, execution focus and comparative
 
 ## Nx 24.2.1 release comparison
 
+**31 December 2026.** The [C01–C16 recommendations](nest-nx-workspace-integration.md#capability-recommendations-for-nx-2421)
+retain four capabilities locally, reuse eight existing integrations and
+identify four areas for upstream contribution. See the [proposed #646 priorities](nest-nx-workspace-integration.md#next-steps-for-646)
+for the cache failures and generator limits that matter next.
+
 **30 December 2026 · #660.** Keep the native Nest integration for discovery,
 build and start. The official package accepts Nest 12 on the two newer Nx
 versions below, but still generates an Nx Node app with Webpack. A consumer
