@@ -7,9 +7,9 @@ Convergence amendment: 2026-11-30. The original capability, scenario and workstr
 contracts remain intact. See the [current evidence review](nest-upstream-convergence-review.md)
 and [accepted convergence direction](#upstream-convergence-amendment--30-november-2026).
 
-**19 December 2026.** See the [current status of the three comparisons](#proofs-that-could-change-ownership),
-the [standalone delivery review](nest-upstream-convergence-review.md#standalone-delivery-review--19-december-2026)
-and the [published generator compatibility review](../audits/nest-660-published-interfaces/README.md).
+**31 December 2026.** Start with the [recommendations for Nx 24.2.1](#capability-recommendations-for-nx-2421)
+and [next steps for #646](#next-steps-for-646). The earlier assessments
+describe their original releases and fixtures.
 
 - [Accepted architecture decision](../adr/adr-nest-nx-workspace-integration.md)
 - Delivery epic: [Epic #646](https://github.com/anarchitects/anarchitecture-plugins/issues/646)
@@ -470,6 +470,85 @@ implementation**, never for an accepted requirement. DEFER applies to optional
 consumer gap or mark an unrun scenario passed. Existing #581 contract verification
 remains independent and does not transfer canonical contract ownership to Nest.
 
+### Capability recommendations for Nx 24.2.1
+
+**31 December 2026 · #660 · Proposed for Johan's review.** Keep a thin
+complementary plugin. Nest owns generation, configuration, build and start.
+The plugin translates native projects and commands into Nx metadata through
+public APIs. Nx owns the graph, scheduling, affected selection and cache.
+The [released Nx generator](nest-upstream-convergence-review.md#what-changed-in-the-published-files)
+creates a Node and Webpack app and offers no native Nest discovery plugin.
+Switching generators would change how the app runs.
+
+This applies the [accepted convergence direction](../adr/adr-nest-nx-workspace-integration.md)
+to the [matched comparisons](#nx-2421-comparison-priorities). Those used
+`@anarchitects/nest` 0.2.0 for independent fixtures and 0.1.2 for the
+mixed host upgrade. The [earlier matrix](#capability-ownership-and-convergence-matrix)
+still defines requirements, owners, recurring costs and replacement criteria.
+The last column describes one-time work or a reason to hold off. **REUSE**
+can mean letting Nx schedule an existing command. It never requires the
+consumer to switch tools.
+
+| Capability                       | Recommendation      | What works today                                                                                          | Before changing ownership or configuration                                                                                |
+| -------------------------------- | ------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| C01 Discovery                    | CONTRIBUTE UPSTREAM | Native inference maps Nest owners and members into the Nx graph.                                          | Compare roots, exclusions and member names when Nx ships native discovery.                                                |
+| C02 Policy                       | RETAIN              | The generator resolves explicit choices before workspace defaults. Omission keeps Nest's Express default. | Preserve explicit Node, Express and Fastify choices independently of the builder.                                         |
+| C03 Formatting                   | REUSE               | Keep app Prettier by default. Nx can select workspace Prettier or Oxfmt.                                  | Assign one writer per file and track shared policy and ignores. The two formatters disagreed on wrapping.                 |
+| C04 Lint                         | REUSE               | Native Oxlint and manually configured Nx ESLint caught floating promises in source and tests.             | Match source and test scope. The published ESLint selector rejects this host.                                             |
+| C05 TypeScript                   | REUSE               | Nx JS manages solution references. Built dependencies propagated a leaf edit and a type error.            | Check solution enrollment and duplicate references. Legacy runtime aliases remain unverified.                             |
+| C06 Tests and coverage           | REUSE               | Keep native Vitest for ESM and Jest for CommonJS. Nx can schedule both.                                   | Correct Vitest report outputs and check Jest resolution and VM flags. The published Nx Vitest selector rejects this host. |
+| C07 Targets                      | CONTRIBUTE UPSTREAM | Nx can run native build and continuous, uncached start. Existing scripts can win a name collision.        | Select one writer per output. Scope optional Nx Rspack discovery to avoid replacing the owner's build.                    |
+| C08 Cache and affected           | CONTRIBUTE UPSTREAM | Nx restores native outputs locally. The plugin supplies native inputs and outputs.                        | Check inherited config, shared policy and optional builders against fresh failures. Remote replay is open.                |
+| C09 Dependencies                 | REUSE               | Package managers install tools. Nx setup and generator checks cover selected integrations.                | Verify tools from the actual owner directory. Hoisting hid missing declarations and broke launcher paths.                 |
+| C10 Libraries                    | RETAIN              | Library owners keep builds and public exports. Nx orders dependent builds.                                | Supply runnable JavaScript and declarations for Node. Both source entry points failed direct import.                      |
+| C11 Delivery                     | REUSE               | Nx pruning worked for registry dependencies. A separate tarball passed with its own lock.                 | Hold copied-library deployment until the pack list and immutable install both pass.                                       |
+| C12 Generation and adoption      | RETAIN              | Nest schematics with plugin guards preserved edited files on repeat generation.                           | Keep an adoption checkpoint. Repeating official library generation replaced a custom export.                              |
+| C13 Migration                    | CONTRIBUTE UPSTREAM | Nx provides framework upgrades. The earlier plugin rollback preserved one customized app.                 | Keep lifecycle conversion in #558. Prove an opted-in app's deployment and rollback before conversion.                     |
+| C14 Public interface             | REUSE               | Nx discovers both generator collections. Identical aliases can select different operations.               | Use full generator names in automation. Verify arguments, help and recovery before redirecting callers.                   |
+| C15 Distribution and performance | RETAIN              | The published adapter supplies native discovery through public Nx APIs.                                   | Recheck graph cost and supported hosts on a replacement. The earlier timing sample covers one layout.                     |
+| C16 Composition                  | REUSE               | Nx preserved the frontend production build and TypeORM discovery across the host upgrade.                 | Compare the full task graph on a routing change. Discovery alone gives no TypeORM execution result.                       |
+
+For C05 and C12–C16, retain the [earlier scoped evidence](#evidence-by-comparison)
+and [installed interface and graph checks](#public-integration-choices-after-707)
+on their recorded versions. Packed candidate safeguards do not establish
+published behavior. [Security findings](nest-upstream-convergence-review.md#scoped-security-reconciliation--653)
+remain scoped to the dependency paths reviewed. Fixture substitutions give
+no consumer permission to override required tooling.
+
+### Next steps for #646
+
+1. **Protect existing consumer commands first.** Blueprint can keep its
+   current tooling. The [local replay](../audits/nest-660-consumer-ci-cache/README.md#local-replay-on-nx-2421)
+   matched all 57 files in `dist`, 54 unit tests and 25 linted files.
+   The build hit omitted incremental state outside `dist`. The consumer
+   owner decides whether to route the backend to inferred
+   `compile` and add cache metadata to the existing check scripts. Keep
+   [clean-agent replay](../audits/nest-660-consumer-ci-cache/README.md#remaining-evidence-for-s08s09)
+   open under #660 for all three tasks. Neither hosted run had remote
+   storage available. Preserve the frontend production build throughout.
+2. **Fix false cache hits before expanding options.** Under #646, start
+   with the [missing build tools regression](../audits/nest-660-compilers-adapters/README.md#when-a-cache-hit-hides-a-missing-tool).
+   Removing `@swc/cli` or `webpack-node-externals` from the resolved
+   dependencies must expose the same failure on warm and fresh builds.
+   Target the [CLI-only dependency filter](../../packages/nest/src/utils/build-target.ts)
+   and check that unrelated lockfile changes do not force every native
+   app to rebuild. Keep consumer-owned shared settings explicit.
+3. **Evaluate explicit selectors separately.** For Nx ESLint and Nx Vitest,
+   verify [generated configurations](../audits/nest-660-tooling/README.md#what-can-a-consumer-select)
+   on the requested versions before widening either guard. Preserve native
+   defaults, failure propagation, report restoration and existing apps.
+4. **Keep independent library delivery with the package owner.** Revisit
+   [Nx #38297][nx-copy] when the released copy behavior changes.
+
+Keep #661 focused on upstream native discovery and build/start inference.
+Retain local integration where gaps remain. Transfer a capability only
+when a released alternative meets [R1–R6](#replacement-and-retirement-gates)
+and reduces ongoing work. Retire the package only if every required
+capability has an accepted replacement and affected consumers have verified
+cutover and rollback. No row warrants retirement or deferral today. This
+recommendation leaves the accepted ADR, support ranges and consumer
+decisions unchanged.
+
 ### Nx 24.2.1 comparison priorities
 
 **31 December 2026 · [#660](https://github.com/anarchitects/anarchitecture-plugins/issues/660).**
@@ -731,23 +810,24 @@ blocked linking after nine files had changed. Both cases have
 
 ### Reconciled execution roadmap
 
-| Execution focus                                  | Delivery home                                                          | Entry and evidence boundary                                                                                                                   |
-| ------------------------------------------------ | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Priority 0 — security and continuity             | #653/#654/0.1.2; other required-tooling findings keep their own issues | Plugin-owned minimatch fix has release/consumer evidence; never infer whole-tree clearance. Urgent independent fixes continue.                |
-| Priority 1A — released comparison                | #660, bounded W1/W8                                                    | Nx 24.1.1 and plugin 0.2.0 results are recorded above. Copied-library delivery and clean-agent remote replay remain open.                     |
-| Priority 1B — upstream contribution readiness    | #661; bounded W1/W5/W7/W8                                              | Parallel with #660; discovery/native build/start and related correctness only. Separate execution plan in the dated review.                   |
-| Priority 2 — shared tooling and policy           | #652; bounded W1/W2/W3                                                 | Explicit omission accepted; review selection, SemVer and member safeguards; re-evaluate exact ESLint 9/10 candidates, not automatic upgrades. |
-| Priority 3 — native correctness and composition  | W2/W4/W5; C01/C05–C12/C15/C16                                          | Split bounded residual gaps using released evidence; independent consumer-critical work can proceed under its existing authority.             |
-| Priority 4 — safe legacy application migration   | #558 and #559–#568; W6                                                 | Preserve native children, safety order and real consumer manual-review cases; not a Nest-major or HTTP conversion.                            |
-| Priority 5 — demand-driven optional capabilities | #635/#636; #581 retains its own authority                              | Repeated real demand and accepted scope before implementation; no bulk/preset dependency on first migration delivery.                         |
+The [31 December recommendations](#next-steps-for-646) prioritize the
+confirmed correctness gap within this broader roadmap.
+
+| Execution focus                                  | Delivery home                                                          | Entry and evidence boundary                                                                                                       |
+| ------------------------------------------------ | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Priority 0 — security and continuity             | #653/#654/0.1.2; other required-tooling findings keep their own issues | Plugin-owned minimatch fix has release/consumer evidence; never infer whole-tree clearance. Urgent independent fixes continue.    |
+| Priority 1A — released comparison                | #660, bounded W1/W8                                                    | Nx 24.2.1 reproduced the copied-library failure. Clean-agent replay still needs consumer routing and remote storage.              |
+| Priority 1B — upstream contribution readiness    | #661; bounded W1/W5/W7/W8                                              | Parallel with #660; discovery/native build/start and related correctness only. Separate execution plan in the dated review.       |
+| Priority 2 — shared tooling and policy           | #646, building on #652, W1/W2/W3                                       | Preserve the accepted ESLint selection. Check new versions and member scope before extending support.                             |
+| Priority 3 — native correctness and composition  | W2/W4/W5; C01/C05–C12/C15/C16                                          | Split bounded residual gaps using released evidence; independent consumer-critical work can proceed under its existing authority. |
+| Priority 4 — safe legacy application migration   | #558 and #559–#568; W6                                                 | Preserve native children, safety order and real consumer manual-review cases; not a Nest-major or HTTP conversion.                |
+| Priority 5 — demand-driven optional capabilities | #635/#636; #581 retains its own authority                              | Repeated real demand and accepted scope before implementation; no bulk/preset dependency on first migration delivery.             |
 
 W7 documentation and W8 packed evidence accompany each delivered slice. Priority
 numbers express execution focus, **not blanket completion dependencies**. Existing
 bounded W1/W2 decisions and #558's real safety prerequisites remain meaningful.
-#660 and #661 run in parallel; #652, migration safety, required-tooling repairs
-and Blueprint work need not wait for an upstream PR to merge. No Blueprint →
-#661/#35551 dependency is introduced. Project field values use the actual P0/P1/P2
-schema, not invented “Priority 1A” options.
+#660 and #661 run in parallel. Migration safety, required-tooling repairs
+and Blueprint work can proceed independently of upstream PR #35551.
 
 ### Proposed comparative proof plan — #660
 
@@ -919,13 +999,8 @@ retains local implementation/automation entry and its existing Meta relationship
 This plan supplies an assessment input, not permission to activate RVB or block
 Blueprint development. Manual evidence works before automation is available.
 
-Outstanding decisions after Johan's architecture/roadmap acceptance: #652's
-selection contract, compatibility impact and exact lane admission; exact #660 lanes and packaging/builder admission;
-maintainer agreement on #661's bounded correctness fixes and synchronization;
-distribution/peer strategy and measured graph budget; consumer-specific parity,
-cutover/deprecation/rollback and any requested policy exception. No retirement,
-new tooling mandate, default switch, runtime implementation, automation activation
-or release is authorized here. Actual ecosystem-policy changes go to PWG;
-affected consumer owners coordinate under Meta ADR-0016. A later bounded execution
-instruction, fresh architecture preflight and these slice-specific decisions are
-implementation-entry conditions, not an invented dependency on the whole epic.
+Johan reviews the [updated dispositions](#capability-recommendations-for-nx-2421)
+and residual costs. The consumer owner decides CI routing and any cutover.
+Keep upstream coordination under #661. Revisit peer ranges, graph budgets,
+migration and deprecation when a specific change warrants them. Refer
+ecosystem policy changes to PWG under Meta ADR-0016.
