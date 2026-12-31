@@ -500,7 +500,10 @@ Check the resolved command before counting a CI run as an inferred build.
    explicit Nx Rspack configuration scoped to the projects that select it.
    The [lint, formatting and test comparison](../audits/nest-660-tooling/README.md)
    found that same-name package scripts still owned `lint` and `test`.
-   Check explicit adapter choices separately.
+   The [explicit adapter comparison](../audits/nest-660-compilers-adapters/README.md)
+   verified Node, Express and Fastify in ESM and CommonJS. An explicit
+   choice overrode the workspace default. Keep the native Express path
+   when neither sets a platform.
 3. **Check library consumers and deployment (C05/C09–C11/C13).** Both
    [independent library generators](../audits/nest-660-library-delivery/README.md)
    exported TypeScript source by default. Keep the existing builder and
@@ -525,6 +528,13 @@ Nx can discover, schedule and cache them. When adding an explicit Nx bundler,
 verify the resolved command for every existing owner, including owners whose
 Nest configuration already uses a file named `rspack.config.cjs`. Check the
 expanded outputs and change a shared dependency before accepting cache hits.
+
+For standalone SWC, use `--type-check` when the build must reject type
+errors. For SWC and legacy Nest Webpack, check optional tool inputs before
+relying on a cached build. On Nx 24.2.1, [removing required tools](../audits/nest-660-compilers-adapters/README.md#when-a-cache-hit-hides-a-missing-tool)
+still produced successful local hits. Extending the affected apps' inferred
+inputs with the Yarn lock exposed both failures. This also invalidates those
+builds on unrelated lock changes.
 
 For tooling, keep the generated type-aware Oxlint command, local Prettier
 policy and module-specific test runner. On Nx 24.2.1 the published plugin
