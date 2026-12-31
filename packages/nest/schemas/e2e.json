@@ -1,0 +1,26 @@
+{
+  "$schema": "http://json-schema.org/schema",
+  "title": "Nest HTTP E2E",
+  "description": "Test the compiled Nest bootstrap over HTTP on an isolated local port.",
+  "type": "object",
+  "properties": {
+    "project": {
+      "type": "string",
+      "description": "Name of the independent Nest application."
+    },
+    "runner": {
+      "type": "string",
+      "enum": ["vitest", "jest"],
+      "description": "Use a declared runner. Defaults to Vitest for ESM or Jest for CommonJS."
+    },
+    "startupTimeout": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647,
+      "default": 30000,
+      "description": "Maximum wait for a listening server in milliseconds."
+    }
+  },
+  "required": ["project", "runner"],
+  "additionalProperties": false
+}

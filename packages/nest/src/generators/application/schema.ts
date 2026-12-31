@@ -5,6 +5,9 @@ export interface ApplicationGeneratorSchema {
   /** Explicit HTTP adapter overlay; omission retains native Nest behavior. */
   platform?: HttpPlatform;
   typescriptProject?: 'standalone' | 'solution';
+  e2eProject?: 'native' | 'separate';
+  e2eDirectory?: string;
+  e2eTestRunner?: 'vitest' | 'jest';
   unitTestRunner?: 'native' | 'vitest';
   vitestSharedConfig?: string;
   linter?: 'native' | 'eslint' | 'oxlint';

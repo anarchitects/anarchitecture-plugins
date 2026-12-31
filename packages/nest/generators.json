@@ -10,6 +10,11 @@
       "schema": "./schemas/check-ownership-configuration.json",
       "description": "Add one uncached Nest ownership check to an existing Nx project."
     },
+    "e2e-project": {
+      "factory": "./dist/generators/e2e-project/generator",
+      "schema": "./schemas/e2e-project.json",
+      "description": "Add an independent HTTP E2E project for an existing Nest application."
+    },
     "application": {
       "factory": "./dist/generators/application/generator",
       "schema": "./schemas/application.json",

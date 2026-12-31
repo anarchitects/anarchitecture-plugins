@@ -1,5 +1,10 @@
 {
   "executors": {
+    "e2e": {
+      "implementation": "./dist/executors/e2e/executor",
+      "schema": "./schemas/e2e.json",
+      "description": "Test the compiled Nest bootstrap over HTTP on an isolated local port."
+    },
     "check-ownership": {
       "implementation": "./dist/executors/check-ownership/executor",
       "schema": "./schemas/check-ownership.json",

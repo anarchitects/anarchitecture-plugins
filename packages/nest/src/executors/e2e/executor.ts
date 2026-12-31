@@ -1,0 +1,97 @@
+// SPDX-License-Identifier: MIT
+import { readJsonFile, type ExecutorContext } from '@nx/devkit';
+import { dirname, join, resolve } from 'node:path';
+import { satisfies } from 'semver';
+import {
+  bootstrapFile,
+  runnerRanges,
+  runHttpSuite,
+  type Runner,
+} from '../../utils/http-e2e';
+import { installedNestPackageResolver } from '../../utils/installed-nest-package';
+import { nestLifecycleTargets } from '../../utils/plugin-registration';
+import { readNestCompiler } from '../../utils/read-build-outputs';
+
+interface Options {
+  project: string;
+  runner: Runner;
+  startupTimeout: number;
+}
+
+export default async function e2e(
+  { project, runner, startupTimeout }: Options,
+  context: ExecutorContext
+) {
+  const projects = context.projectsConfigurations.projects;
+  const app = projects[project];
+  if (!app || !context.projectName || !context.targetName)
+    throw new Error('Run the generated HTTP E2E project through Nx.');
+  const suite = projects[context.projectName];
+  const target = suite.targets?.[context.targetName];
+  const dependency = target?.dependsOn?.[0];
+  const lifecycle = nestLifecycleTargets(
+    context.nxJsonConfiguration.plugins ?? [],
+    app.root
+  );
+  if (
+    target?.cache !== false ||
+    target.continuous ||
+    target.options?.project !== project ||
+    target.options?.runner !== runner ||
+    lifecycle.size !== 2 ||
+    target.dependsOn?.length !== 1 ||
+    !dependency ||
+    typeof dependency === 'string' ||
+    !Array.isArray(dependency.projects) ||
+    dependency.projects.length !== 1 ||
+    dependency.projects[0] !== project ||
+    lifecycle.get(dependency.target) !== 'build'
+  )
+    throw new Error(
+      'Check the uncached HTTP E2E target and its Nest build prerequisite.'
+    );
+  for (const [name, command] of lifecycle) {
+    const task = app.targets?.[name];
+    if (
+      (task?.executor && task.executor !== 'nx:run-commands') ||
+      (task?.command ?? task?.options?.command) !== 'nest ' + command ||
+      task?.options?.cwd !== app.root ||
+      (command === 'start' && (!task.continuous || task.cache))
+    )
+      throw new Error(
+        `Expected the native Nest ${command} target at ${project}:${name}.`
+      );
+  }
+
+  const { absoluteRoot, standalone, nestConfig, parsed, builder } =
+    readNestCompiler(context.root, app.root);
+  const outDir =
+    builder === 'webpack' || builder === 'rspack'
+      ? join(absoluteRoot, 'dist')
+      : parsed?.options.outDir;
+  if (!standalone || !outDir)
+    throw new Error(
+      'HTTP E2E requires an independent app with a local build output.'
+    );
+  const installed = installedNestPackageResolver(context.root)(
+    join(app.root, 'package.json'),
+    runner
+  );
+  if (!installed || !satisfies(installed.version, runnerRanges[runner]))
+    throw new Error(
+      `Install ${runner} ${runnerRanges[runner]} in the app or workspace.`
+    );
+  const { bin } = readJsonFile(installed.path);
+  const success = await runHttpSuite({
+    entry: bootstrapFile(absoluteRoot, outDir, nestConfig.entryFile ?? 'main'),
+    appRoot: absoluteRoot,
+    directory: resolve(context.root, suite.root),
+    bin: resolve(
+      dirname(installed.path),
+      typeof bin === 'string' ? bin : bin[runner]
+    ),
+    runner,
+    startupTimeout,
+  });
+  return { success };
+}

@@ -300,6 +300,7 @@ describe('published Nest plugin', () => {
     for (const name of [
       'init',
       'check-ownership-configuration',
+      'e2e-project',
       'application',
       'configuration',
       'sub-app',
@@ -365,7 +366,12 @@ describe('published Nest plugin', () => {
     ).schematics as Record<string, { aliases?: string[] }>;
     const expected = Object.keys(native).filter((name) => name !== 'upgrade');
     expect(Object.keys(published).sort()).toEqual(
-      ['init', 'check-ownership-configuration', ...expected].sort()
+      [
+        'init',
+        'check-ownership-configuration',
+        'e2e-project',
+        ...expected,
+      ].sort()
     );
     const readme = readFileSync(join(installedPackage, 'README.md'), 'utf8');
     const documented = new Map(

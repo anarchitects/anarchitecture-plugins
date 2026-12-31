@@ -360,6 +360,12 @@ try {
           '--skipInstall'
         );
         const projects = ['api', 'api-cjs'];
+        const modules = new Map();
+        for (const name of projects) {
+          generate('@anarchitects/nest:e2e-project', `--project=${name}`);
+          const module = join('apps', name, 'src/app.module.ts');
+          modules.set(module, readFileSync(join(root, module), 'utf8'));
+        }
         // Use the versions from the #642 reproduction for this compile fixture.
         for (const name of projects) {
           const appRoot = join('apps', name);
@@ -451,6 +457,20 @@ if (mode === 'mixed') {
             );
           }
         }
+        // The TypeORM proof above wires a database. Restore only the native
+        // modules in this disposable consumer before starting the HTTP apps.
+        for (const [file, source] of modules)
+          writeFileSync(join(root, file), source);
+        nx(
+          'run-many',
+          '-t',
+          'e2e',
+          '-p',
+          'api-e2e',
+          'api-cjs-e2e',
+          '--parallel=2',
+          '--output-style=static'
+        );
       }
       const nxJson = read(root, 'nx.json');
       nxJson.plugins.push(

@@ -8,6 +8,7 @@ import {
   type GeneratorCallback,
   type Tree,
 } from '@nx/devkit';
+import { configureE2eProject } from '../e2e-project/generator';
 import { stageTree } from '../../generation-adapter/staged-tree';
 import {
   planApplicationEslint,
@@ -62,6 +63,47 @@ export async function applicationGenerator(
   tree: Tree,
   options: ApplicationGeneratorSchema
 ): Promise<GeneratorCallback | undefined> {
+  const {
+    e2eProject = 'native',
+    e2eDirectory,
+    e2eTestRunner,
+    ...app
+  } = options;
+  if (
+    e2eProject === 'native' &&
+    e2eDirectory === undefined &&
+    e2eTestRunner === undefined
+  )
+    return generateApplication(tree, app);
+  if (e2eProject !== 'separate')
+    throw new Error(
+      'Use --e2eProject=separate with --e2eDirectory or --e2eTestRunner.'
+    );
+  if (
+    app.spec === false ||
+    app.minimal ||
+    (app.language && app.language !== 'ts')
+  )
+    throw new Error(
+      '--e2eProject=separate requires a full TypeScript app with specs. Omit --no-spec and --minimal.'
+    );
+
+  const { root, name } = applicationLocation(app);
+  return stageTree(tree, async (staged) => {
+    const install = await generateApplication(staged, app);
+    configureE2eProject(
+      staged,
+      { project: name, e2eDirectory, e2eTestRunner },
+      root
+    );
+    return install;
+  });
+}
+
+async function generateApplication(
+  tree: Tree,
+  options: ApplicationGeneratorSchema
+) {
   const {
     typescriptProject,
     linter,
