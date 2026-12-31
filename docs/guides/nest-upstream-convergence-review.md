@@ -26,6 +26,15 @@ to the inferred inputs fixed the discrepancy. The native plugin included
 that file automatically. Compare task inputs alongside generator output
 before adopting a different build owner.
 
+### Did the mixed workspace upgrade change who builds the backend?
+
+**31 December 2026.** [The same consumer before and after the upgrade](../audits/nest-660-consumer-ci-cache/README.md#mixed-workspace-after-the-nx-2421-upgrade)
+kept `@anarchitects/nest` 0.1.2 and its custom target names. Both main
+runs passed the script-owned backend build. Neither scheduled the
+cacheable `compile`. The two graphs support a direct substitution while
+preserving the other six tasks. Build equivalence on the new lock and
+remote replay remain separate checks for the consumer.
+
 ### What changes when the app selects another compiler or HTTP adapter?
 
 **31 December 2026.** The [compiler and adapter comparison](../audits/nest-660-compilers-adapters/README.md)
