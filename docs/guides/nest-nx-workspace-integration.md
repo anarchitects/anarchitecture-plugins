@@ -472,7 +472,7 @@ remains independent and does not transfer canonical contract ownership to Nest.
 
 ### Nx 24.2.1 comparison priorities
 
-**30 December 2026 · [#660](https://github.com/anarchitects/anarchitecture-plugins/issues/660).**
+**31 December 2026 · [#660](https://github.com/anarchitects/anarchitecture-plugins/issues/660).**
 Prioritize the mixed Angular and Nest workspace for near-term consumer
 feedback. Keep the independent library, standalone delivery and native
 multi-project comparisons in scope. The [published file comparison](nest-upstream-convergence-review.md#nx-2421-release-comparison)
@@ -481,15 +481,15 @@ support retaining native Nest build and start with Nx orchestration. An
 existing app's `build` script can still own that target after plugin registration.
 Check the resolved command before counting a CI run as an inferred build.
 
-1. **Isolate the Nx upgrade (C02–C09/C16).** Capture the existing workspace's
-   task owners, inputs, outputs and dependency edges before and after aligning
-   Nx and its first-party packages. Keep the installed native plugin and its
-   target names fixed. Record required migration edits separately. Compare the
-   frontend production build, backend and every other selected project. Verify
-   [one build writer](nest-native-task-ownership.md) and preserve type-aware
-   lint, the actual unit suite and TypeORM discovery. Change CI routing only
-   after comparing output digests and source invalidation. A local restore
-   proves nothing about an authorized remote writer or a clean agent's read.
+1. **Isolate the Nx upgrade (C02–C09/C16).** The [mixed workspace comparison](../audits/nest-660-consumer-ci-cache/README.md#mixed-workspace-after-the-nx-2421-upgrade)
+   held the Nest plugin at 0.1.2. Both main runs passed the same seven
+   tasks. The frontend production build and TypeORM discovery survived the
+   upgrade. Backend build, type-aware lint and unit tests remained uncached
+   scripts. Selecting the inferred `compile` directly in place of the backend
+   build preserved the other six tasks in both graphs. Before changing CI,
+   verify [one build writer](nest-native-task-ownership.md), matching output
+   digests, local restoration and source invalidation on the upgraded host.
+   Remote storage was unavailable. Clean-agent replay remains open.
 2. **Compare released alternatives (C01/C07/C08/C12/C14/C15).** The native
    CLI, `@nx/nest@24.2.1` and `@anarchitects/nest@0.2.0` all built and served
    independent Express apps. Both Nx builds restored runnable outputs.

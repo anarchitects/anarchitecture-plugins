@@ -1,5 +1,86 @@
 # Cache eligibility of existing backend CI targets
 
+## Mixed workspace after the Nx 24.2.1 upgrade
+
+**31 December 2026 · [#660](https://github.com/anarchitects/anarchitecture-plugins/issues/660).**
+The upgrade preserved the seven CI tasks. The backend still runs its package
+scripts for build, lint and test. Its cacheable Nest target, `compile`, remains
+outside CI. **Keep the current routing pending a build comparison on the
+upgraded workspace.** The [earlier local restore](#local-build-comparison)
+covered a different revision.
+
+### What changed
+
+We compared the parent and merge revisions of the same mixed Angular/Nest
+workspace. Nx and its first-party packages moved from 24.0.7 to 24.2.1,
+Angular from 22.2.6 to 22.3.4 and ESLint from 9.39.5 to 10.17.0. This
+isolates the host upgrade from a Nest plugin upgrade. Several host packages
+changed together, so the comparison cannot attribute a result to Nx alone.
+
+Both revisions used Node 24.24.0, Yarn 4.19.0, TypeScript 6.0.3,
+`@anarchitects/nest` 0.1.2, Nest CLI 12.0.13, Nest core 12.5.1 and
+`@anarchitects/nx-typeorm` 0.6.6. The migration removed the obsolete
+legacy ESLint config exclusion from production inputs and added Yarn ESLint
+peer declarations for Angular tooling. The app sources, backend scripts,
+plugin registrations and CI workflow stayed unchanged.
+
+| Evidence       | Before and after                                                                                                                                                                             |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Main CI        | Seven successes across three projects, including the frontend production build and a separate project's build. Both runs reported zero task cache hits and unavailable remote storage.       |
+| Backend        | Identical resolved project configuration. The task graph sets `cache: false` for script-owned `build`, type-aware Oxlint and Vitest. The continuous `serve` remains uncached.                |
+| Inferred build | `nest build` runs in the backend root with caching enabled. Only the app's `dist` is declared. No prerequisite satisfies `^compile` in this graph.                                           |
+| Frontend       | Production build, output and unit target stayed the same. Inferred lint now represents both flat configs as filesets with `always: true`. The same two files appear in the resolved inputs.  |
+| Composition    | Seven workspace projects, eight unchanged project edges and no prerequisites among the seven scheduled tasks. All 18 TypeORM target names and executors survived. No database operation ran. |
+
+### What the graph can establish
+
+We reconstructed both locked installations offline with immutable Yarn
+caches and install scripts disabled. Both reported peer warnings. The
+merged checkout and its clean export agreed on the backend, task graphs
+and input plans. We repeated the [selection comparison](#reproduce-the-selection)
+on both versions with the daemon and remote cache off. The execution results
+above come from existing main CI runs.
+
+- **One build writer.** Workspace lint and test, builds excluding the
+  backend, and direct backend `compile` selected four, two and one tasks
+  respectively. On each revision, the six unaffected task definitions,
+  dependencies and input plans matched the original selection. A missing
+  direct target failed selection. Grouping it with lint and test silently
+  selected just those two. Adding `compile` globally selected eight tasks
+  with two writers for the same output. Replacing `build` globally selected
+  five and lost both other builds.
+- **Inputs.** Each backend script listed 49 files. The inferred build listed
+  the same 49 plus the CI workflow. Both versions reported
+  `AllExternalDependencies` for the scripts. The newer plan omitted the
+  separately listed npm entries for those scripts. The inferred build listed
+  376 npm entries before and 377 after. Counts alone cannot establish equal
+  task hashes or missing dependencies.
+- **Affected selection.** With both build names included for inspection,
+  the upgrade diff selected all eight tasks. The same individual path
+  checks agreed across versions. A backend source, Vitest config or Oxlint
+  config selected the four backend tasks. A frontend source selected the
+  three frontend tasks. The root TypeScript base selected all eight. Neither
+  the emitted entry point nor the ignored incremental file selected a task.
+
+### Decision and remaining work
+
+Retain the native integration and existing target names. The split selection
+preserves the rest of the workspace without adding an executor. Before
+adoption, compare fresh package and inferred builds on the new lock, remove
+outputs, verify local restoration and change an emitted source to prove
+invalidation. Check incremental state separately. The [independent 0.2.0
+comparison](../nest-660-compilers-adapters/README.md) cannot establish what
+this 0.1.2 consumer restores.
+
+Remote storage was unavailable for both runs. The current task-level Cloud
+records were inaccessible. The local cache flags describe scheduling and
+the CI logs establish execution. Neither supplies a remote hit or restored
+file digests. Keep [clean-agent replay](#remaining-evidence-for-s08s09)
+open. These observations establish no change to CI, package adoption or
+database behavior.
+
+## Original eligibility comparison
+
 On 10 December 2026 a mixed Angular/Nest consumer ran `nx run-many -t lint test build` on Nx 24.0.7 with `@anarchitects/nest@0.1.2`. Nx Cloud had caching enabled for the run. All six tasks succeeded. The three frontend tasks were eligible and had remote hits. Cloud marked all three backend tasks ineligible. The backend had a separately named, cacheable native build that the CI command never selected.
 
 | Backend target | Resolved owner and operation                                                                   | Nx Cloud result  | Unchanged local repeat          |
