@@ -26,7 +26,7 @@ it.each(
       (platform === 'fastify'
         ? ['express', 'node', 'custom']
         : platform === 'node' && type === 'esm'
-        ? ['existing', 'express-12.7.3']
+        ? ['existing', 'express-12.5.0', 'express-12.7.3']
         : ['existing']
       ).map((ownerPlatform) => ({
         platform,
@@ -45,7 +45,9 @@ it.each(
   async ({ type, platform, adapter, ownerPlatform }) => {
     const root = join(suite.root, platform + '-' + type + '-' + ownerPlatform);
     const regression = ownerPlatform === 'express-12.7.3';
-    const runtime = regression ? '12.7.3' : '12.3.0';
+    const runtime = ownerPlatform.startsWith('express-')
+      ? ownerPlatform.slice('express-'.length)
+      : '12.3.0';
     const { yarn, env } = createInstalledConsumer(
       root,
       suite.tarball,

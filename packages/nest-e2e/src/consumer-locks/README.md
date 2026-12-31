@@ -1,5 +1,16 @@
 # Packed consumer registry fixture
 
+## Nest 12 template refresh (#703)
+
+The HTTP fixtures use Nest 12.7.3, CLI 12.0.15 and schematics 12.0.17.
+The library fixture keeps CLI 12.0.0 and Nest 12.1.2 as compatibility controls.
+The packaged plugin carries its own schematics and matching Angular Devkit.
+The fixtures use Yarn 4.19.0 and npm 11.19.1. Regenerate from the previous locks
+with the new manifests and packed plugin, with scripts disabled. For npm use
+`install --package-lock-only --strict-peer-deps --ignore-scripts` before the
+normal consumer checks. See the [HTTP matrix](../../../../docs/guides/nest-http-consumer-matrix.md)
+for the current scenarios. The dated audits below describe earlier artifacts.
+
 ## Minimatch security refresh (#653)
 
 On 2026-11-21 the plugin's direct pin changed from 9.0.5 to 11.0.9.
@@ -70,7 +81,7 @@ scenario's tree and replace only local plugin paths with `file:./packed-nest.tgz
 Review changes and rerun all four atomized HTTP tasks with fixture enforcement.
 Never change installed metadata, use force installs, or disable peer checks.
 
-The older library fixture received only an additional exact schematics 12.0.13
+At that time the older library fixture received only an additional exact schematics 12.0.13
 descriptor for its already-pinned registry record. Its existing resolutions,
 including Nest 12.1.2 and CLI 12.0.0 controls, are unchanged.
 
@@ -82,12 +93,11 @@ HTTP lock is unchanged. It is a complete seed for clean installs, including
 Swagger's and Fastify's optional peers; Node/Express consumers add only Swagger
 and EJS. The same strict record comparison and immutable-install checks apply.
 
-To refresh, seed a disposable Yarn 4.17.0 workspace with `http-yarn.lock`, add
+To refresh, seed a disposable Yarn workspace using the repository version with `http-yarn.lock`, add
 the exact optional packages and their declared Nest/reflect-metadata/RxJS peers,
 and run an ordinary install with scripts disabled. Union its registry blocks
 with the baseline by resolution, combining descriptor keys and preserving
 metadata/checksums; reject conflicting records or duplicate descriptors. Review
 the delta, then run all three `http-capability-*.spec.ts` inferred Nx tasks.
-Update `docs/audits/nest-http-capabilities-2026-11-15.json` with the verified
-versions and hashes. This fixture never changes consumer manifests, registry
+Check the versions and hashes against the refreshed fixtures. This fixture never changes consumer manifests, registry
 metadata or generator defaults to force an incompatible integration to install.

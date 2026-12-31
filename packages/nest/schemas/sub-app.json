@@ -8,7 +8,7 @@
     "platform": {
       "type": "string",
       "enum": ["node", "express", "fastify"],
-      "description": "Explicit NodeAdapter, ExpressAdapter or FastifyAdapter for a TypeScript HTTP sub-app. Requires a verified installed Nest 12.3.0 or 12.5.0 owner."
+      "description": "Explicit NodeAdapter, ExpressAdapter or FastifyAdapter for a TypeScript HTTP sub-app. Requires matching stable Nest 12 packages and compatible peers. Minimum 12.3.0 for Node and 12.0.1 for Express or Fastify."
     },
     "name": {
       "type": "string",
@@ -32,6 +32,10 @@
       "type": "string",
       "format": "path",
       "description": "Applications root directory."
+    },
+    "spec": {
+      "type": "boolean",
+      "description": "Specifies if spec files are generated. Defaults to whether the workspace has a test runner."
     },
     "specFileSuffix": {
       "type": "string",

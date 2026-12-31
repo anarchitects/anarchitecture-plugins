@@ -21,6 +21,8 @@ export interface ApplicationGeneratorSchema {
   packageManager?: string;
   dependencies?: string;
   devDependencies?: string;
+  /** Native documentation metadata only. No agent skills are installed. */
+  skills?: ('all' | 'agents' | 'claude' | 'cursor')[];
   spec?: boolean;
   specFileSuffix?: string;
   format?: boolean;

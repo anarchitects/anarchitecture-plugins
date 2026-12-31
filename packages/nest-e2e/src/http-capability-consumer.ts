@@ -87,7 +87,7 @@ export function httpCapabilityConsumer(platform: Platform) {
         const { yarn: run } = createInstalledConsumer(root, suite.tarball, {
           node,
           nx: '24.0.1',
-          cli: '12.0.13',
+          cli: '12.0.15',
           resolutionLock: join(
             __dirname,
             'consumer-locks/http-capabilities-yarn.lock'
@@ -189,11 +189,11 @@ export function httpCapabilityConsumer(platform: Platform) {
         write(owner, 'project.json', project);
         const expected = {
           ...optional,
-          '@nestjs/common': '12.5.0',
-          '@nestjs/core': '12.5.0',
-          [`@nestjs/platform-${platform}`]: '12.5.0',
-          '@nestjs/cli': '12.0.13',
-          '@nestjs/schematics': '12.0.13',
+          '@nestjs/common': '12.7.3',
+          '@nestjs/core': '12.7.3',
+          [`@nestjs/platform-${platform}`]: '12.7.3',
+          '@nestjs/cli': '12.0.15',
+          '@nestjs/schematics': '12.0.17',
           nx: '24.0.1',
           typescript: '6.0.3',
           '@standard-schema/spec': '1.1.0',

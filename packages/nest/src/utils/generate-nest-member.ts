@@ -34,6 +34,7 @@ export interface NestMemberOptions {
   language?: string;
   path?: string;
   rootDir?: string;
+  spec?: boolean;
   specFileSuffix?: string;
   format?: boolean;
   skipInstall?: boolean;

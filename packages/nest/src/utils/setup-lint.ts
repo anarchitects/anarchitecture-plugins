@@ -14,21 +14,23 @@ export function setupLint(
 ): void {
   const file = posix.join(ownerRoot, 'package.json');
   const manifest = readJson(tree, file);
-  if (
-    [
-      'oxlint --type-aware src/ test/',
-      'oxlint --type-aware apps/ libs/',
-      ...(nativeMember
-        ? [
-            nativeMember.schematic === 'library'
-              ? `oxlint --type-aware src/ test/ ${
-                  nativeMember.rootDir ?? 'libs'
-                }/`
-              : `oxlint --type-aware ${nativeMember.rootDir ?? 'apps'}/ libs/`,
-          ]
-        : []),
-    ].includes(manifest.scripts?.lint)
-  ) {
+  const defaults = [
+    'oxlint --type-aware src/ test/',
+    'oxlint --type-aware apps/ libs/',
+  ];
+  if (nativeMember?.schematic === 'library') {
+    const libs = nativeMember.rootDir ?? 'libs';
+    defaults.push(
+      `oxlint --type-aware src/ test/ ${libs}/`,
+      // Nest omits the test directory when the owner used --no-spec.
+      `oxlint --type-aware src/ ${libs}/`
+    );
+  } else if (nativeMember) {
+    defaults.push(
+      `oxlint --type-aware ${nativeMember.rootDir ?? 'apps'}/ libs/`
+    );
+  }
+  if (defaults.includes(manifest.scripts?.lint)) {
     manifest.scripts.lint = nestMemberLintScript;
     writeJson(tree, file, manifest);
   }

@@ -100,7 +100,7 @@ export function httpConsumerMatrix(
       } = createInstalledConsumer(root, suite.tarball, {
         node,
         nx: lane.nx,
-        cli: '12.0.13',
+        cli: '12.0.15',
         manager,
         npmBinDirectory,
         resolutionLock: join(
@@ -240,11 +240,13 @@ export function httpConsumerMatrix(
               ? lane.nx
               : name === 'typescript'
               ? '6.0.3'
-              : name === '@nestjs/cli' || name === '@nestjs/schematics'
-              ? '12.0.13'
+              : name === '@nestjs/schematics'
+              ? '12.0.17'
+              : name === '@nestjs/cli'
+              ? '12.0.15'
               : name === '@nestjs/observe'
               ? '0.3.26'
-              : '12.5.0'
+              : '12.7.3'
           );
         process.stderr.write(
           `[http-matrix] ${JSON.stringify({

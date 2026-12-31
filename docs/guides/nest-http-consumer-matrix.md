@@ -13,7 +13,7 @@ gates, and distinguishes local certification from release authorization.
 ## Version and selection boundaries
 
 New explicit applications use the exact `@nestjs/common` development dependency
-of the packed plugin (**12.5.0**) for common, core, testing, the selected adapter
+of the packed plugin (**12.7.3**) for common, core, testing (when enabled), the selected adapter
 and retained platform-express. The native templates provide ranges, so the
 overlay checks those ranges before selecting the reproducible baseline.
 Omission delegates to native Nest 12 and retains implicit Express.
@@ -33,12 +33,12 @@ Nx/devkit 24.0.7, TypeScript 6.0.3, CLI/schematics 12.0.13 and Nest 12.7.3.
 The published 0.2.0 plugin rejected the aligned ESM host on an init dry run.
 The packed candidate accepted it. The packed sub-app scenario adds a Node member
 to an Express owner and checks initialization, source preservation, Nx builds,
-actual HTTP requests and the generated tests. Keep 12.3.0 owner coverage and
-the frozen 12.5.0 application lanes. Run the affected cases when updating
+actual HTTP requests and the generated tests. Continue to exercise both 12.3.0
+and 12.5.0 as existing owners. Run the affected cases when updating
 managed dependencies or the resolver. Other eligible combinations remain unverified.
 
-The plugin pins schematics **12.0.13** and Angular Devkit **22.2.6**. Native
-12.0.13 supplies Vite 8 path resolution, the CommonJS `void bootstrap()` fix and
+The plugin pins schematics **12.0.17** and its matching Angular Devkit **22.2.7**
+because the overlay depends on the native template structure. Nest supplies Vite 8 path resolution, the CommonJS `void bootstrap()` fix and
 Rspack dependencies. The integration preserves those changes while adding its
 bounded SWC configuration and member-aware lint scope. It supplies the native
 loader/checker's missing Webpack peer for strict Yarn installs, preserving any existing
@@ -49,19 +49,17 @@ retain their separate contracts.
 
 | Lane   | Node    | Nx / @nx/devkit | Package manager           | Observe |
 | ------ | ------- | --------------- | ------------------------- | ------- |
-| node22 | 22.22.3 | 23.2.0          | Yarn 4.17.0, node-modules | off     |
-| node24 | 24.21.0 | 24.0.1          | Yarn 4.17.0, node-modules | on      |
-| node26 | 26.0.0  | 24.0.1          | Yarn 4.17.0, node-modules | off     |
+| node22 | 22.22.3 | 23.2.0          | Yarn 4.19.0, node-modules | off     |
+| node24 | 24.21.0 | 24.0.1          | Yarn 4.19.0, node-modules | on      |
+| node26 | 26.0.0  | 24.0.1          | Yarn 4.19.0, node-modules | off     |
 | npm    | 24.21.0 | 24.0.1          | npm 11.19.1               | on      |
 
-The Yarn versions above describe the recorded validation baseline. Current
-consumer runs inherit the repository's exact `packageManager` pin (Yarn 4.19.0
-in PR #663) and verify that the executed CLI matches the consumer manifest.
-Changing that pin requires fresh execution evidence; it does not rewrite the
-historical audits or change the frozen registry dependency records.
+The Yarn lanes inherit the repository's `packageManager` pin and verify
+the executed CLI against the consumer manifest. Revalidate the lanes when
+changing this pin. Dated audit reports describe the versions tested at the time.
 
 Every lane exercises Node, Express and Fastify applications in ESM and CommonJS:
-24 scenarios, using TypeScript 6.0.3 and CLI 12.0.13. Observe-on cases assert
+24 scenarios, using TypeScript 6.0.3 and CLI 12.0.15. Observe-on cases assert
 0.3.26. The Yarn lanes rotate the new member's selection by zero, one and two
 positions, covering all nine owner/member pairs in both module formats. npm
 repeats the Node 24 pair selection. The Node 24 Fastify ESM cases move the native
@@ -138,7 +136,7 @@ The #612 suite adds four independently inferred specs named `http-contract-*`:
 explicit Node, Express and Fastify, plus the native omitted-platform control.
 Each installs the packed plugin into a fresh frozen Yarn consumer and generates
 an application and CRUD resource in both ESM and CommonJS. These eight cases use
-Node 24.21.0, Nx 24.0.1, Nest runtime/adapters 12.5.0, CLI/schematics 12.0.13,
+Node 24.21.0, Nx 24.0.1, Nest runtime/adapters 12.7.3, CLI 12.0.15, schematics 12.0.17,
 TypeScript 6.0.3 and Standard Schema's type-only specification 1.1.0. The omitted
 control pins the same runtime in its consumer manifest without changing the
 native bootstrap. It also declares Webpack 5.112.2 as the native CLI
@@ -263,8 +261,8 @@ Runtime presentation/SSR parity remains with Bricks #506 and Community #33.
 ### Exact optional dependency boundary
 
 The consumer runtime remains Node **24.21.0**, Nest common/core/testing and
-selected adapter **12.5.0**, native CLI/schematics **12.0.13**, Nx **24.0.1**,
-TypeScript **6.0.3**, Yarn **4.17.0** and Standard Schema spec **1.1.0**.
+selected adapter **12.7.3**, CLI **12.0.15**, schematics **12.0.17**, Nx **24.0.1**,
+TypeScript **6.0.3**, Yarn **4.19.0** and Standard Schema spec **1.1.0**.
 Dependencies added explicitly by the consumer are:
 
 | Package              | Node/Express | Fastify | Purpose                                                            |
@@ -384,7 +382,7 @@ accepted behavior; no exception is required for these consumer-owned tests.
 
 Primary API references: [Nest OpenAPI](https://docs.nestjs.com/openapi/introduction),
 [Nest uploads](https://docs.nestjs.com/techniques/file-upload), and the installed
-12.5.0 adapter public types. Package versions and peer ranges were independently
+12.7.3 adapter public types. Package versions and peer ranges were independently
 read from released registry manifests; runtime support comes from the tests,
 not solely from documentation or a dependency declaration.
 

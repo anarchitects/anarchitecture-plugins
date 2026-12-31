@@ -65,7 +65,7 @@ export function assertLintConsumer(
   expect(existsSync(join(owner, 'src'))).toBe(false);
   expect(existsSync(join(owner, 'test'))).toBe(false);
   expect(readFileSync(join(owner, '.oxlintrc.json'), 'utf8')).toBe(config);
-  // The audited 12.0.13 native CJS member awaits/discards bootstrap explicitly.
+  // The audited 12.0.17 native CJS member awaits/discards bootstrap explicitly.
   yarn(lint);
   for (const path of [
     'services/api/src/app.service.ts',

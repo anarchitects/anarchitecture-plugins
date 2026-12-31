@@ -245,7 +245,7 @@ it('renders the shared workspace contract', async () => {
     '-D',
     '@nestjs/testing@12.1.2',
     '@nestjs/core@12.1.2',
-    'vitest@4.1.11',
+    'vitest@4.1.12',
     '@swc/core@1.16.13',
     'unplugin-swc@2.0.0',
   ]);

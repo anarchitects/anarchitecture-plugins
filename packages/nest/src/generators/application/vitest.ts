@@ -204,6 +204,10 @@ export async function planApplicationVitest(
   name: string,
   options: ApplicationGeneratorSchema
 ) {
+  if (options.spec === false)
+    throw new Error(
+      'Nx Vitest needs generated tests. Omit --no-spec or use the native test selection.'
+    );
   if (
     !tree.exists('package.json') ||
     !tree.exists('nx.json') ||

@@ -292,7 +292,8 @@ export function transformHttpApplication(
   snapshot: TreeSnapshot,
   root: string,
   schematicVersion: string,
-  platform: HttpPlatform = 'node'
+  platform: HttpPlatform = 'node',
+  spec = true
 ): void {
   const { packageName: adapterPackage, label } = httpPlatforms[platform];
   if (schematicVersion !== httpSchematicVersion)
@@ -310,7 +311,8 @@ export function transformHttpApplication(
       'dependencies',
       ['@nestjs/common', '@nestjs/core', '@nestjs/platform-express'],
     ],
-    ['devDependencies', ['@nestjs/testing']],
+    // Native --no-spec omits the test package along with the test files.
+    ['devDependencies', spec ? ['@nestjs/testing'] : []],
   ] as const) {
     for (const name of names) {
       const range = manifest[section]?.[name];
