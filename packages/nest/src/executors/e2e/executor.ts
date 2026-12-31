@@ -63,12 +63,20 @@ export default async function e2e(
       );
   }
 
-  const { absoluteRoot, standalone, nestConfig, parsed, builder } =
-    readNestCompiler(context.root, app.root);
+  const {
+    absoluteRoot,
+    standalone,
+    nestConfig,
+    parsed,
+    builder,
+    canonicalWorkspacePath,
+  } = readNestCompiler(context.root, app.root);
+  // TypeScript uses forward slashes even on Windows. Match build inference
+  // before checking that the compiled entry belongs to this application.
   const outDir =
     builder === 'webpack' || builder === 'rspack'
       ? join(absoluteRoot, 'dist')
-      : parsed?.options.outDir;
+      : canonicalWorkspacePath(parsed?.options.outDir);
   if (!standalone || !outDir)
     throw new Error(
       'HTTP E2E requires an independent app with a local build output.'
