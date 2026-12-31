@@ -26,6 +26,20 @@ to the inferred inputs fixed the discrepancy. The native plugin included
 that file automatically. Compare task inputs alongside generator output
 before adopting a different build owner.
 
+### What changes when the app selects another compiler or HTTP adapter?
+
+**31 December 2026.** The [compiler and adapter comparison](../audits/nest-660-compilers-adapters/README.md)
+verified all three explicit adapters with TSC in ESM and CommonJS. Keep
+platform selection independent of the builder. Standalone SWC preserved
+injection even with TypeScript decorator metadata disabled, but accepted
+a type error until the build included `--type-check`. Nest CLI rejected
+Webpack for ESM and warned about deprecation for CommonJS.
+
+Retain the native build and start commands. Include optional compiler
+dependencies in the cache comparison. Both SWC and Nest Webpack restored
+successful builds after required tools disappeared. The [lockfile control](../audits/nest-660-compilers-adapters/README.md#when-a-cache-hit-hides-a-missing-tool)
+made both failures visible without changing task ownership.
+
 ### Does Nx Rspack replace the native builder?
 
 Keep the native builder for Nest members. In the [matched Rspack comparison](../audits/nest-660-rspack-members/README.md),

@@ -1,0 +1,450 @@
+{
+  "date": "2026-12-31",
+  "host": "macOS arm64, Node 24.24.0, Yarn 4.19.0, node-modules",
+  "versions": {
+    "@nestjs/common": "12.5.0",
+    "@nestjs/core": "12.5.0",
+    "@nestjs/platform-express": "12.5.0",
+    "@nestjs/platform-fastify": "12.5.0",
+    "@nestjs/platform-node": "12.5.0",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2",
+    "tslib": "2.9.1",
+    "@anarchitects/nest": "0.2.0",
+    "@nestjs/cli": "12.0.13",
+    "@nestjs/schematics": "12.0.13",
+    "@nestjs/testing": "12.5.0",
+    "@nx/devkit": "24.2.1",
+    "@nx/js": "24.2.1",
+    "@swc/cli": "0.8.2",
+    "@swc/core": "1.16.32",
+    "@swc/helpers": "0.5.24",
+    "@types/node": "24.10.1",
+    "chokidar": "5.0.0",
+    "fork-ts-checker-webpack-plugin": "9.2.4",
+    "nx": "24.2.1",
+    "prettier": "3.7.4",
+    "ts-loader": "9.6.2",
+    "tsconfig-paths-webpack-plugin": "4.2.0",
+    "typescript": "6.0.3",
+    "webpack": "5.110.3",
+    "webpack-node-externals": "3.0.0"
+  },
+  "fixtureResolutions": {
+    "@nestjs/schematics": "12.0.13",
+    "minimatch@11.0.5": "11.0.28",
+    "minimatch@11.0.8": "11.0.28",
+    "minimatch@11.0.9": "11.0.28",
+    "css-what@^7.0.0": "8.1.0",
+    "glob@^10.4.1": "14.0.6",
+    "glob@^13.0.6": "14.0.6",
+    "minimatch@^9.0.9": "11.0.28",
+    "minimatch@^10.2.2": "11.0.28",
+    "domutils@^3.2.2": "4.1.2",
+    "minimatch@^9.0.3": "11.0.28",
+    "@isaacs/nonrecursive-glob-match@1.1.0": "1.1.13"
+  },
+  "lockSha256": "a65171d2bbe8642e0867b712996af324fe5ced6eba99101075fa1009734223d3",
+  "generation": {
+    "bad": {
+      "exit": 1,
+      "changedFiles": 0
+    },
+    "language": {
+      "exit": 1,
+      "changedFiles": 0
+    },
+    "minimal": {
+      "exit": 1,
+      "changedFiles": 0
+    },
+    "fastify-esm-repeat": {
+      "exit": 0,
+      "changedFiles": 0
+    }
+  },
+  "adapters": {
+    "express-cjs": {
+      "selection": "argument",
+      "platforms": ["@nestjs/platform-express"],
+      "mainSha256": "e3162dcf52cb02e12de97ca8cc3c91ab7e96fd86b052d3d30b410b427506edad"
+    },
+    "express-esm": {
+      "selection": "argument",
+      "platforms": ["@nestjs/platform-express"],
+      "mainSha256": "f64bb237274c53630c2302dbd08f45dee18c7dcd6a9cbc4e118a620cf542097d"
+    },
+    "fastify-cjs": {
+      "selection": "argument",
+      "platforms": ["@nestjs/platform-express", "@nestjs/platform-fastify"],
+      "mainSha256": "dc4cffe3cc5f18f23c4b91e535f4b951f097848a65287428234e0380d7e0ae44"
+    },
+    "fastify-esm": {
+      "selection": "argument",
+      "platforms": ["@nestjs/platform-express", "@nestjs/platform-fastify"],
+      "mainSha256": "297beb74417a0d392929f058ee8ac8b4eed80273540a7803d41fd0252438ece1"
+    },
+    "node-cjs": {
+      "selection": "workspace",
+      "platforms": ["@nestjs/platform-express", "@nestjs/platform-node"],
+      "mainSha256": "fe58523f00361f482b6be63ae90bffb50f76530eae75358ff229b0072e8efb5a"
+    },
+    "node-esm": {
+      "selection": "argument",
+      "platforms": ["@nestjs/platform-express", "@nestjs/platform-node"],
+      "mainSha256": "3f140222828f4d12b154a7ea1ef66ff0c2328c0cf721de03b214e65c72f438ae"
+    }
+  },
+  "builders": {
+    "express-cjs-tsc": {
+      "files": 14,
+      "directColdAndRestoreSha256": "2b918bf2b616b1c33ee9be5ed268673f6e86b15cf1521d256d8a56f8f9f14963",
+      "get": [200, "Hello World!", "ExpressAdapter", "AppService"],
+      "rollback": {
+        "exit": 0,
+        "sameAsCold": true,
+        "localHit": true,
+        "get": [200, "Hello World!", "ExpressAdapter", "AppService"]
+      }
+    },
+    "express-esm-tsc": {
+      "files": 14,
+      "directColdAndRestoreSha256": "408fd5ab3228da20d539e46b5fed7a77e458e74a9e12c8dd297802d5d9b1138d",
+      "get": [200, "Hello World!", "ExpressAdapter", "AppService"],
+      "rollback": {
+        "exit": 0,
+        "sameAsCold": true,
+        "localHit": true,
+        "get": [200, "Hello World!", "ExpressAdapter", "AppService"]
+      }
+    },
+    "fastify-cjs-tsc": {
+      "files": 14,
+      "directColdAndRestoreSha256": "c7066a0072c6bbc47f4d69201316d7cad3508bcf3309fda934e639272387d300",
+      "get": [200, "Hello World!", "FastifyAdapter", "AppService"],
+      "rollback": {
+        "exit": 0,
+        "sameAsCold": true,
+        "localHit": true,
+        "get": [200, "Hello World!", "FastifyAdapter", "AppService"]
+      }
+    },
+    "fastify-esm-tsc": {
+      "files": 14,
+      "directColdAndRestoreSha256": "7f0aad5579a371f8b221859bc836ab3b927100aa4d2a26ca24ad9784111b1970",
+      "get": [200, "Hello World!", "FastifyAdapter", "AppService"]
+    },
+    "node-cjs-tsc": {
+      "files": 14,
+      "directColdAndRestoreSha256": "9ce901b051ce0f7311cce9ff51c0a19641b866ee11dc02d953e8aed72e0d2b1d",
+      "get": [200, "Hello World!", "NodeAdapter", "AppService"]
+    },
+    "node-esm-tsc": {
+      "files": 14,
+      "directColdAndRestoreSha256": "150fe1c1df81fbb0d25a1334ef657e106b1b1194f089d0da8134ad61465ea968",
+      "get": [200, "Hello World!", "NodeAdapter", "AppService"],
+      "source": {
+        "exit": 0,
+        "localHit": false,
+        "files": 14,
+        "sameAsCold": false,
+        "get": [200, "source-B", "NodeAdapter", "AppService"]
+      },
+      "inherited": {
+        "exit": 0,
+        "localHit": false,
+        "files": 14,
+        "sameAsCold": false,
+        "get": [
+          500,
+          "{\"statusCode\":500,\"message\":\"Internal server error\"}",
+          "NodeAdapter",
+          "missing"
+        ]
+      },
+      "invalid": {
+        "exit": 1,
+        "localHit": false,
+        "files": 14,
+        "sameAsCold": false
+      },
+      "recover": {
+        "exit": 0,
+        "localHit": true,
+        "files": 14,
+        "sameAsCold": true,
+        "get": [200, "Hello World!", "NodeAdapter", "AppService"]
+      },
+      "rollback": {
+        "exit": 0,
+        "sameAsCold": true,
+        "localHit": true,
+        "get": [200, "Hello World!", "NodeAdapter", "AppService"]
+      }
+    },
+    "node-esm-swc": {
+      "files": 9,
+      "directColdAndRestoreSha256": "cc4f80f7890bdfae602fc1e01c17bf38fc8936335ff5442d8fa32500831d03b6",
+      "get": [200, "Hello World!", "NodeAdapter", "AppService"],
+      "source": {
+        "exit": 0,
+        "localHit": false,
+        "files": 9,
+        "sameAsCold": false,
+        "get": [200, "source-B", "NodeAdapter", "AppService"]
+      },
+      "inherited": {
+        "exit": 0,
+        "localHit": false,
+        "files": 9,
+        "sameAsCold": true,
+        "get": [200, "Hello World!", "NodeAdapter", "AppService"]
+      },
+      "invalid": {
+        "exit": 0,
+        "localHit": false,
+        "files": 9,
+        "sameAsCold": false,
+        "get": [200, "42", "NodeAdapter", "AppService"]
+      },
+      "recover": {
+        "exit": 0,
+        "localHit": true,
+        "files": 9,
+        "sameAsCold": true,
+        "get": [200, "Hello World!", "NodeAdapter", "AppService"]
+      },
+      "checked": {
+        "exit": 1,
+        "localHit": false,
+        "files": 1,
+        "sameAsCold": false
+      },
+      "checked-direct": {
+        "exit": 1,
+        "localHit": false,
+        "files": 1,
+        "sameAsCold": false
+      },
+      "watch-direct": ["Hello World!", "watch"],
+      "watch-stream": ["Hello World!", "watch"],
+      "valid-checked": {
+        "exit": 0,
+        "sameAsCold": true,
+        "localHit": false,
+        "get": [200, "Hello World!", "NodeAdapter", "AppService"]
+      },
+      "valid-checked-direct": {
+        "exit": 0,
+        "sameAsCold": true,
+        "localHit": false,
+        "get": [200, "Hello World!", "NodeAdapter", "AppService"]
+      }
+    },
+    "fastify-cjs-swc": {
+      "files": 9,
+      "directColdAndRestoreSha256": "2061cb3e96389bf9f3d50f17d14f29fb29af9e4a69372b9104b64d12be3adc71",
+      "get": [200, "Hello World!", "FastifyAdapter", "AppService"],
+      "source": {
+        "exit": 0,
+        "localHit": false,
+        "files": 9,
+        "sameAsCold": false,
+        "get": [200, "source-B", "FastifyAdapter", "AppService"]
+      },
+      "inherited": {
+        "exit": 0,
+        "localHit": false,
+        "files": 9,
+        "sameAsCold": true,
+        "get": [200, "Hello World!", "FastifyAdapter", "AppService"]
+      },
+      "invalid": {
+        "exit": 0,
+        "localHit": false,
+        "files": 9,
+        "sameAsCold": false,
+        "get": [200, "42", "FastifyAdapter", "AppService"]
+      },
+      "recover": {
+        "exit": 0,
+        "localHit": true,
+        "files": 9,
+        "sameAsCold": true,
+        "get": [200, "Hello World!", "FastifyAdapter", "AppService"]
+      },
+      "checked": {
+        "exit": 1,
+        "localHit": false,
+        "files": 1,
+        "sameAsCold": false
+      },
+      "checked-direct": {
+        "exit": 1,
+        "localHit": false,
+        "files": 1,
+        "sameAsCold": false
+      },
+      "watch-direct": ["Hello World!", "watch"],
+      "watch-stream": ["Hello World!", "watch"],
+      "valid-checked": {
+        "exit": 0,
+        "sameAsCold": true,
+        "localHit": false,
+        "get": [200, "Hello World!", "FastifyAdapter", "AppService"]
+      },
+      "valid-checked-direct": {
+        "exit": 0,
+        "sameAsCold": true,
+        "localHit": false,
+        "get": [200, "Hello World!", "FastifyAdapter", "AppService"]
+      }
+    },
+    "express-esm-webpack": {
+      "direct": {
+        "exit": 1,
+        "outputs": ["dist/assets/marker.txt"]
+      },
+      "cold": {
+        "exit": 1,
+        "outputs": ["dist/assets/marker.txt"]
+      }
+    },
+    "express-cjs-webpack": {
+      "files": 3,
+      "directColdAndRestoreSha256": "69d83cd4043ced60bb33fd7f451aed249f0f289855e03957fa87a0717630fe23",
+      "get": [200, "Hello World!", "ExpressAdapter", "AppService"],
+      "source": {
+        "exit": 0,
+        "localHit": false,
+        "files": 3,
+        "sameAsCold": false,
+        "get": [200, "source-B", "ExpressAdapter", "AppService"]
+      },
+      "inherited": {
+        "exit": 0,
+        "localHit": false,
+        "files": 3,
+        "sameAsCold": false,
+        "get": [
+          500,
+          "{\"statusCode\":500,\"message\":\"Internal server error\"}",
+          "ExpressAdapter",
+          "missing"
+        ]
+      },
+      "invalid": {
+        "exit": 1,
+        "localHit": false,
+        "files": 3,
+        "sameAsCold": false
+      },
+      "recover": {
+        "exit": 0,
+        "localHit": true,
+        "files": 3,
+        "sameAsCold": true,
+        "get": [200, "Hello World!", "ExpressAdapter", "AppService"]
+      },
+      "watch-direct": ["Hello World!", "watch"],
+      "watch-stream": ["Hello World!", "watch"]
+    }
+  },
+  "affected": {
+    "affected-source": ["node-esm"],
+    "affected-shared": [
+      "express-cjs",
+      "express-esm",
+      "fastify-cjs",
+      "fastify-esm",
+      "node-cjs",
+      "node-esm"
+    ]
+  },
+  "optionalTools": {
+    "node-esm-swc": {
+      "warm": {
+        "exit": 0,
+        "localHit": true,
+        "sameAsCold": true
+      },
+      "lock-cold": {
+        "exit": 0,
+        "localHit": false,
+        "sameAsCold": true
+      },
+      "lock-warm": {
+        "exit": 0,
+        "localHit": true,
+        "sameAsCold": true
+      },
+      "missing": {
+        "exit": 0,
+        "localHit": true,
+        "sameAsCold": true
+      },
+      "fresh": {
+        "exit": 1,
+        "localHit": false,
+        "sameAsCold": false
+      },
+      "lock-missing": {
+        "exit": 1,
+        "localHit": false,
+        "sameAsCold": false
+      },
+      "tools-back": {
+        "exit": 0,
+        "localHit": true,
+        "sameAsCold": true
+      },
+      "lock-back": {
+        "exit": 0,
+        "localHit": true,
+        "sameAsCold": true
+      }
+    },
+    "express-cjs-webpack": {
+      "warm": {
+        "exit": 0,
+        "localHit": true,
+        "sameAsCold": true
+      },
+      "lock-cold": {
+        "exit": 0,
+        "localHit": false,
+        "sameAsCold": true
+      },
+      "lock-warm": {
+        "exit": 0,
+        "localHit": true,
+        "sameAsCold": true
+      },
+      "missing": {
+        "exit": 0,
+        "localHit": true,
+        "sameAsCold": true
+      },
+      "fresh": {
+        "exit": 1,
+        "localHit": false,
+        "sameAsCold": false
+      },
+      "lock-missing": {
+        "exit": 1,
+        "localHit": false,
+        "sameAsCold": false
+      },
+      "tools-back": {
+        "exit": 0,
+        "localHit": true,
+        "sameAsCold": true
+      },
+      "lock-back": {
+        "exit": 0,
+        "localHit": true,
+        "sameAsCold": true
+      }
+    }
+  }
+}
