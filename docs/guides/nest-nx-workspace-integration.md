@@ -486,10 +486,11 @@ Check the resolved command before counting a CI run as an inferred build.
    tasks. The frontend production build and TypeORM discovery survived the
    upgrade. Backend build, type-aware lint and unit tests remained uncached
    scripts. Selecting the inferred `compile` directly in place of the backend
-   build preserved the other six tasks in both graphs. Before changing CI,
-   verify [one build writer](nest-native-task-ownership.md), matching output
-   digests, local restoration and source invalidation on the upgraded host.
-   Remote storage was unavailable. Clean-agent replay remains open.
+   build preserved the other six tasks in both graphs. The [local replay](../audits/nest-660-consumer-ci-cache/README.md#local-replay-on-nx-2421)
+   restored all 57 build files and invalidated on a service edit. Keep
+   [one build writer](nest-native-task-ownership.md). The existing Vitest
+   and Oxlint scripts also passed local cache checks with explicit inputs
+   for shared settings. Consumer CI routing and clean-agent replay remain open.
 2. **Compare released alternatives (C01/C07/C08/C12/C14/C15).** The native
    CLI, `@nx/nest@24.2.1` and `@anarchitects/nest@0.2.0` all built and served
    independent Express apps. Both Nx builds restored runnable outputs.
