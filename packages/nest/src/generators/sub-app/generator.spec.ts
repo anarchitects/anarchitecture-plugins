@@ -60,6 +60,23 @@ function runMembers(assertions: string) {
 }
 
 describe('native Nest workspace members', () => {
+  it('honors --no-spec for new native members while preserving owner tests', () => {
+    runMembers(`
+      const tree=createTreeWithEmptyWorkspace();
+      await applicationGenerator(tree,{name:'api',skipInstall:true});
+      const original=tree.read('api/src/app.controller.spec.ts');
+      assert.ok(original);
+      await subAppGenerator(tree,{name:'worker',project:'api',spec:false,skipInstall:true});
+      await libraryGenerator(tree,{name:'shared',project:'api',spec:false,skipInstall:true});
+      assert.deepEqual(tree.read('api/apps/api/src/app.controller.spec.ts'),original);
+      for(const path of ['api/apps/worker/','api/libs/shared/']) {
+        const files=[...snapshotNxTree(tree).keys()].filter(file=>file.startsWith(path));
+        assert.ok(files.some(file=>file.endsWith('.module.ts')));
+        assert.ok(!files.some(file=>file.endsWith('spec.ts')));
+      }
+    `);
+  });
+
   it('materializes native directory deletions without losing moved files or touching siblings', () => {
     runMembers(`
       const tree=createTreeWithEmptyWorkspace();
@@ -296,7 +313,7 @@ describe.each([
     const resolutions=[];
     local('./dist/utils/installed-nest-package').installedNestPackageResolver=()=> (path,name)=>{
       resolutions.push([path,name]);
-      return {version:name==='@nestjs/cli'?'12.0.0':'12.5.0',path:path+'/node_modules/'+name+'/package.json'};
+      return {version:name==='@nestjs/cli'?'12.0.0':'12.7.3',path:path+'/node_modules/'+name+'/package.json'};
     };
   `;
   it.each(
@@ -317,7 +334,7 @@ describe.each([
         // verified separately by real installed consumers, never by these mocks.
         tree.write('services/api/src/main.ts',tree.read('services/api/src/main.ts','utf8')+'\n// existing custom adapter integration\n');
         const manifest=JSON.parse(tree.read('services/api/package.json','utf8'));
-        manifest.dependencies['@nestjs/platform-fastify']='12.5.0';
+        manifest.dependencies['@nestjs/platform-fastify']='12.7.3';
         tree.write('services/api/package.json',JSON.stringify(manifest));
         const original=[...snapshotNxTree(tree)].filter(([p])=>p.startsWith('services/api/src/')||p.startsWith('services/api/test/'));
         const options={name:'NodeWorker',project:'api',platform:'${platform}',rootDir:'apps',specFileSuffix:'test'};
@@ -326,7 +343,7 @@ describe.each([
         const install=await subAppGenerator(tree,options);
         const again=scopedSnapshot();
         const expectedAgain=new Map(again);
-        local('./dist/generation-adapter/http-member').transformHttpMember(beforeNative,again,'NodeWorker','12.0.13','${platform}');
+        local('./dist/generation-adapter/http-member').transformHttpMember(beforeNative,again,'NodeWorker','12.0.17','${platform}');
         assert.deepEqual(again,expectedAgain);
         assert.equal(typeof install,'function');
         assert.ok(resolutions.every(([path])=>path==='services/api/package.json'));
@@ -344,7 +361,7 @@ describe.each([
         assert.equal(tree.read('services/api/'+member.root+'/test/app.e2e-test.ts','utf8').includes('await app.getHttpAdapter().getInstance().ready();'),'${platform}'==='fastify');
         const updated=JSON.parse(tree.read('services/api/package.json','utf8'));
         for(const [name,range] of Object.entries(manifest.dependencies)) assert.equal(updated.dependencies[name],range);
-        assert.equal(updated.dependencies['@nestjs/platform-${platform}'], '${platform}'==='express'?manifest.dependencies['@nestjs/platform-express']:'12.5.0');
+        assert.equal(updated.dependencies['@nestjs/platform-${platform}'], '${platform}'==='express'?manifest.dependencies['@nestjs/platform-express']:'12.7.3');
         const before=snapshotNxTree(tree);
         await assert.rejects(subAppGenerator(tree,options),/exists/);
         assert.deepEqual(snapshotNxTree(tree),before);
@@ -368,7 +385,7 @@ describe.each([
       await applicationGenerator(tree,{name:'api',platform:'${platform}',skipInstall:true});
       await subAppGenerator(tree,{name:'native',project:'api',skipInstall:true});
       // This fixture now has the adapter declared and installed.
-      local('./dist/utils/installed-nest-package').installedNestPackageResolver=()=> (path,name)=>({version:name==='@nestjs/cli'?'12.0.0':'12.5.0',path});
+      local('./dist/utils/installed-nest-package').installedNestPackageResolver=()=> (path,name)=>({version:name==='@nestjs/cli'?'12.0.0':'12.7.3',path});
       const original=tree.read('api/apps/api/src/main.ts');
       const before=snapshotNxTree(tree);
       const result=await local('./dist/generation-adapter/run-nest-schematic').runNestSchematic(tree,{schematic:'sub-app',options:{name:'one'},httpPlatform:'${platform}',workingDirectory:'api',isolateHostReads:true,dryRun:true});
@@ -377,7 +394,7 @@ describe.each([
       for(const name of ['one','two']) assert.equal(await subAppGenerator(tree,{name,project:'api',platform:'${platform}',skipInstall:true}),undefined);
       assert.deepEqual(tree.read('api/apps/api/src/main.ts'),original);
       const manifest=JSON.parse(tree.read('api/package.json','utf8'));
-      assert.equal(manifest.dependencies['@nestjs/platform-${platform}'],'12.5.0');
+      assert.equal(manifest.dependencies['@nestjs/platform-${platform}'],'12.7.3');
       assert.equal(manifest.devDependencies['@nestjs/platform-${platform}'],undefined);
     `
     );
@@ -396,8 +413,8 @@ describe.each([
       tree.write('api/package.json',JSON.stringify(manifest));
       await subAppGenerator(tree,{name:'worker',project:'api',platform:'${platform}',skipInstall:true});
       const result=JSON.parse(tree.read('api/package.json','utf8'));
-      assert.equal(result.dependencies['@nestjs/platform-${platform}'],'12.5.0');
-      assert.equal(result.dependencies['@nestjs/platform-node'],'12.5.0');
+      assert.equal(result.dependencies['@nestjs/platform-${platform}'],'12.7.3');
+      assert.equal(result.dependencies['@nestjs/platform-node'],'12.7.3');
       assert.deepEqual(tree.read('api/apps/api/src/main.ts'),original);
       assert.match(tree.read('api/apps/worker/src/main.ts','utf8'),/new ${adapter}\(\)/);
     `
@@ -432,9 +449,9 @@ describe.each([
         assert.deepEqual(snapshotNxTree(tree),before);
       }
       const originalResolver=local('./dist/utils/installed-nest-package').installedNestPackageResolver;
-      local('./dist/utils/installed-nest-package').installedNestPackageResolver=()=> (path,name)=>({version:'12.1.2',path});
+      local('./dist/utils/installed-nest-package').installedNestPackageResolver=()=> (path,name)=>({version:name==='@nestjs/core'?'12.7.3':'12.1.2',path});
       let before=snapshotNxTree(tree);
-      await assert.rejects(subAppGenerator(tree,{name:'worker',platform:'${platform}',skipInstall:true}),/12.1.2 instead of 12.3.0/);
+      await assert.rejects(subAppGenerator(tree,{name:'worker',platform:'${platform}',skipInstall:true}),/12.1.2 instead of 12.7.3/);
       assert.deepEqual(snapshotNxTree(tree),before);
       local('./dist/utils/installed-nest-package').installedNestPackageResolver=originalResolver;
       const setup=local('./dist/utils/setup-vitest');

@@ -185,13 +185,18 @@ Validation distinguishes:
   framework packages must form a compatible host; independently versioned
   integrations such as Swagger retain their own compatibility requirements.
 
-The installed-evidence phase runs only when at least one valid runtime peer
-range extends below v12. It then checks all supported framework declarations
+The library peer check requires installed evidence when at least one valid
+runtime peer range extends below v12. It then checks all supported framework declarations
 from their own package contexts, including the CLI, and the installed packages'
 Nest peer requirements. Absent optionalDependencies and absent optional peers
 of installed framework packages are permitted; an explicitly declared library
-peer and the CLI still require evidence. No filesystem resolution is added to
-the existing v12-only declaration path.
+peer and the CLI still require evidence.
+
+Under [the HTTP host rules](nest-http-consumer-matrix.md#version-and-selection-boundaries),
+declaring an HTTP adapter also triggers installed checks for that owner and its
+CLI, even with v12-only declarations. Node adapter declarations must stay within
+`>=12.3.0 <13`. Workspaces with only stable v12 declarations and no HTTP adapters
+retain the declaration-only path.
 
 Resolution reads metadata in Node's package search order within the canonical
 workspace directory. It supports hoisted/nested node_modules and package-manager

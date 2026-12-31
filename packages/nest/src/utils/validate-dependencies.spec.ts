@@ -330,32 +330,85 @@ describe('published peers and selected Nest hosts', () => {
   });
 });
 
-describe('NodeAdapter candidate declarations', () => {
-  it.each(['^11 || ^12', '^12', '^12.3.0', '12.2.0', '12.3.1', 'next'])(
-    'rejects an unverified adapter range %s',
+describe('installed HTTP owners', () => {
+  const owner = (range: string) => ({
+    'services/api/package.json': {
+      devDependencies: { '@nestjs/cli': '^12', '@nestjs/testing': '^12' },
+      dependencies: {
+        '@nestjs/common': '^12',
+        '@nestjs/core': '^12',
+        '@nestjs/platform-express': '^12',
+        '@nestjs/platform-node': range,
+        '@nestjs/swagger': '^11',
+      },
+    },
+  });
+  const installed: ResolveInstalledNestPackage = (path, name) => ({
+    path,
+    version: name === '@nestjs/cli' ? '12.0.13' : '12.7.3',
+  });
+
+  it.each(['12.7.3', '^12.3.0', '>=12.3 <13'])(
+    'checks %s in the declaring package',
     (range) => {
-      expect(() =>
-        validateNestDependencies({
-          'package.json': {
-            devDependencies: { '@nestjs/cli': '12.0.0' },
-            peerDependencies: { '@nestjs/platform-node': range },
-          },
-        })
-      ).toThrow('audited NodeAdapter version (12.3.0 || 12.5.0)');
+      const resolve = jest.fn(installed);
+      validateNestDependencies(owner(range), resolve);
+      expect(
+        resolve.mock.calls.every(
+          ([path]) => path === 'services/api/package.json'
+        )
+      ).toBe(true);
+      expect(resolve.mock.calls.map(([, name]) => name)).not.toContain(
+        '@nestjs/swagger'
+      );
     }
   );
-  it('accepts the exact candidate without broadening library adapter peers', () => {
+  it.each(['^11 || ^12', '^12', '12.2.0', 'next', '12.7.3-beta.1', '>=12.3'])(
+    'rejects unsupported NodeAdapter declaration %s',
+    (range) => {
+      expect(() => validateNestDependencies(owner(range), installed)).toThrow(
+        'supported NodeAdapter range'
+      );
+    }
+  );
+  it.each([
+    '@nestjs/core',
+    '@nestjs/common',
+    '@nestjs/testing',
+    '@nestjs/platform-node',
+    '@nestjs/platform-express',
+    '@nestjs/cli',
+  ])('requires the installed %s', (missing) => {
     expect(() =>
-      validateNestDependencies({
-        'package.json': {
-          devDependencies: { '@nestjs/cli': '12.0.0' },
-          dependencies: {
-            '@nestjs/common': '12.3.0',
-            '@nestjs/core': '12.3.0',
-            '@nestjs/platform-node': '12.3.0',
-          },
-        },
-      })
-    ).not.toThrow();
+      validateNestDependencies(owner('^12.3.0'), (path, name) =>
+        name === missing ? undefined : installed(path, name)
+      )
+    ).toThrow(missing);
+  });
+  it.each(['12.5.0', '13.0.0', '12.7.3-rc.1'])(
+    'rejects mismatched adapter %s',
+    (version) => {
+      expect(() =>
+        validateNestDependencies(owner('^12.3.0'), (path, name) =>
+          name === '@nestjs/platform-node'
+            ? { path, version }
+            : installed(path, name)
+        )
+      ).toThrow('@nestjs/platform-node');
+    }
+  );
+  it('checks published external peers and rejects unsafe metadata without mutation', () => {
+    const input = owner('12.7.3');
+    const before = JSON.stringify(input);
+    for (const range of ['^7.1.0', 'x'.repeat(2000)]) {
+      expect(() =>
+        validateNestDependencies(input, (path, name) =>
+          name === '@nestjs/platform-node'
+            ? { path, version: '12.7.3', peerDependencies: { rxjs: range } }
+            : installed(path, name)
+        )
+      ).toThrow('rxjs');
+    }
+    expect(JSON.stringify(input)).toBe(before);
   });
 });

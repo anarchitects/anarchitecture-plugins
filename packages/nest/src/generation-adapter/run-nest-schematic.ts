@@ -13,7 +13,6 @@ import {
   httpPlatforms,
   isHttpPlatform,
   type HttpPlatform,
-  type HttpRuntimeVersion,
 } from '../utils/http-platform';
 import {
   applySnapshot,
@@ -27,7 +26,7 @@ export interface RunNestSchematicOptions {
   /** Bounded overlay for HTTP applications/members, not a general rewrite hook. */
   httpPlatform?: HttpPlatform;
   /** Installed and validated owner runtime; never upgrade an existing owner. */
-  httpRuntimeVersion?: HttpRuntimeVersion;
+  httpRuntimeVersion?: string;
   schematic: string;
   options: Record<string, unknown>;
   /** Preview changes without even mutating the supplied Nx Tree. */
@@ -77,12 +76,25 @@ export async function runNestSchematic(
       .filter(([path]) => path.startsWith(prefix))
       .map(([path, content]) => [path.slice(prefix.length), content])
   );
+  // Native generation rejects even identical existing files. Stage independent
+  // applications in isolation and compare final bytes for safe repeat runs.
   const stageApplication =
     options.schematic === 'application' &&
-    (options.httpPlatform || options.applicationPackageTransform);
+    !directory &&
+    !options.isolateHostReads;
+  const input = stageApplication ? new Map<string, Buffer>() : scoped;
+  if (stageApplication && options.options.directory) {
+    // Let Nest preserve consumer-owned files under its keep-if-present rule.
+    const root = treePath(String(options.options.directory));
+    for (const file of ['README.md', '.gitignore', 'CLAUDE.md']) {
+      const path = `${root}/${file}`;
+      const existing = scoped.get(path);
+      if (existing) input.set(path, existing);
+    }
+  }
   const result = options.isolateHostReads
     ? await runIsolatedSchematic(scoped, options)
-    : await runNativeSchematic(stageApplication ? new Map() : scoped, options);
+    : await runNativeSchematic(input, options);
   if (options.httpPlatform && options.schematic === 'sub-app') {
     transformHttpMember(
       scoped,
@@ -98,7 +110,8 @@ export async function runNestSchematic(
       result.after,
       treePath(String(options.options.directory)),
       result.schematicVersion,
-      options.httpPlatform
+      options.httpPlatform,
+      options.options.spec !== false
     );
   }
   if (stageApplication) {

@@ -91,7 +91,7 @@ export function httpContractConsumer(selection: Selection) {
       const { yarn: run, env } = createInstalledConsumer(root, suite.tarball, {
         node,
         nx: '24.0.1',
-        cli: '12.0.13',
+        cli: '12.0.15',
         resolutionLock: join(__dirname, 'consumer-locks/http-yarn.lock'),
       });
       try {
@@ -117,8 +117,8 @@ export function httpContractConsumer(selection: Selection) {
         // audited runtime through ordinary consumer-owned dependency declarations.
         if (selection === 'implicit') {
           for (const name of ['common', 'core', 'platform-express'])
-            manifest.dependencies[`@nestjs/${name}`] = '12.5.0';
-          manifest.devDependencies['@nestjs/testing'] = '12.5.0';
+            manifest.dependencies[`@nestjs/${name}`] = '12.7.3';
+          manifest.devDependencies['@nestjs/testing'] = '12.7.3';
           // Native omission leaves the CLI loader/checker's Webpack peer to the
           // consumer. Declare it normally; strict peer validation stays enabled.
           manifest.devDependencies.webpack = '5.112.2';
@@ -244,9 +244,11 @@ export function httpContractConsumer(selection: Selection) {
               ? '24.0.1'
               : name === 'typescript'
               ? '6.0.3'
-              : name === '@nestjs/cli' || name === '@nestjs/schematics'
-              ? '12.0.13'
-              : '12.5.0'
+              : name === '@nestjs/schematics'
+              ? '12.0.17'
+              : name === '@nestjs/cli'
+              ? '12.0.15'
+              : '12.7.3'
           );
         run(['nx', 'run', 'api:build']);
         run(['nx', 'run', 'api:verify-http-contract']);

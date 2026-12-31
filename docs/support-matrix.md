@@ -20,6 +20,14 @@ peer dependency.
 The current Nest development line requires stable Nest CLI `>=12.0.0 <13` and
 Node.js `^22.22.3 || ^24.15.0 || >=26.0.0`. See its
 [compatibility contract](../packages/nest/README.md#compatibility).
+The Nest plugin tests locally with `@nx/vitest` 24.2.1. Consumers selecting
+Nx Vitest use their own matching Nx version within the range below.
+The [packed HTTP matrix](guides/nest-http-consumer-matrix.md) checks fresh
+explicit apps on Nest 12.7.3 and existing owners on several Nest 12 versions.
+The plugin pins the schematics and matching Angular Devkit because it transforms
+the generated files. Recheck these templates and the packed scenarios when
+updating those dependencies. These pins do not narrow the host peers.
+
 The historical Nest **0.0.1** contract remains documented in its
 [release notes](releases/nest-0.0.1.md); these changes do not retroactively change
 published package manifests.

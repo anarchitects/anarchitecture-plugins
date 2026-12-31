@@ -245,7 +245,7 @@ describe('published Nest plugin', () => {
       [require.resolve('@nestjs/cli/bin/nest.js'), '--version'],
       { cwd: packageRoot, encoding: 'utf8' }
     );
-    expect(version.trim()).toBe('12.0.0');
+    expect(version.trim()).toBe('12.0.15');
   });
 
   it('aligns the Node contract with its stable schematic runtime', () => {
@@ -253,7 +253,7 @@ describe('published Nest plugin', () => {
       readFileSync(join(packageRoot, 'package.json'), 'utf8')
     );
     const native = require('@nestjs/schematics/package.json');
-    expect(native.version).toBe('12.0.13');
+    expect(native.version).toBe('12.0.17');
     expect(native.type).toBe('module');
     expect(manifest.engines.node).toBe(native.engines.node);
     expect(manifest.dependencies['@nestjs/schematics']).toBe(native.version);

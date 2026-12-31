@@ -3,12 +3,8 @@ import * as ts from 'typescript';
 import { satisfies } from 'semver';
 import type { TreeSnapshot } from './tree-snapshot';
 import { missingNativeToolPeers } from '../utils/native-tool-peers';
-import {
-  httpPlatforms,
-  httpRuntimeVersion,
-  httpSchematicVersion,
-  type HttpPlatform,
-} from '../utils/http-platform';
+import { httpSchematicVersion, freshHttpRuntime } from '../utils/http-baseline';
+import { httpPlatforms, type HttpPlatform } from '../utils/http-platform';
 
 function nodes<T extends ts.Node>(
   source: ts.Node,
@@ -296,13 +292,15 @@ export function transformHttpApplication(
   snapshot: TreeSnapshot,
   root: string,
   schematicVersion: string,
-  platform: HttpPlatform = 'node'
+  platform: HttpPlatform = 'node',
+  spec = true
 ): void {
   const { packageName: adapterPackage, label } = httpPlatforms[platform];
   if (schematicVersion !== httpSchematicVersion)
     throw new Error(
       `${label} application generation requires audited @nestjs/schematics ${httpSchematicVersion}; found ${schematicVersion}. Reinstall the plugin's pinned dependencies.`
     );
+  const httpRuntimeVersion = freshHttpRuntime(platform);
   const manifestPath = `${root}/package.json`;
   const bytes = snapshot.get(manifestPath);
   if (!bytes)
@@ -313,7 +311,8 @@ export function transformHttpApplication(
       'dependencies',
       ['@nestjs/common', '@nestjs/core', '@nestjs/platform-express'],
     ],
-    ['devDependencies', ['@nestjs/testing']],
+    // Native --no-spec omits the test package along with the test files.
+    ['devDependencies', spec ? ['@nestjs/testing'] : []],
   ] as const) {
     for (const name of names) {
       const range = manifest[section]?.[name];

@@ -205,7 +205,7 @@ export async function assertRspackConsumer(
     yarn(generate);
     expect(readFileSync(join(root, '.yarnrc.yml'), 'utf8')).toBe(yarnConfig);
     if (schematic === 'sub-app') {
-      // Native 12.0.13 already supplies Rspack dependencies in the application;
+      // Native 12.0.17 already supplies Rspack dependencies in the application;
       // conversion need not change the dependency graph when they are present.
       expect(
         existsSync(join(root, 'node_modules/@rspack/core/package.json'))

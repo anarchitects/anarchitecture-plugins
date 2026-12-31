@@ -36,7 +36,7 @@ it('checks the selected owner, permits adding a missing adapter and preserves de
 });
 
 it.each(['11.1.0', '12.1.2', '12.3.1', '13.0.0', '12.3.0-beta.1', undefined])(
-  'rejects a stale/unverified selected install %s',
+  'rejects a stale or incompatible selected install %s',
   (version) => {
     const tree = host();
     expect(() =>
@@ -60,9 +60,9 @@ it.each([
   '^12.3.0-beta.1',
 ])('rejects incompatible host declarations %s', (range) => {
   const tree = host();
-  writeJson(tree, 'services/api/package.json', {
-    dependencies: { '@nestjs/common': range },
-  });
+  const manifest = readJson(tree, 'services/api/package.json');
+  manifest.dependencies['@nestjs/common'] = range;
+  writeJson(tree, 'services/api/package.json', manifest);
   expect(() =>
     validateHttpMemberOwner(tree, 'services/api', installed)
   ).toThrow('incompatible declaration');
@@ -184,7 +184,7 @@ describe.each(['express', 'fastify'] as const)(
   }
 );
 
-it.each(['12.3.0', '12.5.0'] as const)(
+it.each(['12.3.0', '12.5.0', '12.7.3', '12.99.1'] as const)(
   'selects the installed %s owner baseline without upgrading declarations',
   (version) => {
     const tree = host();
@@ -224,5 +224,33 @@ it.each(['12.3.0', '12.5.0'] as const)(
         'fastify'
       )
     ).toThrow('instead of');
+  }
+);
+
+it.each(['express', 'fastify', 'node'] as const)(
+  'uses the %s capability floor, independent of CLI versions',
+  (platform) => {
+    const tree = host();
+    const path = 'services/api/package.json';
+    writeJson(tree, path, {
+      dependencies: { '@nestjs/core': '^12', '@nestjs/common': '^12' },
+      devDependencies: { '@nestjs/testing': '^12', '@nestjs/cli': '^12' },
+    });
+    const before = tree.listChanges();
+    const select = (version: string) =>
+      validateHttpMemberOwner(
+        tree,
+        'services/api',
+        (path, name) => ({
+          path,
+          version: name === '@nestjs/cli' ? '12.0.0' : version,
+        }),
+        platform
+      );
+    expect(() => select('12.0.0')).toThrow('@nestjs/core');
+    if (platform === 'node') expect(() => select('12.2.9')).toThrow('>=12.3.0');
+    else expect(select('12.0.1')).toBe('12.0.1');
+    expect(select('12.7.3')).toBe('12.7.3');
+    expect(tree.listChanges()).toEqual(before);
   }
 );

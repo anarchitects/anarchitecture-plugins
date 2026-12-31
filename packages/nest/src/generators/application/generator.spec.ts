@@ -200,6 +200,7 @@ describe('native Nest application generator', () => {
         strict: false,
         spec: false,
         packageManager: 'yarn',
+        skills: ['claude'],
         author: 'Team',
         description: 'API',
         version: '1.2.3',
@@ -259,8 +260,9 @@ describe('native Nest application generator', () => {
       });
       const manifest = JSON.parse(tree.read(root+'/package.json','utf8'));
       assert.equal(manifest.name, ${JSON.stringify(name)});
+      if(options.skills) assert.ok(tree.read(root+'/CLAUDE.md','utf8').includes('@AGENTS.md'));
       assert.equal(manifest.type, options.type === 'cjs' ? undefined : 'module');
-      if(options.minimal) assert.equal(manifest.scripts.test,undefined);
+      if(options.minimal || options.spec===false) assert.equal(manifest.scripts.test,undefined);
       else assert.match(manifest.scripts.test, options.type === 'cjs' ? /jest/ : /vitest/);
       if(options.minimal) assert.equal(manifest.scripts.lint,undefined);
       else assert.match(manifest.scripts.lint, /oxlint/);
@@ -449,6 +451,19 @@ describe('native Nest application generator', () => {
     `);
   });
 
+  it('preserves existing native documentation and ignore files on generation and repeat', () => {
+    runApplication(`
+      const options={name:'api',directory:'apps/api',skills:['claude'],skipInstall:true};
+      const files=['README.md','.gitignore','CLAUDE.md'];
+      for (const file of files) tree.write('apps/api/'+file,'owned '+file);
+      await applicationGenerator(tree,options);
+      for (const file of files) assert.equal(tree.read('apps/api/'+file,'utf8'),'owned '+file);
+      const before=snapshotNxTree(tree);
+      await applicationGenerator(tree,options);
+      assert.deepEqual(snapshotNxTree(tree),before);
+    `);
+  });
+
   it('rejects invalid paths, duplicate names, and native conflicts without partial changes', () => {
     runApplication(String.raw`
       tree.write('existing/project.json',JSON.stringify({name:'taken'}));
@@ -518,20 +533,20 @@ describe.each([
           }
         }
         const manifest=JSON.parse(tree.read('apps/api/package.json','utf8'));
-        for(const name of ['common','core','platform-${platform}']) assert.equal(manifest.dependencies['@nestjs/'+name],'12.5.0');
-        assert.equal(manifest.devDependencies['@nestjs/testing'],'12.5.0');
+        for(const name of ['common','core','platform-${platform}']) assert.equal(manifest.dependencies['@nestjs/'+name],'12.7.3');
+        assert.equal(manifest.devDependencies['@nestjs/testing'],'12.7.3');
         assert.equal(manifest.devDependencies.webpack,options.type==='cjs'?'^5.105.4':undefined);
-        assert.equal(manifest.dependencies['@nestjs/platform-express'], '12.5.0');
+        assert.equal(manifest.dependencies['@nestjs/platform-express'], '12.7.3');
         if('${platform}'!=='node') assert.equal(manifest.dependencies['@nestjs/platform-node'],undefined);
         assert.ok(manifest.devDependencies['@types/express']);
-        assert.equal(manifest.dependencies['@nestjs/platform-fastify'],'${platform}'==='fastify'?'12.5.0':undefined);
+        assert.equal(manifest.dependencies['@nestjs/platform-fastify'],'${platform}'==='fastify'?'12.7.3':undefined);
         for(const name of ['fastify','express','@fastify/multipart','@fastify/static','@fastify/view','@nestjs/swagger','zod']) assert.equal(manifest.dependencies[name],undefined);
         for(const [path,bytes] of snapshotNxTree(expected)) {
           if(!['nx.json','package.json','apps/api/package.json','apps/api/src/main.ts','apps/api/test/app.e2e-spec.ts'].includes(path)) assert.deepEqual(tree.read(path),bytes,path);
         }
         const before=snapshotNxTree(tree);
         const reapplied=new Map(before);
-        overlay.transformHttpApplication(reapplied,'apps/api','12.0.13','${platform}');
+        overlay.transformHttpApplication(reapplied,'apps/api','12.0.17','${platform}');
         assert.deepEqual(reapplied,before);
         assert.equal(await applicationGenerator(tree,options),undefined);
         assert.deepEqual(snapshotNxTree(tree),before);
@@ -565,6 +580,12 @@ describe.each([
         assert.equal(await applicationGenerator(tree,options),undefined);
         const tests=[...snapshotNxTree(tree)].filter(([path])=>path.startsWith('api/test/')&&path.endsWith('.ts'));
         assert.equal(tests.length,options.spec===false?0:1);
+        if(options.spec===false) {
+          const app=JSON.parse(tree.read('api/package.json','utf8'));
+          assert.equal(app.devDependencies['@nestjs/testing'],undefined);
+          assert.equal(app.scripts['test:e2e'],undefined);
+          assert.equal(tree.exists('api/vitest.config.ts'),false);
+        }
         for(const [path,bytes] of tests) {
           assert.match(bytes.toString(),/createNestApplication<${application}>\(new ${adapter}\(\)\)/);
           if(options.specFileSuffix) assert.ok(path.includes(options.specFileSuffix));
@@ -712,6 +733,9 @@ describe('Nx Vitest workspace compatibility', () => {
         await assert.rejects(()=>applicationGenerator(tree,options),pattern);
         assert.deepEqual(snapshotNxTree(tree),before);
       };
+      const initial=snapshotNxTree(tree);
+      await assert.rejects(()=>applicationGenerator(tree,{...options,spec:false}),/needs generated tests/);
+      assert.deepEqual(snapshotNxTree(tree),initial);
       tree.write('nx.json',JSON.stringify({plugins:['@nx/vitest','@nx/vitest']}));
       await rejects(/exactly one/);
       tree.write('nx.json',JSON.stringify({plugins:[{plugin:'@nx/vitest',options:{testTargetName:'start:prod'}}]}));

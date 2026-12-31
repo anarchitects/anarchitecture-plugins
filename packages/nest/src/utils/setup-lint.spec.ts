@@ -11,6 +11,11 @@ describe('Nest member lint setup', () => {
       script: 'oxlint --type-aware src/ test/ modules/',
     },
     {
+      schematic: 'library' as const,
+      rootDir: 'modules',
+      script: 'oxlint --type-aware src/ modules/',
+    },
+    {
       schematic: 'sub-app' as const,
       rootDir: 'services',
       script: 'oxlint --type-aware services/ libs/',

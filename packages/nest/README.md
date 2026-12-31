@@ -23,7 +23,7 @@ and task tooling. The runtime contract is **NestJS 12 only**.
 The supported ranges are broader than the verified combinations. Clean installed
 publishable-library consumers are checked with Node 22.22.3 / Nx 23.2.0,
 Node 24.21.0 / Nx 24.0.1, and Node 26.0.0 / Nx 24.0.1. Each uses Nest CLI 12.0.0,
-Nest framework 12.1.2, TypeScript 6.0.3 and Yarn 4.17.0 with node-modules linking.
+Nest framework 12.1.2, TypeScript 6.0.3 and Yarn 4.19.0 with node-modules linking.
 These samples do not certify every version combination or every custom builder.
 Independently versioned integrations, such as Swagger, follow their own
 compatibility requirements. Your application owns its framework dependencies and
@@ -49,21 +49,21 @@ the entire consumer dependency tree is free of advisories.
 | Omitted, with no applicable generator default | Native Express bootstrap           | Native Express member, regardless of owner's adapter | Unchanged        |
 
 The installed-consumer baseline tests all three explicit adapters in both module
-formats in these lanes. New explicit applications use Nest **12.5.0**, CLI and
-schematics **12.0.13**, and TypeScript **6.0.3**:
+formats in these lanes. The packed tests use Nest **12.7.3**, CLI **12.0.15**,
+schematics **12.0.17** and TypeScript **6.0.3**.
 
 | Node    | Nx     | Package manager           | Observe |
 | ------- | ------ | ------------------------- | ------- |
-| 22.22.3 | 23.2.0 | Yarn 4.17.0, node-modules | Off     |
-| 24.21.0 | 24.0.1 | Yarn 4.17.0, node-modules | On      |
-| 26.0.0  | 24.0.1 | Yarn 4.17.0, node-modules | Off     |
+| 22.22.3 | 23.2.0 | Yarn 4.19.0, node-modules | Off     |
+| 24.21.0 | 24.0.1 | Yarn 4.19.0, node-modules | On      |
+| 26.0.0  | 24.0.1 | Yarn 4.19.0, node-modules | Off     |
 | 24.21.0 | 24.0.1 | npm 11.19.1               | On      |
 
-These are sampled combinations, not every combination of the supported ranges.
-Native CJS Jest needs Node 24.9 or newer to load Nest's ESM packages; Node 22 CJS
-build/start/lint and real HTTP are verified, but generated Jest execution is
-unsupported there. ESM Vitest is verified in all four lanes. Existing audited
-12.3.0 owners retain member-generation coverage; they are not silently upgraded.
+These lanes sample the eligible versions. Node 22 CJS supports build, start,
+lint and real HTTP, but native CJS Jest needs Node 24.9 or newer to load Nest's
+ESM packages. ESM Vitest is verified in all four lanes. Member tests also cover
+12.3.0 and 12.5.0 owners. A packed ESM consumer on Node 24.24.0, Nx 24.0.7, Yarn 4.19.0
+and TypeScript 6.0.3 verified adding a Node member to an Express **12.7.3** owner.
 Optional capabilities use a narrower matrix below.
 
 ## Installation
@@ -97,9 +97,21 @@ Host framework dependencies and CLI declarations must stay within stable v12;
 tags such as `latest`, prereleases, and unresolved local protocols are not
 accepted as version guarantees.
 
-`@nestjs/platform-node` has a narrower initial rule: declarations must select
-an audited version: 12.3.0 or 12.5.0. The general Nest 11/12 library-peer allowance below does not apply
-to this adapter.
+For an HTTP host, install dependencies before running `init`. The plugin reads
+each owner's declarations and installed packages, including required peers and
+any installed optional peers. Common, core, testing (when declared) and all
+declared HTTP adapters must resolve to the same stable release.
+
+| Adapter             | Eligible installed Nest versions |
+| ------------------- | -------------------------------- |
+| Express and Fastify | `>=12.0.1 <13`                   |
+| Node                | `>=12.3.0 <13`                   |
+
+Nest 12.0.0 declared Nest 11 peers. The Node adapter first shipped in 12.3.
+Keep Node adapter declarations within its range, for example `^12.3.0`.
+Compatible patches and minors can pass these checks without a plugin upgrade.
+Only the combinations above have the stated test coverage. The CLI stays on
+its own stable v12 version, and integrations such as Swagger have separate versions.
 
 Published libraries may retain bounded Nest 11/12 runtime peer ranges such as
 `^11 || ^12` or `>=11 <13`. These describe library compatibility, while the
@@ -110,7 +122,8 @@ Install the stable v12 host and CLI before running `nx add`/`init`; a peer range
 alone is insufficient. Missing, malformed, prerelease, incompatible or nested
 older installs fail before configuration changes. Absent optional framework
 dependencies are allowed; the CLI and explicitly declared library peers require
-installed evidence. Existing v12-only workspaces retain declaration-only checks.
+installed evidence. Workspaces with only stable v12 declarations and no
+declared HTTP adapters retain declaration-only checks.
 
 The installed-version check supports workspace `node_modules` layouts, including
 hoisting and package-manager symlinks. Installations above the workspace and
@@ -225,7 +238,7 @@ The generator adds a relative `extends` to the app's `.oxlintrc.json`. Nest's lo
 rules and Node environment remain in place, including the error for floating promises
 and the exception for explicit `any`. The native dependencies and typed package command
 stay local. Nx runs `oxlint --type-aware src/ test/` through `nx:run-script` in the
-app directory. Nest 12.0.13 retains the same command with `--no-spec`. Keep other lint plugins on
+app directory. With `--no-spec` the command checks only `src/`. Keep other lint plugins on
 distinct target names or exclude this app from their scope. No `@nx/oxlint`
 registration or additional dependency is required.
 
@@ -520,7 +533,8 @@ only; it does not switch or undo an existing application's adapter.
 
 `application` creates an independent Nest package. `--directory` is the complete
 workspace-relative destination; without it, the normalized application name is
-the directory. Existing conflicting files or project names are rejected.
+the directory. Nest keeps an existing `README.md`, `.gitignore` or `CLAUDE.md`
+in that directory. Conflicting source files and duplicate project names are rejected.
 
 ```sh
 yarn nx g @anarchitects/nest:application api --directory=packages/api --type=esm
@@ -539,6 +553,7 @@ yarn nx g @anarchitects/nest:application legacy-api --directory=packages/legacy-
 | `--strict`                                                        | Strict TypeScript; enabled by default.                                            |
 | `--packageManager`                                                | Forwarded to Nest; the containing workspace determines actual installation.       |
 | `--spec`, `--specFileSuffix`                                      | Native generated test options.                                                    |
+| `--skills`                                                        | Native documentation targets (agents, claude, cursor or all). Installs no skills. |
 | `--observe`                                                       | Opt into native Nest observe instrumentation.                                     |
 | `--platform=node` / `--platform=express` / `--platform=fastify`   | Explicit adapter for a TypeScript HTTP application; no platform default.          |
 | `--format`                                                        | Opt into native source formatting.                                                |
@@ -563,26 +578,26 @@ yarn nx g @anarchitects/nest:application web --directory=packages/web --platform
 yarn nx g @anarchitects/nest:application fast-api --directory=packages/fast-api --platform=fastify --type=esm
 ```
 
-Explicit `node` selects `NodeAdapter` in both the application and generated HTTP
-tests. It pins `@nestjs/common`, `@nestjs/core`, `@nestjs/testing` and
-`@nestjs/platform-node` and retained `@nestjs/platform-express` to **12.5.0**. ESM/CJS, Observe and native Nest tooling
-are preserved. Express dependencies remain available for generated tooling;
-Fastify is not required. Without platform selection, native Nest generation
-continues to use its implicit Express adapter.
+Fresh explicit applications use the plugin's managed **12.7.3** baseline for
+common, core, the selected adapter, the native Express dependency and, when
+generating tests, `@nestjs/testing`. With `--no-spec` Nest omits test files,
+test scripts and the testing dependency. Use the native runner selection for
+that mode. Explicit Nx Vitest needs generated tests.
+Independent ranges could resolve different versions of core and the adapter,
+especially when adding an adapter to a locked workspace. The generator checks
+the native template's ranges before writing one aligned version. Revisit these
+pins when the adapter contract permits mixed releases or the package manager
+can enforce alignment across installs.
+It keeps Express typings, ESM/CJS and Observe support. Omit the selection for
+Nest 12's native implicit Express bootstrap.
 
-Explicit `express` constructs `ExpressAdapter` and uses `NestExpressApplication`
-in both the bootstrap and HTTP test. New Express applications pin common/core/testing
-and platform-express to **12.5.0**, keep native Express typings, and add no Node or
-Fastify adapter dependency. ESM/CJS and native Observe options are supported.
+- `node` uses `NodeAdapter` and `NestNodeApplication` in the bootstrap and HTTP test.
+- `express` uses `ExpressAdapter` and `NestExpressApplication` without adding Node or Fastify.
+- `fastify` uses `FastifyAdapter` and `NestFastifyApplication`. Its generated HTTP
+  test awaits Fastify readiness before Supertest assertions. The adapter supplies
+  Fastify. The plugin adds no multipart, Swagger, static/view or schema library.
 
-Explicit `fastify` constructs `FastifyAdapter` and uses `NestFastifyApplication`.
-Its generated HTTP test awaits Fastify readiness after application initialization
-before running native Supertest assertions. New Fastify applications pin
-common/core/testing/platform-fastify and the retained platform-express dependency
-to **12.5.0**. Express typings stay available for native tooling. The Nest adapter
-supplies its Fastify server dependency; no direct `fastify`, multipart, Swagger,
-static/view or schema-library dependency is added. ESM/CJS and native Observe
-instrumentation are supported. Optional platform features need their own explicit
+Optional platform features need their own explicit
 configuration and validation.
 
 The selection is limited to new TypeScript HTTP applications and the verified
@@ -611,7 +626,7 @@ options. Consult the matrix for exact tested versions and remaining restrictions
 | Server views        | EJS 5.0.1 and escaped template data                         | Other engines and frontend SSR are unverified.                                                                                                                                        |
 
 These optional checks use independent ESM/CJS applications on Node 24.21.0,
-Nx 24.0.1 and Yarn 4.17.0 with Nest 12.5.0. Fastify additionally uses
+Nx 24.0.1 and Yarn 4.19.0 with Nest 12.7.3. Fastify additionally uses
 `@fastify/static` 10.1.11, `@fastify/multipart` 10.1.8 and `@fastify/view` 12.0.1.
 Its native upload interceptor registers multipart automatically. Optional-feature
 composition in native members, with Observe/Rspack, or in other runtime lanes
@@ -654,7 +669,9 @@ These commands assume the quick start's custom target names. Nest may convert th
 original standalone application into a native monorepo; its application member
 then becomes `api-api`. Members share the owner's package, Nest configuration,
 and tooling. New member Nx names are `<owner>-<member>`; existing explicit names
-are preserved. `app` is **not** an alias for independent `application` generation.
+are preserved. Native `sub-app` and `library --project` accept `--no-spec`
+to omit tests for the new member. By default, sub-app generation follows the
+owner's test runner. `app` is **not** an alias for independent `application` generation.
 
 ### Explicit HTTP sub-apps
 
@@ -665,20 +682,20 @@ yarn nx g @anarchitects/nest:app web --project=api --platform=express
 yarn nx g @anarchitects/nest:sub-app fast-worker --project=api --platform=fastify
 ```
 
-The selected TypeScript owner must already declare and resolve common/core/testing
-one coherent audited set: **12.3.0** or **12.5.0**, including any declared Node,
-Express or Fastify adapter, and resolve a stable Nest 12 CLI. Versions from the
-two sets cannot be mixed. Existing 12.3.0 owners remain valid without an upgrade. Compatible declaration ranges are
-preserved; checks use each owner's installed packages, so a newer root install
-cannot hide an older nested host. Missing, incompatible or unverified hosts fail
-before mutation. Upgrade/install an older owner explicitly before retrying.
-`--skipInstall` does not bypass this check.
+To add a Node member to an existing Express app, install a matching set of
+common, core, testing and Express on a stable Nest 12 release from 12.3 onward.
+Run the `sub-app` command above with `--platform=node`. The generator adds
+`@nestjs/platform-node` at the owner's installed version if undeclared. It leaves
+the Express app on Express. Install the new dependency yourself if you used
+`--skipInstall`.
 
-The generator adds the selected adapter dependency at the owner's audited version if it is missing:
-`@nestjs/platform-node`, `@nestjs/platform-express` or `@nestjs/platform-fastify`.
-It selects that adapter only in the new member's bootstrap and HTTP test. Existing compatible adapter ranges
-are retained; selecting Express or Fastify does not add a Node dependency.
-Existing platform-node declarations must select that exact version in owner dependencies.
+All three selections follow the [HTTP host rules](#installation). Members also
+require testing and a stable v12 CLI. Declare the selected adapter in the owner's
+runtime dependencies if it is already present. Existing compatible ranges stay
+intact. A different root install cannot override a nested host. Missing declared
+packages, mixed versions and unmet peers stop generation before files change,
+including with `--skipInstall`. The generator never upgrades an existing owner.
+
 Original Node/Express/Fastify/custom bootstrap and HTTP-test bytes are preserved,
 including when native conversion relocates them. Shared dependencies remain.
 Custom integration behavior still needs its own tests; preservation is not
@@ -1127,7 +1144,7 @@ owner (`api:test`, `api:lint`), while member builds/servers use member Nx names.
 | Symptom                                                               | What to check                                                                                                                                                                                          |
 | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `platform` is unknown or the generated output differs from this guide | Use the README bundled with your installed plugin version. Upgrade the plugin if it does not provide the option you need.                                                                              |
-| A member's host is rejected                                           | Install one coherent audited 12.3.0 or 12.5.0 set in the declaring owner. Root hoisting and `--skipInstall` do not bypass installed-host validation.                                                   |
+| A member's host is rejected                                           | Check the [adapter minimum](#installation), installed versions and peers in the declaring owner. Align the runtime and reinstall before retrying.                                                      |
 | Explicit platform rejects a template or location                      | Use full TypeScript templates and native `apps/<name>` members; JavaScript, minimal applications and custom member path/rootDir layouts are outside this contract.                                     |
 | An unexpected adapter is selected                                     | Check explicit options, the invocation project's defaults, then workspace defaults. Use canonical `sub-app` defaults for `app`; the owner's existing adapter does not select the new member's adapter. |
 | CJS Jest fails on Node 22                                             | Use a verified Node 24/26 lane for generated Jest, or use ESM/Vitest. Node 22 CJS runtime coverage does not include Jest.                                                                              |
@@ -1191,7 +1208,7 @@ Alternatively merge `"installConfig": { "hoistingLimits": "workspaces" }` into
 that application's `package.json` and run `yarn install`. Native scripts then
 resolve their local Jest installation. Neither policy is imposed on other packages.
 
-Native schematics 12.0.13 now emits `void bootstrap();` for CJS sub-apps, so
+The native schematic emits `void bootstrap();` for CJS sub-apps, so
 fresh members pass the native floating-promise rule. Older generated code may
 still need `void bootstrap();` or an explicit startup error handler.
 For a custom Vitest config that cannot be updated automatically, configure SWC

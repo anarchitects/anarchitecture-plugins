@@ -25,6 +25,8 @@ it.each(
     ['esm', 'cjs'].flatMap((type) =>
       (platform === 'fastify'
         ? ['express', 'node', 'custom']
+        : platform === 'node' && type === 'esm'
+        ? ['existing', 'express-12.5.0', 'express-12.7.3']
         : ['existing']
       ).map((ownerPlatform) => ({
         platform,
@@ -42,7 +44,15 @@ it.each(
   'preserves a $ownerPlatform $type owner and runs its explicit $platform member',
   async ({ type, platform, adapter, ownerPlatform }) => {
     const root = join(suite.root, platform + '-' + type + '-' + ownerPlatform);
-    const { yarn, env } = createInstalledConsumer(root, suite.tarball, {});
+    const regression = ownerPlatform === 'express-12.7.3';
+    const runtime = ownerPlatform.startsWith('express-')
+      ? ownerPlatform.slice('express-'.length)
+      : '12.3.0';
+    const { yarn, env } = createInstalledConsumer(
+      root,
+      suite.tarball,
+      regression ? { nx: '24.0.7', cli: '12.0.13' } : {}
+    );
     const owner = join(root, 'services/api');
     const read = (file: string) => readFileSync(join(owner, file), 'utf8');
     yarn([
@@ -105,12 +115,16 @@ it.each(
     // An explicit consumer upgrade, never a generator-side dependency upgrade.
     const manifest = JSON.parse(read('package.json'));
     for (const name of ['common', 'core', 'platform-express'])
-      manifest.dependencies['@nestjs/' + name] = '12.3.0';
-    manifest.devDependencies['@nestjs/testing'] = '12.3.0';
+      manifest.dependencies['@nestjs/' + name] = runtime;
+    manifest.devDependencies['@nestjs/testing'] = runtime;
+    if (regression) {
+      manifest.devDependencies['@nestjs/cli'] = '12.0.13';
+      manifest.devDependencies['@nestjs/schematics'] = '12.0.13';
+    }
     if (manifest.dependencies['@nestjs/platform-node'])
-      manifest.dependencies['@nestjs/platform-node'] = '12.3.0';
+      manifest.dependencies['@nestjs/platform-node'] = runtime;
     if (type === 'cjs' && platform !== 'fastify') {
-      manifest.dependencies['@nestjs/platform-fastify'] = '12.3.0';
+      manifest.dependencies['@nestjs/platform-fastify'] = runtime;
       writeFileSync(
         join(owner, 'src/main.ts'),
         "import { FastifyAdapter } from '@nestjs/platform-fastify';\n" +
@@ -161,7 +175,7 @@ it.each(
     }
     const next = JSON.parse(read('package.json'));
     expect(next.dependencies).toMatchObject(manifest.dependencies);
-    expect(next.dependencies['@nestjs/platform-' + platform]).toBe('12.3.0');
+    expect(next.dependencies['@nestjs/platform-' + platform]).toBe(runtime);
     if (platform === 'fastify') {
       // Read actual consumer-local installations, rather than trusting ranges.
       const versions = yarn(
@@ -183,7 +197,7 @@ it.each(
         true
       );
       expect(Object.values(JSON.parse(versions))).toEqual(
-        Array(ownerPlatform === 'node' ? 6 : 5).fill('12.3.0')
+        Array(ownerPlatform === 'node' ? 6 : 5).fill(runtime)
       );
       expect(read('apps/api/src/main.ts')).toContain(
         'instrument: ObserveInstrument'
@@ -214,6 +228,17 @@ it.each(
         next.dependencies
       );
       expect(snapshotFiles(join(owner, 'apps/worker'))).toEqual(priorMember);
+    }
+    if (regression) {
+      const before = snapshotFiles(owner);
+      yarn(['nx', 'g', '@anarchitects/nest:init', '--dry-run']);
+      expect(snapshotFiles(owner)).toEqual(before);
+      expect(read('apps/worker/src/main.ts')).toContain(
+        'create<NestNodeApplication>'
+      );
+      expect(read('apps/worker/test/app.e2e-spec.ts')).toContain(
+        'createNestApplication<NestNodeApplication>(new NodeAdapter())'
+      );
     }
     const stable = snapshotFiles(owner);
     expect(() => yarn(generate)).toThrow(/exists/);

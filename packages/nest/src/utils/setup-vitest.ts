@@ -113,7 +113,7 @@ export function addNestTransform(source: string): string | undefined {
       ts.isPropertyAssignment(property) &&
       property.name.getText(file).replace(/['"]/g, '') === 'plugins'
   );
-  // Schematics 12.0.13 uses Vite 8's native path resolution and no plugins array.
+  // Schematics 12.0.17 uses Vite 8's native path resolution and no plugins array.
   // Admit that static shape; do not overwrite dynamic consumer configuration.
   if (
     !plugins &&

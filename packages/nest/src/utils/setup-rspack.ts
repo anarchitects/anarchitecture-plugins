@@ -45,7 +45,7 @@ export function setupRspack(tree: Tree, ownerRoot: string): boolean {
   const missing = Object.fromEntries(
     Object.entries(compilerDependencies).filter(([name]) => !declared[name])
   );
-  // Native 12.0.13 adds this checker during member conversion. Its Webpack
+  // Native 12.0.17 adds this checker during member conversion. Its Webpack
   // peer is required even when Nest selects Rspack; npm supplies it implicitly,
   // while Yarn requires the owner to declare it. Preserve consumer versions.
   Object.assign(missing, missingNativeToolPeers(manifest));

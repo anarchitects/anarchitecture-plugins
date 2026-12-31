@@ -3,13 +3,8 @@ import { parseJson } from '@nx/devkit';
 import { posix } from 'node:path';
 import { httpSource } from './http-application';
 import { treePath, type TreeSnapshot } from './tree-snapshot';
-import {
-  httpPlatforms,
-  httpRuntimeVersion,
-  httpSchematicVersion,
-  type HttpRuntimeVersion,
-  type HttpPlatform,
-} from '../utils/http-platform';
+import { httpSchematicVersion } from '../utils/http-baseline';
+import { httpPlatforms, type HttpPlatform } from '../utils/http-platform';
 
 interface Workspace {
   projects?: Record<
@@ -25,7 +20,7 @@ export function transformHttpMember(
   requested: string,
   version: string,
   platform: HttpPlatform = 'node',
-  runtimeVersion: HttpRuntimeVersion = httpRuntimeVersion
+  runtimeVersion?: string
 ): void {
   const { packageName: adapterPackage, label } = httpPlatforms[platform];
   if (version !== httpSchematicVersion)
@@ -85,6 +80,8 @@ export function transformHttpMember(
     'package.json'
   );
   if (!manifest.dependencies?.[adapterPackage]) {
+    if (!runtimeVersion)
+      throw new Error('Missing validated HTTP member runtime.');
     manifest.dependencies = Object.fromEntries(
       Object.entries({
         ...manifest.dependencies,

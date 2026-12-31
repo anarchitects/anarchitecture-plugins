@@ -1,21 +1,18 @@
 // SPDX-License-Identifier: MIT
-import {
-  intersects,
-  minVersion,
-  satisfies,
-  subset,
-  valid,
-  validRange,
-} from 'semver';
+import { satisfies, subset, valid, validRange } from 'semver';
 import type { ResolveInstalledNestPackage } from './installed-nest-package';
-import { httpRuntimeRange } from './http-platform';
+import { httpPlatforms } from './http-platform';
+import {
+  declaresHttpAdapter,
+  resolveHttpRuntime,
+  declarationBound,
+  supportsDeclaration,
+  type PackageManifest,
+  sections,
+  supportedHost,
+} from './http-runtime';
 
-export interface PackageManifest {
-  dependencies?: Record<string, string>;
-  devDependencies?: Record<string, string>;
-  peerDependencies?: Record<string, string>;
-  optionalDependencies?: Record<string, string>;
-}
+export type { PackageManifest } from './http-runtime';
 
 // Nest integrations such as swagger/typeorm have independent version schedules.
 const nestPackages = new Set([
@@ -29,25 +26,6 @@ const nestPackages = new Set([
   '@nestjs/websockets',
   '@nestjs/testing',
 ]);
-const sections = [
-  'dependencies',
-  'devDependencies',
-  'peerDependencies',
-  'optionalDependencies',
-] as const;
-
-const supportedHost = '>=12.0.0 <13';
-const supportedPeers = '>=11.0.0 <13';
-
-function stableRange(range: string): boolean {
-  return (
-    typeof range === 'string' &&
-    !!validRange(range) &&
-    !!minVersion(range) &&
-    !/\d+\.\d+\.\d+-[\da-z]/i.test(range)
-  );
-}
-
 /** Validate before mutation. Broader peers require installed host evidence. */
 export function validateNestDependencies(
   manifests: Record<string, PackageManifest>,
@@ -60,11 +38,13 @@ export function validateNestDependencies(
     name: string;
     range: string;
   }[] = [];
+  const httpOwners = new Set<string>();
   let hasBroaderPeers = false;
   let hasCli = false;
   for (const [path, manifest] of Object.entries(manifests).sort(([a], [b]) =>
     a.localeCompare(b)
   )) {
+    if (declaresHttpAdapter(manifest)) httpOwners.add(path);
     for (const section of sections) {
       for (const [name, range] of Object.entries(manifest[section] ?? {})) {
         if (!nestPackages.has(name)) continue;
@@ -72,21 +52,12 @@ export function validateNestDependencies(
           hasCli = true;
         const runtimePeer =
           section === 'peerDependencies' && name !== '@nestjs/cli';
-        const supported =
-          name === '@nestjs/platform-node'
-            ? httpRuntimeRange
-            : runtimePeer
-            ? supportedPeers
-            : supportedHost;
-        if (
-          !stableRange(range) ||
-          !subset(range, supported) ||
-          !intersects(range, supportedHost)
-        ) {
+        const supported = declarationBound(name, section);
+        if (!supportsDeclaration(range, supported)) {
           errors.push(
             `${path} (${section}): ${name}@${String(range)} ${
               name === '@nestjs/platform-node'
-                ? `is not an audited NodeAdapter version (${httpRuntimeRange})`
+                ? `is not a supported NodeAdapter range (${httpPlatforms.node.runtime})`
                 : runtimePeer
                 ? 'is not a supported library peer range (stable Nest 11/12 with Nest 12 support)'
                 : 'is not a stable Nest v12 range'
@@ -105,11 +76,23 @@ export function validateNestDependencies(
       'No @nestjs/cli dependency is declared. Add a stable v12 CLI as a devDependency in the workspace or Nest project package.json (for example, yarn add -D @nestjs/cli@^12), install dependencies, and rerun init. A peer-only declaration does not install the CLI for this workspace.'
     );
   }
-  // Preserve declaration-only initialization for existing v12-only workspaces.
-  // When accepting broader peers, inspect every declared host from its own
-  // package directory, not from this plugin's install or the workspace root.
-  if (hasBroaderPeers) {
+  // Keep declaration-only setup for non-HTTP workspaces with v12-only peers.
+  for (const path of httpOwners) {
+    try {
+      if (!resolveInstalled) throw new Error('no installed package resolver');
+      resolveHttpRuntime(path, manifests[path], resolveInstalled);
+    } catch (error) {
+      errors.push(
+        `${path}: ${String(
+          error
+        )}. Install matching stable Nest 12 packages and a v12 CLI in the declaring owner before retrying.`
+      );
+    }
+  }
+  if (hasBroaderPeers || httpOwners.size) {
     for (const { path, section, name, range } of declarations) {
+      if (!hasBroaderPeers && (name !== '@nestjs/cli' || httpOwners.has(path)))
+        continue;
       const context = `${path} (${section}): ${name}@${range}`;
       try {
         const installed = resolveInstalled?.(path, name);
@@ -124,7 +107,9 @@ export function validateNestDependencies(
           !valid(installed.version) ||
           !satisfies(
             installed.version,
-            name === '@nestjs/platform-node' ? httpRuntimeRange : supportedHost
+            name === '@nestjs/platform-node'
+              ? httpPlatforms.node.runtime
+              : supportedHost
           ) ||
           !satisfies(installed.version, range)
         ) {
@@ -147,6 +132,7 @@ export function validateNestDependencies(
             !valid(selectedPeer.version) ||
             !satisfies(selectedPeer.version, supportedHost) ||
             typeof peerRange !== 'string' ||
+            peerRange.length > 1024 ||
             !validRange(peerRange) ||
             !satisfies(selectedPeer.version, peerRange)
           ) {
