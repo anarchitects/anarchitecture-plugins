@@ -8,6 +8,8 @@ export interface NestCliConfig {
   compilerOptions?: {
     tsConfigPath?: string;
     webpack?: boolean;
+    webpackConfigPath?: string;
+    assets?: (string | { outDir?: string })[];
     builder?: string | { type?: string; options?: { configPath?: string } };
   };
 }
