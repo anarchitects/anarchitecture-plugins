@@ -43,6 +43,20 @@ earlier baseline. The [milestone-1 record](../releases/nest-three-adapter-genera
 tracks the subsequently implemented explicit three-adapter candidate and its
 remaining validation; it does not activate a new default.
 
+## HTTP host compatibility clarification — #703
+
+For decision 6, record the exact releases exercised by each test. Admission
+uses stable, bounded Nest 12 ranges and the declaring owner's actual packages.
+A new compatible patch does not require adding a release to a source allowlist.
+It gains tested status only through the applicable installed-consumer checks.
+
+The [HTTP matrix](../guides/nest-http-consumer-matrix.md#version-and-selection-boundaries)
+records the adapter floors, required peer checks and sampled combinations.
+Use the managed dependency baseline only for new explicit applications.
+Select a missing member adapter at the installed owner version and preserve
+the other applications. Omission still follows native Nest. This clarification
+does not activate a new default or extend optional feature or production claims.
+
 ## Framework lifecycle amendment — 2026-11-15 (proposed)
 
 [Meta ADR-0022](https://github.com/anarchitects/anarchitecture-meta/blob/main/adr/0022-core-framework-lifecycle-90-day-maintenance.md) establishes latest-stable Nest/Angular feature development and a prospective 90-day previous-major maintenance window. This ADR continues to govern separate, tested NodeAdapter selection and default activation. The plugin's currently shipped Nest 12 support, native schematic ownership and optional Fastify/Express overlay guarantees are unchanged by policy approval. A future major needs implementation/consumer evidence before a support claim. Nx is outside the automatically covered framework list.

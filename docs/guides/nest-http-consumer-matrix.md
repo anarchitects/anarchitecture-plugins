@@ -12,12 +12,30 @@ gates, and distinguishes local certification from release authorization.
 
 ## Version and selection boundaries
 
-Fresh explicit applications use a coherent **12.5.0** set of common, core,
-testing, the selected adapter and retained platform-express. Existing coherent
-**12.3.0** owners remain admitted: members add a missing adapter at the owner's
-version and preserve existing declarations. Mixed sets and unverified releases
-fail before mutation. No owner is automatically upgraded. Omission still delegates
-to native Nest and does not select a plugin default.
+New explicit applications use the exact `@nestjs/common` development dependency
+of the packed plugin (**12.5.0**) for common, core, testing, the selected adapter
+and retained platform-express. The native templates provide ranges, so the
+overlay checks those ranges before selecting the reproducible baseline.
+Omission delegates to native Nest 12 and retains implicit Express.
+
+Existing HTTP owners use their installed runtime. Express and Fastify require
+stable `>=12.0.1 <13`. The [12.0.0 core](https://registry.npmjs.org/@nestjs/core/12.0.0)
+and adapters declared Nest 11 peers, corrected in
+[12.0.1](https://registry.npmjs.org/@nestjs/core/12.0.1).
+[NodeAdapter](https://docs.nestjs.com/http/performance) requires `>=12.3.0 <13`.
+Check owner declarations, matching runtime versions, selected adapter availability
+and published peers. Preserve existing ranges and add an undeclared member
+adapter at the installed version. Its actual installation still needs validation
+after a skipped install. No host upgrade or registry lookup occurs in resolution.
+
+The #703 regression uses Node 24.24.0, Yarn 4.19.0 with node-modules,
+Nx/devkit 24.0.7, TypeScript 6.0.3, CLI/schematics 12.0.13 and Nest 12.7.3.
+The published 0.2.0 plugin rejected the aligned ESM host on an init dry run.
+The packed candidate accepted it. The packed sub-app scenario adds a Node member
+to an Express owner and checks initialization, source preservation, Nx builds,
+actual HTTP requests and the generated tests. Keep 12.3.0 owner coverage and
+the frozen 12.5.0 application lanes. Run the affected cases when updating
+managed dependencies or the resolver. Other eligible combinations remain unverified.
 
 The plugin pins schematics **12.0.13** and Angular Devkit **22.2.6**. Native
 12.0.13 supplies Vite 8 path resolution, the CommonJS `void bootstrap()` fix and

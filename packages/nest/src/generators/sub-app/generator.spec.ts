@@ -432,9 +432,9 @@ describe.each([
         assert.deepEqual(snapshotNxTree(tree),before);
       }
       const originalResolver=local('./dist/utils/installed-nest-package').installedNestPackageResolver;
-      local('./dist/utils/installed-nest-package').installedNestPackageResolver=()=> (path,name)=>({version:'12.1.2',path});
+      local('./dist/utils/installed-nest-package').installedNestPackageResolver=()=> (path,name)=>({version:name==='@nestjs/core'?'12.5.0':'12.1.2',path});
       let before=snapshotNxTree(tree);
-      await assert.rejects(subAppGenerator(tree,{name:'worker',platform:'${platform}',skipInstall:true}),/12.1.2 instead of 12.3.0/);
+      await assert.rejects(subAppGenerator(tree,{name:'worker',platform:'${platform}',skipInstall:true}),/12.1.2 instead of 12.5.0/);
       assert.deepEqual(snapshotNxTree(tree),before);
       local('./dist/utils/installed-nest-package').installedNestPackageResolver=originalResolver;
       const setup=local('./dist/utils/setup-vitest');

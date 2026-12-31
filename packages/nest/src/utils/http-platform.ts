@@ -3,6 +3,7 @@
 export const httpPlatforms = {
   node: {
     packageName: '@nestjs/platform-node',
+    runtime: '>=12.3.0 <13',
     adapter: 'NodeAdapter',
     application: 'NestNodeApplication',
     label: 'Node',
@@ -10,6 +11,7 @@ export const httpPlatforms = {
   },
   express: {
     packageName: '@nestjs/platform-express',
+    runtime: '>=12.0.1 <13',
     adapter: 'ExpressAdapter',
     application: 'NestExpressApplication',
     label: 'Express',
@@ -17,6 +19,7 @@ export const httpPlatforms = {
   },
   fastify: {
     packageName: '@nestjs/platform-fastify',
+    runtime: '>=12.0.1 <13',
     adapter: 'FastifyAdapter',
     application: 'NestFastifyApplication',
     label: 'Fastify',
@@ -29,10 +32,3 @@ export type HttpPlatform = keyof typeof httpPlatforms;
 export function isHttpPlatform(value: unknown): value is HttpPlatform {
   return value === 'node' || value === 'express' || value === 'fastify';
 }
-
-/** Exact audited runtime set; rebaseline separately from adding a selection. */
-export const httpRuntimeVersion = '12.5.0';
-export const httpRuntimeVersions = ['12.3.0', httpRuntimeVersion] as const;
-export type HttpRuntimeVersion = (typeof httpRuntimeVersions)[number];
-export const httpRuntimeRange = httpRuntimeVersions.join(' || ');
-export const httpSchematicVersion = '12.0.13';

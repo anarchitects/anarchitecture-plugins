@@ -16,6 +16,14 @@ remains native Nest generation. #509 adds independent Fastify applications and
 #622 adds Fastify members below. Runtime rebaselining, defaults, production
 certification and releases retain their separate gates.
 
+## Current host selection (#703)
+
+The exact sets below record the original audit and its subsequent baseline
+update. The [current compatibility rules](nest-http-consumer-matrix.md#version-and-selection-boundaries)
+replace the initial admission list. The plugin preserves an eligible installed
+owner and uses a managed baseline only for fresh explicit applications.
+The bootstrap, generated tests and native default contract still apply.
+
 ## Evidence and version boundaries
 
 The reproducible [audit runner](../../tools/testing/nest-adapters/audit.cjs) and

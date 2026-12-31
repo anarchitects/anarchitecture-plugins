@@ -3,12 +3,8 @@ import * as ts from 'typescript';
 import { satisfies } from 'semver';
 import type { TreeSnapshot } from './tree-snapshot';
 import { missingNativeToolPeers } from '../utils/native-tool-peers';
-import {
-  httpPlatforms,
-  httpRuntimeVersion,
-  httpSchematicVersion,
-  type HttpPlatform,
-} from '../utils/http-platform';
+import { httpSchematicVersion, freshHttpRuntime } from '../utils/http-baseline';
+import { httpPlatforms, type HttpPlatform } from '../utils/http-platform';
 
 function nodes<T extends ts.Node>(
   source: ts.Node,
@@ -303,6 +299,7 @@ export function transformHttpApplication(
     throw new Error(
       `${label} application generation requires audited @nestjs/schematics ${httpSchematicVersion}; found ${schematicVersion}. Reinstall the plugin's pinned dependencies.`
     );
+  const httpRuntimeVersion = freshHttpRuntime(platform);
   const manifestPath = `${root}/package.json`;
   const bytes = snapshot.get(manifestPath);
   if (!bytes)

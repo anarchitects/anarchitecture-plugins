@@ -13,7 +13,6 @@ import {
   httpPlatforms,
   isHttpPlatform,
   type HttpPlatform,
-  type HttpRuntimeVersion,
 } from '../utils/http-platform';
 import {
   applySnapshot,
@@ -27,7 +26,7 @@ export interface RunNestSchematicOptions {
   /** Bounded overlay for HTTP applications/members, not a general rewrite hook. */
   httpPlatform?: HttpPlatform;
   /** Installed and validated owner runtime; never upgrade an existing owner. */
-  httpRuntimeVersion?: HttpRuntimeVersion;
+  httpRuntimeVersion?: string;
   schematic: string;
   options: Record<string, unknown>;
   /** Preview changes without even mutating the supplied Nx Tree. */
