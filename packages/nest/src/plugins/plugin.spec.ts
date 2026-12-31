@@ -171,6 +171,77 @@ describe('Nest project discovery', () => {
     }
   );
 
+  it.each([
+    { builder: 'swc' },
+    { builder: { type: 'webpack' } },
+    { builder: 'rspack' },
+    { webpack: true },
+  ])('lets Nx hash optional build tools for %j', async (compilerOptions) => {
+    write('nest-cli.json', { compilerOptions });
+    write('package.json');
+    const [[, { projects }]] = await createNodesV2[1](
+      ['nest-cli.json'],
+      { buildTargetName: 'compile' },
+      context
+    );
+    expect(projects?.['.'].targets?.compile).toMatchObject({
+      command: 'nest build',
+      cache: true,
+      inputs: [
+        'default',
+        '^default',
+        '{workspaceRoot}/tsconfig.json',
+        '{workspaceRoot}/tsconfig.base.json',
+      ],
+    });
+  });
+
+  it.each([
+    { owner: 'swc', override: 'tsc' },
+    { owner: 'tsc', override: 'rspack' },
+  ])(
+    'hashes dependencies for a $owner owner and a $override member override',
+    async ({ owner, override }) => {
+      const member = { type: 'application', root: 'apps/api' };
+      write('nest-cli.json', {
+        monorepo: true,
+        compilerOptions: { builder: owner },
+        projects: {
+          api: member,
+          worker: {
+            ...member,
+            root: 'apps/worker',
+            compilerOptions: { builder: { type: override } },
+          },
+        },
+      });
+      write('package.json');
+      write('apps/api/project.json');
+      write('apps/worker/project.json');
+      const [[, { projects }]] = await createNodesV2[1](
+        ['nest-cli.json'],
+        undefined,
+        context
+      );
+      for (const [root, builder] of Object.entries({
+        '.': owner,
+        'apps/api': owner,
+        'apps/worker': override,
+      })) {
+        const inputs = projects?.[root].targets?.build.inputs;
+        if (builder === 'tsc') {
+          expect(inputs).toContainEqual({
+            externalDependencies: ['@nestjs/cli'],
+          });
+        } else {
+          expect(inputs).not.toContainEqual(
+            expect.objectContaining({ externalDependencies: expect.anything() })
+          );
+        }
+      }
+    }
+  );
+
   it('ignores configs without a sibling manifest, even when a parent has one', async () => {
     write('package.json', { name: 'workspace' });
     write('tools/nest-cli.json');
