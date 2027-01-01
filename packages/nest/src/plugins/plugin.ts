@@ -4,6 +4,7 @@ import { createNodesFromFiles, type CreateNodes } from '@nx/devkit';
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { createNestBuildTarget } from '../utils/build-target';
+import { ciFile, httpCiProject } from '../utils/http-ci';
 import { readProjectSettings } from '../utils/project-settings';
 import { readBuildOutputs } from '../utils/read-build-outputs';
 import { createNestStartTarget } from '../utils/start-target';
@@ -21,10 +22,12 @@ export interface NestPluginOptions {
 }
 
 export const createNodes: CreateNodes<NestPluginOptions> = [
-  '**/nest-cli.json',
+  `**/{nest-cli.json,${ciFile},*.e2e-spec.ts}`,
   async (configFiles, options, context) => {
+    const tracked = new Set(configFiles);
     const projectConfigFiles = configFiles
       .filter((configFile) => {
+        if (configFile.endsWith('/' + ciFile)) return true;
         const projectRoot = getNestProjectRoot(configFile);
         if (projectRoot === undefined) return false;
 
@@ -42,6 +45,8 @@ export const createNodes: CreateNodes<NestPluginOptions> = [
 
     return createNodesFromFiles(
       (configFile) => {
+        if (configFile.endsWith('/' + ciFile))
+          return httpCiProject(context.workspaceRoot, configFile, tracked);
         const projectRoot = getNestProjectRoot(configFile);
         if (projectRoot === undefined) return {};
         const buildTargetName = options?.buildTargetName ?? 'build';

@@ -156,6 +156,10 @@
       "type": "string",
       "description": "Workspace-relative E2E directory. Defaults to the application directory with -e2e appended."
     },
+    "e2eCi": {
+      "type": "boolean",
+      "description": "With separate projects, opt into cacheable, isolated per-spec e2e-ci tasks for deterministic HTTP tests."
+    },
     "e2eTestRunner": {
       "type": "string",
       "enum": ["vitest", "jest"],

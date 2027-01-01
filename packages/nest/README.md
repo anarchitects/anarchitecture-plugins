@@ -197,8 +197,10 @@ specs. `--no-spec` alone retains Nest behavior and conflicts with `separate`.
 The sibling uses Vitest for ESM or Jest for CommonJS independently of
 `--unitTestRunner`. Override with `--e2eTestRunner=vitest` or
 `--e2eTestRunner=jest`. Declare and install the chosen runner (Vitest 4 or 5,
-Jest 30) in the app or workspace. The standard templates already declare their
-respective runner. No extra Nx test plugin or app script is needed.
+Jest 30) and `@types/node` in the app or workspace. For Jest, include
+`ts-jest` and `@types/jest` as in the Nest CommonJS template. The standard
+templates already declare their respective tools. No extra Nx test plugin
+or app script is needed.
 
 ```sh
 yarn nx run api:test:e2e
@@ -206,10 +208,20 @@ yarn nx run api-e2e:e2e
 yarn nx affected -t e2e --base=origin/main --head=HEAD
 ```
 
-Edit `src/app.http.mjs` or `src/app.http.cjs` in the sibling to check your
-endpoint. The example expects `GET /` to return `Hello World!`. Use
-`process.env.NEST_E2E_URL` for the origin. Keep the `.http` naming and
-`suite.config` files so native test patterns and Nx unit plugins leave these tests alone.
+Both projects follow the [Nest testing convention](https://docs.nestjs.com/fundamentals/testing#end-to-end-testing).
+Use the app's `test/app.e2e-spec.ts` for in-process tests with a Nest testing
+module, provider overrides and Supertest. Use the sibling's
+`test/app.e2e-spec.ts` for real HTTP requests to the compiled app. The sample
+expects `GET /` to return `Hello World!`. Adjust it for your routes.
+
+Add sibling specs under `test/**/*.e2e-spec.ts`. Import `appUrl` from
+`test/support/http.ts` to resolve paths against `NEST_E2E_URL`. The executor
+starts one app per invocation and shares its origin with all specs in that
+run. Keep mutable test data isolated between parallel tests. Run the Nx target
+so the origin is available. The sibling's `tsconfig.json` scopes editor types
+to the selected runner. Check them with `yarn tsc -p apps/api-e2e` for the
+default location. The executor selects `vitest.e2e.config.ts` or
+`jest.e2e.config.cjs` explicitly to avoid inferring a second unit-test target.
 
 The explicit `e2e` target records the app, runner and inferred build prerequisite.
 The project dependency selects the suite when the app changes. A test-only
@@ -218,6 +230,16 @@ Nx schedules `compile`. The executor launches the compiled entry directly so
 `serve` stays an independent, uncached continuous command and no second
 compiler writes to the same output. The live test always runs uncached.
 Schedule it on a regular CI runner outside [Nx distributed execution](https://nx.dev/docs/reference/project-configuration#cache).
+Use the Nest plugin's opt-in split tasks below for distributed CI. Mapping the
+suite directly to an Nx Vitest or Jest target would skip the HTTP bootstrap.
+
+**Upgrading a 0.2.2 sibling** is optional. Its `suite.config.mjs` and
+`src/**/*.http.mjs` (or Jest `.cjs` equivalents) continue to run. Repeating
+generation preserves that layout. To switch, move the entire sibling outside
+the workspace as a backup, rerun `e2e-project` with the original options and
+port your assertions and runner customizations into the new files. Keep only
+one runner configuration. Run both targets above before discarding the backup.
+To undo the migration, move the new sibling aside and restore the old directory.
 
 Use an independent app below the workspace root with a local package,
 Nest-managed build and start targets, and one compiled entry under the local
@@ -241,6 +263,52 @@ creates the app together with its tests. In `@nx/node` 23.2.0 and 24.2.1 the
 standalone E2E generator is internal. Its lifecycle assumptions include
 `serve` and port-based cleanup. This plugin uses public Nx project configuration
 to support existing apps, custom target names and process-owned cleanup.
+
+#### Distribute reproducible HTTP tests
+
+Use `--e2eCi` only when replaying a successful result is safe. Each spec must
+run independently against a local app with controlled test data. Keep tests
+that need live services, credentials, shared databases or a fresh result on
+the uncached `e2e` path. For a small suite a single startup may be faster.
+
+```sh
+# New app
+yarn nx g @anarchitects/nest:application api --directory=apps/api --e2eProject=separate --e2eCi
+
+# Alternatively, add to an existing app or enable an existing typed sibling
+yarn nx g @anarchitects/nest:e2e-project --project=api --e2eCi
+
+yarn nx show project api-e2e
+yarn nx run api-e2e:e2e-ci --parallel=2
+yarn nx run api-e2e:e2e-ci--test/app.e2e-spec.ts
+```
+
+Keep the original directory and runner options when enabling an existing
+sibling. Migrate a 0.2.2 sibling first. The generator adds
+`nest-e2e-ci.json` with `{ "cache": true, "env": [] }`. Include the file and
+all sibling specs in the Nest plugin's scope. Commit them and keep the
+generated runner selection intact. Use portable paths without symlinks or
+glob characters. The plugin infers one task per `test/**/*.e2e-spec.ts`
+and an `e2e-ci` target that depends on those tasks. Reserve those names for
+Nest. No Cloud connection or CI workflow is created.
+
+Each task depends on the same cacheable app build. It starts the compiled
+app on its own loopback port and runs just its spec. Put temporary data in
+Node's `tmpdir()`, which is unique per attempt and removed at teardown.
+The child processes run with `NODE_ENV=test`, `TZ=UTC`, `CI=true`, isolated
+home and temporary directories, and basic system paths. To pass a non-secret
+setting, list its name in `env`, for example `["NEST_E2E_INPUT_MODE"]`.
+Keep secrets out of configuration files, application logs and test output.
+The app and runner can still read files, including local environment files.
+
+Nx hashes the declared environment settings, Node version, OS, architecture,
+workspace settings and lockfiles, sibling files, dependency inputs and build
+outputs. A sibling edit conservatively invalidates all its split results.
+Keep shared setup and test data in tracked inputs. On a workspace already
+using Nx Agents, select `yarn nx affected -t e2e-ci` in the distributed run.
+Check the task graph, agent placement and cache hits in your workspace.
+To disable splitting, remove `nest-e2e-ci.json` and the CI selection. The
+original `e2e` target continues to work.
 
 ### Select Nx Vitest for a new ESM app
 

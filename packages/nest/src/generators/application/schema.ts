@@ -7,6 +7,7 @@ export interface ApplicationGeneratorSchema {
   typescriptProject?: 'standalone' | 'solution';
   e2eProject?: 'native' | 'separate';
   e2eDirectory?: string;
+  e2eCi?: boolean;
   e2eTestRunner?: 'vitest' | 'jest';
   unitTestRunner?: 'native' | 'vitest';
   vitestSharedConfig?: string;

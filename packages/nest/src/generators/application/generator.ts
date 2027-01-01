@@ -66,18 +66,20 @@ export async function applicationGenerator(
   const {
     e2eProject = 'native',
     e2eDirectory,
+    e2eCi,
     e2eTestRunner,
     ...app
   } = options;
   if (
     e2eProject === 'native' &&
+    !e2eCi &&
     e2eDirectory === undefined &&
     e2eTestRunner === undefined
   )
     return generateApplication(tree, app);
   if (e2eProject !== 'separate')
     throw new Error(
-      'Use --e2eProject=separate with --e2eDirectory or --e2eTestRunner.'
+      'Use --e2eProject=separate with --e2eDirectory, --e2eCi or --e2eTestRunner.'
     );
   if (
     app.spec === false ||
@@ -93,7 +95,7 @@ export async function applicationGenerator(
     const install = await generateApplication(staged, app);
     configureE2eProject(
       staged,
-      { project: name, e2eDirectory, e2eTestRunner },
+      { project: name, e2eDirectory, e2eTestRunner, e2eCi },
       root
     );
     return install;

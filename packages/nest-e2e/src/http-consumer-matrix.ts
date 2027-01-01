@@ -185,9 +185,11 @@ export function httpConsumerMatrix(
           'g',
           '@anarchitects/nest:e2e-project',
           '--project=api',
+          '--e2eCi',
           '--no-interactive',
         ]);
         run(['nx', 'run', 'api-e2e:e2e']);
+        run(['nx', 'run', 'api-e2e:e2e-ci']);
         rmSync(join(root, 'packages/api-e2e'), { recursive: true });
       }
 

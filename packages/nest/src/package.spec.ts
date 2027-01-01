@@ -83,6 +83,47 @@ describe('published Nest plugin', () => {
     if (consumerRoot) rmSync(consumerRoot, { recursive: true, force: true });
   });
 
+  it('stops the HTTP listener and runner when a task is cancelled', async () => {
+    const cwd = mkdtempSync(join(consumerRoot, 'cancel-'));
+    writeFileSync(join(cwd, 'vitest.e2e.config.ts'), 'export default {};');
+    writeFileSync(
+      join(cwd, 'server.cjs'),
+      "require('node:http').createServer().listen(0);"
+    );
+    writeFileSync(
+      join(cwd, 'runner.cjs'),
+      `require('node:fs').writeFileSync('ready', process.env.NEST_E2E_URL);
+       setTimeout(() => process.exit(1), 10000);`
+    );
+    // Deliver the signal only to an isolated executor, including on Windows.
+    const url = execFileSync(
+      process.execPath,
+      [
+        '-e',
+        `const { runHttpSuite } = require(process.argv[1]);
+         const fs = require('node:fs');
+         const directory = process.cwd();
+         const timer = setInterval(() => {
+           if (fs.existsSync('ready')) {
+             clearInterval(timer);
+             process.emit('SIGTERM');
+           }
+         }, 20);
+         runHttpSuite({
+           entry: 'server.cjs', appRoot: directory, directory,
+           runner: 'vitest', bin: 'runner.cjs', startupTimeout: 5000
+         }).then(() => process.exitCode = 1, (error) => {
+           if (!/HTTP E2E interrupted/.test(error.message)) throw error;
+           process.stdout.write(fs.readFileSync('ready'));
+         }).finally(() => clearInterval(timer));`,
+        join(installedPackage, 'dist/utils/http-e2e.js'),
+      ],
+      { cwd, encoding: 'utf8', timeout: 9000 }
+    );
+    expect(url).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/);
+    await expect(fetch(url)).rejects.toThrow();
+  }, 12_000);
+
   it('checks the recorded native owner and members through the packed Nx entry points', () => {
     const workspace = mkdtempSync(join(tmpdir(), 'nx-nest-ownership-'));
     const fixture = JSON.parse(
