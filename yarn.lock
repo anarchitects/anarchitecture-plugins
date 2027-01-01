@@ -8314,6 +8314,12 @@ __metadata:
   languageName: node
   linkType: hard
 
+"api-e2e@workspace:packages/api-e2e":
+  version: 0.0.0-use.local
+  resolution: "api-e2e@workspace:packages/api-e2e"
+  languageName: unknown
+  linkType: soft
+
 "api@workspace:packages/api":
   version: 0.0.0-use.local
   resolution: "api@workspace:packages/api"
