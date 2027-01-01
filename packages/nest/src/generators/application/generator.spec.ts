@@ -98,6 +98,7 @@ describe('native Nest application generator', () => {
     const {
       skipInstall,
       e2eProject,
+      e2eCi,
       e2eTestRunner,
       e2eDirectory,
       platform,
@@ -110,6 +111,7 @@ describe('native Nest application generator', () => {
     } = wrapper.properties;
     expect(e2eProject.enum).toEqual(['native', 'separate']);
     expect(e2eProject.default).toBeUndefined();
+    expect(e2eCi.type).toBe('boolean');
     expect(e2eTestRunner.enum).toEqual(['vitest', 'jest']);
     expect(e2eDirectory.type).toBe('string');
     expect(typescriptProject.enum).toEqual(['standalone', 'solution']);
@@ -134,6 +136,7 @@ describe('native Nest application generator', () => {
       const separate = {...app,e2eProject:'separate'};
       const before=snapshotNxTree(tree);
       await assert.rejects(applicationGenerator(tree,{...app,e2eDirectory:'checks'}),/separate/);
+      await assert.rejects(applicationGenerator(tree,{...app,e2eCi:true}),/separate/);
       await assert.rejects(applicationGenerator(tree,{...app,e2eTestRunner:'jest'}),/separate/);
       await assert.rejects(applicationGenerator(tree,{...separate,spec:false}),/no-spec/);
       await assert.rejects(applicationGenerator(tree,{...separate,e2eTestRunner:'jest',type:'esm'}),/Declare jest/);

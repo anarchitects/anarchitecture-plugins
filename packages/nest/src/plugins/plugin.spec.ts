@@ -382,12 +382,38 @@ describe('Nest project discovery', () => {
     write('apps/web/package.json', { name: 'web' });
     write('apps/web/tsconfig.json');
 
-    expect(createNodesV2[0]).toBe('**/nest-cli.json');
+    expect(createNodesV2[0]).toBe(
+      '**/{nest-cli.json,nest-e2e-ci.json,*.e2e-spec.ts}'
+    );
     expect(createNodes).toBe(createNodesV2);
     expect(
       await createNodesV2[1](['apps/web/tsconfig.json'], undefined, context)
     ).toEqual([]);
     expect(await createNodesV2[1]([], undefined, context)).toEqual([]);
+  });
+
+  it('refuses ignored specs, unsafe environment names and conflicting task owners', async () => {
+    const root = 'apps/api-e2e';
+    const marker = root + '/nest-e2e-ci.json';
+    const file = root + '/test/app.e2e-spec.ts';
+    const suite = { executor: '@anarchitects/nest:e2e', cache: false };
+    const config = { sourceRoot: root + '/test', targets: { e2e: suite } };
+    write(root + '/project.json', config);
+    write(marker, { cache: true, env: [] });
+    write(file);
+    const discover = (files: string[]) =>
+      createNodesV2[1](files, undefined, context);
+    expect(await discover([file])).toEqual([]);
+    await expect(discover([marker])).rejects.toThrow();
+    write(marker, { cache: true, env: ['NX_CLOUD_ACCESS_TOKEN'] });
+    await expect(discover([marker, file])).rejects.toThrow();
+    write(marker, { cache: true, env: [] });
+    await expect(discover([marker, file])).resolves.toHaveLength(1);
+    write(root + '/project.json', {
+      ...config,
+      targets: { e2e: suite, 'e2e-ci': { command: 'other' } },
+    });
+    await expect(discover([marker, file])).rejects.toThrow();
   });
 
   it('is deterministic, leaves files and inputs unchanged, and executes no processes', async () => {

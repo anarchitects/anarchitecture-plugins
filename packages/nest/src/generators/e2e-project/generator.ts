@@ -8,17 +8,22 @@ import {
 } from '@nx/devkit';
 import { minimatch } from 'minimatch';
 import { lstatSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, posix } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { intersects, validRange } from 'semver';
 import { treePath } from '../../generation-adapter/tree-snapshot';
-import { nestLifecycleTargets } from '../../utils/plugin-registration';
-import { runnerRanges, type Runner } from '../../utils/http-e2e';
+import {
+  nestLifecycleTargets,
+  scopedNestOptions,
+} from '../../utils/plugin-registration';
+import { ciFile, readCiInputs } from '../../utils/http-ci';
+import { httpConfigs, runnerRanges, type Runner } from '../../utils/http-e2e';
 
 interface Options {
   project: string;
   e2eDirectory?: string;
   e2eTestRunner?: Runner;
+  e2eCi?: boolean;
 }
 
 export default async function e2eProjectGenerator(
@@ -126,15 +131,34 @@ function resolveApplication(
   return { build, runner };
 }
 
-function checkTargetDefaults(tree: Tree, name: string, directory: string) {
+function checkTargetDefaults(
+  tree: Tree,
+  name: string,
+  directory: string,
+  ci: boolean
+) {
   const nx = readNxJson(tree);
   for (const [pattern, value] of Object.entries(nx?.targetDefaults ?? {})) {
-    if (pattern !== executor && !minimatch('e2e', pattern, { nonegate: true }))
+    const split =
+      ci &&
+      (pattern === executor ||
+        ['e2e-ci', 'e2e-ci--test/app.e2e-spec.ts'].some((target) =>
+          minimatch(target, pattern, { nonegate: true })
+        ));
+    if (
+      !split &&
+      pattern !== executor &&
+      !minimatch('e2e', pattern, { nonegate: true })
+    )
       continue;
     for (const defaults of Array.isArray(value) ? value : [value]) {
       const filter = defaults.filter;
       if (
-        filter?.plugin ||
+        (filter?.plugin &&
+          (!split ||
+            !['@anarchitects/nest', '@anarchitects/nest/plugin'].includes(
+              filter.plugin
+            ))) ||
         (filter?.executor && filter.executor !== executor) ||
         (filter?.projects?.length &&
           filter.projects.every(
@@ -144,6 +168,7 @@ function checkTargetDefaults(tree: Tree, name: string, directory: string) {
         continue;
       if (
         defaults.dependsOn?.length ||
+        (split && (defaults.inputs || defaults.cache === false)) ||
         defaults.continuous ||
         defaults.outputs?.length ||
         defaults.command ||
@@ -168,7 +193,7 @@ export function configureE2eProject(
   const { build, runner } = resolveApplication(tree, root, options);
   const name = project + '-e2e';
   const directory = treePath(e2eDirectory ?? root + '-e2e').replace(/\/$/, '');
-  checkTargetDefaults(tree, name, directory);
+  checkTargetDefaults(tree, name, directory, !!options.e2eCi);
   checkPath(tree, directory);
   const dest = directory.toLowerCase();
   const conflict = () =>
@@ -193,7 +218,7 @@ export function configureE2eProject(
   const config = {
     name,
     projectType: 'application',
-    sourceRoot: directory + '/src',
+    sourceRoot: directory + '/test',
     implicitDependencies: [project],
     targets: {
       e2e: {
@@ -204,44 +229,111 @@ export function configureE2eProject(
       },
     },
   };
-  const vitest = runner === 'vitest';
-  const extension = vitest ? 'mjs' : 'cjs';
   const file = directory + '/project.json';
-  const settings = directory + '/suite.config.' + extension;
-  const suite = directory + '/src/app.http.' + extension;
+  const { typed, legacy } = httpConfigs[runner];
+  const settings = directory + '/' + typed;
+  const previous = directory + '/' + legacy;
+  const marker = directory + '/' + ciFile;
+  function enableCi() {
+    if (!options.e2eCi) return;
+    const plugins = readNxJson(tree)?.plugins ?? [];
+    if (
+      ![marker, directory + '/test/app.e2e-spec.ts'].every(
+        (file) => [...scopedNestOptions(plugins, file)].length
+      )
+    )
+      throw new Error(
+        `Include ${marker} and sibling specs in the Nest plugin scope for --e2eCi.`
+      );
+    if (tree.exists(marker)) {
+      readCiInputs(readJson(tree, marker));
+      return;
+    }
+    writeJson(tree, marker, { cache: true, env: [] });
+  }
   if (
     tree.exists(directory) ||
     lstatSync(join(tree.root, directory), { throwIfNoEntry: false })
   ) {
-    if (
-      tree.isFile(file) &&
-      isDeepStrictEqual(readJson(tree, file), config) &&
-      tree.isFile(settings) &&
-      tree.isFile(suite)
-    )
-      return;
+    if (tree.isFile(file) && tree.isFile(settings) !== tree.isFile(previous)) {
+      // The sample may have been renamed or replaced. Never regenerate it.
+      const expected = tree.isFile(settings)
+        ? config
+        : { ...config, sourceRoot: directory + '/src' };
+      if (isDeepStrictEqual(readJson(tree, file), expected)) {
+        if (options.e2eCi && tree.isFile(previous))
+          throw new Error(
+            'Migrate the legacy HTTP suite before enabling --e2eCi.'
+          );
+        return enableCi();
+      }
+    }
     throw conflict();
   }
+  enableCi();
   writeJson(tree, file, config);
-  // Distinct names keep workspace unit-test plugins and native globs out of this suite.
+  const vitest = runner === 'vitest';
+  const app = posix.relative(directory, root);
+  // The runner and its types may be installed under the app instead of hoisted.
+  const modules = [app, posix.relative(directory, '.')].map(
+    (path) => path + '/node_modules'
+  );
+  writeJson(tree, directory + '/tsconfig.json', {
+    compilerOptions: {
+      target: 'ES2023',
+      module: 'preserve',
+      isolatedModules: true,
+      strict: true,
+      noEmit: true,
+      skipLibCheck: true,
+      types: ['node', vitest ? 'vitest/globals' : 'jest'],
+      typeRoots: modules.flatMap((path) =>
+        vitest ? [path + '/@types', path] : [path + '/@types']
+      ),
+    },
+    include: ['test/**/*.ts'],
+  });
   tree.write(
     settings,
     vitest
       ? `export default {
-  test: { globals: true, environment: 'node', include: ['src/**/*.http.mjs'], pool: 'threads' },
+  test: {
+    globals: true,
+    environment: 'node',
+    include: [process.env.NEST_E2E_SPEC ?? 'test/**/*.e2e-spec.ts'],
+    pool: 'threads',
+  },
 };
 `
-      : `module.exports = {
+      : `const { resolve } = require('node:path');
+const transform = require.resolve('ts-jest', { paths: [resolve(__dirname, ${JSON.stringify(
+          app
+        )})] });
+
+module.exports = {
   testEnvironment: 'node',
-  testMatch: ['<rootDir>/src/**/*.http.cjs'],
-  transform: {},
+  testMatch: ['<rootDir>/test/**/*.e2e-spec.ts'],
+  transform: { '^.+\\\\.ts$': [transform, { tsconfig: '<rootDir>/tsconfig.json' }] },
 };
 `
   );
   tree.write(
-    suite,
-    `test('GET /', async () => {
-  const response = await fetch(process.env.NEST_E2E_URL + '/');
+    directory + '/test/support/http.ts',
+    `export function appUrl(path: string): URL {
+  const origin = process.env.NEST_E2E_URL;
+  if (!origin) throw new Error('Run the HTTP E2E project through Nx.');
+  const url = new URL(path, origin);
+  if (url.origin !== origin) throw new Error('Expected an application path.');
+  return url;
+}
+`
+  );
+  tree.write(
+    directory + '/test/app.e2e-spec.ts',
+    `import { appUrl } from './support/http';
+
+test('GET /', async () => {
+  const response = await fetch(appUrl('/'));
   expect(response.status).toBe(200);
   expect(await response.text()).toBe('Hello World!');
 });

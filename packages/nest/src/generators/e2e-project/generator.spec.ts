@@ -35,9 +35,16 @@ describe('Nest HTTP E2E projects', () => {
       dependsOn: [{ projects: [project], target: 'compile' }],
       options: { project, runner: 'vitest' },
     });
-    tree.write('apps/api-e2e/src/app.http.mjs', 'custom');
+    expect(config.sourceRoot).toBe('apps/api-e2e/test');
+    const sample = 'apps/api-e2e/test/app.e2e-spec.ts';
+    expect(tree.read(sample, 'utf8')).toContain("appUrl('/')");
+    expect(tree.isFile('apps/api-e2e/vitest.e2e.config.ts')).toBe(true);
+    tree.write(sample, 'custom');
     await generate(tree, { project });
-    expect(tree.read('apps/api-e2e/src/app.http.mjs', 'utf8')).toBe('custom');
+    expect(tree.read(sample, 'utf8')).toBe('custom');
+    tree.rename(sample, 'apps/api-e2e/test/custom.e2e-spec.ts');
+    await generate(tree, { project });
+    expect(tree.exists(sample)).toBe(false);
     await expect(
       generate(tree, { project, e2eDirectory: 'other' })
     ).rejects.toThrow(/Cannot add/);
@@ -50,10 +57,50 @@ describe('Nest HTTP E2E projects', () => {
       e2eTestRunner: 'jest',
       e2eDirectory: 'checks/app tests',
     });
-    expect(tree.isFile('checks/app tests/src/app.http.cjs')).toBe(true);
+    expect(tree.isFile('checks/app tests/test/app.e2e-spec.ts')).toBe(true);
+    expect(tree.isFile('checks/app tests/jest.e2e.config.cjs')).toBe(true);
+    expect(
+      readJson(tree, 'checks/app tests/tsconfig.json').compilerOptions.types
+    ).toEqual(['node', 'jest']);
     await expect(
       generate(tree, { project, e2eDirectory: 'checks/app tests' })
     ).rejects.toThrow(/Cannot add/);
+  });
+
+  it('refuses ambiguous legacy and typed configurations', async () => {
+    await generate(tree, { project });
+    tree.write('apps/api-e2e/suite.config.mjs', 'export default {};');
+    await expect(generate(tree, { project })).rejects.toThrow(/Cannot add/);
+  });
+
+  it('only enables split tasks on request and keeps consumer inputs and test edits', async () => {
+    const marker = 'apps/api-e2e/nest-e2e-ci.json';
+    await generate(tree, { project });
+    expect(tree.exists(marker)).toBe(false);
+    tree.write('apps/api-e2e/test/app.e2e-spec.ts', 'custom');
+    await generate(tree, { project, e2eCi: true });
+    expect(readJson(tree, marker)).toEqual({ cache: true, env: [] });
+    writeJson(tree, marker, { cache: true, env: ['NEST_E2E_INPUT_MODE'] });
+    const before = tree.listChanges();
+    await generate(tree, { project, e2eCi: true });
+    await generate(tree, { project });
+    expect(tree.listChanges()).toEqual(before);
+  });
+
+  it('requires a covered CI marker and rejects conflicting defaults before writing', async () => {
+    for (const nx of [
+      { plugins: [{ ...registration, include: ['apps/api/**'] }] },
+      {
+        plugins: [registration],
+        targetDefaults: { 'e2e-ci': { dependsOn: ['serve'] } },
+      },
+    ]) {
+      writeJson(tree, 'nx.json', nx);
+      await expect(generate(tree, { project, e2eCi: true })).rejects.toThrow(
+        /scope|targetDefaults/
+      );
+      expect(tree.exists('apps/api-e2e')).toBe(false);
+    }
   });
 
   it.each([

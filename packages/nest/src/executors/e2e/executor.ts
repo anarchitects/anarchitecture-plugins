@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: MIT
 import { readJsonFile, type ExecutorContext } from '@nx/devkit';
 import { dirname, join, resolve } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
+import {
+  ciFile,
+  ciInputs,
+  ciPrefix,
+  ciSpecs,
+  readCiInputs,
+} from '../../utils/http-ci';
 import { satisfies } from 'semver';
 import {
   bootstrapFile,
@@ -28,13 +36,28 @@ export default async function e2e(
     throw new Error('Run the generated HTTP E2E project through Nx.');
   const suite = projects[context.projectName];
   const target = suite.targets?.[context.targetName];
+  const directory = resolve(context.root, suite.root);
+  const split = context.targetName.startsWith(ciPrefix);
+  let ci;
+  if (split) {
+    const spec = context.targetName.slice(ciPrefix.length);
+    const env = readCiInputs(readJsonFile(join(directory, ciFile)));
+    if (
+      !ciSpecs(directory).includes(spec) ||
+      !isDeepStrictEqual(target?.inputs, ciInputs(env)) ||
+      target?.outputs?.length ||
+      suite.targets?.e2e?.cache !== false
+    )
+      throw new Error('Check the inferred HTTP e2e-ci spec and cache inputs.');
+    ci = { spec, env };
+  }
   const dependency = target?.dependsOn?.[0];
   const lifecycle = nestLifecycleTargets(
     context.nxJsonConfiguration.plugins ?? [],
     app.root
   );
   if (
-    target?.cache !== false ||
+    target?.cache !== split ||
     target.continuous ||
     target.options?.project !== project ||
     target.options?.runner !== runner ||
@@ -56,6 +79,9 @@ export default async function e2e(
       (task?.executor && task.executor !== 'nx:run-commands') ||
       (task?.command ?? task?.options?.command) !== 'nest ' + command ||
       task?.options?.cwd !== app.root ||
+      (split &&
+        command === 'build' &&
+        (!task.cache || !task.outputs?.length)) ||
       (command === 'start' && (!task.continuous || task.cache))
     )
       throw new Error(
@@ -93,7 +119,8 @@ export default async function e2e(
   const success = await runHttpSuite({
     entry: bootstrapFile(absoluteRoot, outDir, nestConfig.entryFile ?? 'main'),
     appRoot: absoluteRoot,
-    directory: resolve(context.root, suite.root),
+    directory,
+    ci,
     bin: resolve(
       dirname(installed.path),
       typeof bin === 'string' ? bin : bin[runner]
