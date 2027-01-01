@@ -4,6 +4,7 @@
   "license": "Apache-2.0",
   "private": true,
   "devDependencies": {
+    "@anarchitects/nest": "https://registry.npmjs.org/@anarchitects/nest/-/nest-0.2.3.tgz",
     "@eslint/js": "10.0.1",
     "@nestjs/cli": "12.0.15",
     "@nestjs/schematics": "12.0.17",

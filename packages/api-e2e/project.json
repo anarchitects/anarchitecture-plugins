@@ -1,0 +1,22 @@
+{
+  "name": "api-e2e",
+  "projectType": "application",
+  "sourceRoot": "packages/api-e2e/test",
+  "implicitDependencies": ["api"],
+  "targets": {
+    "e2e": {
+      "executor": "@anarchitects/nest:e2e",
+      "cache": false,
+      "dependsOn": [
+        {
+          "projects": ["api"],
+          "target": "compile"
+        }
+      ],
+      "options": {
+        "project": "api",
+        "runner": "vitest"
+      }
+    }
+  }
+}

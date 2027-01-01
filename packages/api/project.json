@@ -1,0 +1,5 @@
+{
+  "name": "api",
+  "projectType": "application",
+  "sourceRoot": "packages/api/src"
+}

@@ -82,6 +82,14 @@
       "options": {
         "testTargetName": "test"
       }
+    },
+    {
+      "plugin": "@anarchitects/nest/plugin",
+      "include": ["packages/api/**", "packages/api-e2e/**"],
+      "options": {
+        "buildTargetName": "compile",
+        "startTargetName": "serve"
+      }
     }
   ],
   "release": {
@@ -160,10 +168,26 @@
       "dependsOn": ["^build"]
     },
     "e2e": {
-      "dependsOn": ["^build"]
+      "dependsOn": ["^build"],
+      "filter": {
+        "projects": [
+          "nx-governance-e2e",
+          "nx-js-e2e",
+          "nx-nest-e2e",
+          "nx-typeorm-e2e"
+        ]
+      }
     },
     "e2e-ci": {
-      "dependsOn": ["^build"]
+      "dependsOn": ["^build"],
+      "filter": {
+        "projects": [
+          "nx-governance-e2e",
+          "nx-js-e2e",
+          "nx-nest-e2e",
+          "nx-typeorm-e2e"
+        ]
+      }
     },
     "e2e-ci--src/nest-scenarios/*.spec.ts": {
       "dependsOn": ["^build"]

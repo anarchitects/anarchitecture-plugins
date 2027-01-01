@@ -1,0 +1,18 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "preserve",
+    "isolatedModules": true,
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "types": ["node", "vitest/globals"],
+    "typeRoots": [
+      "../api/node_modules/@types",
+      "../api/node_modules",
+      "../../node_modules/@types",
+      "../../node_modules"
+    ]
+  },
+  "include": ["test/**/*.ts"]
+}
