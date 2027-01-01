@@ -629,14 +629,10 @@ test('GitHub Release recovery needs the bot, exact tag and both approved assets'
   assert.throws(() => assertRelease(release, item, 'different'));
 });
 
-test('reconstruct the approved tree, bind the record to the tag and reject a stale or altered candidate', (t) => {
+function temporaryRepository(t) {
   const cwd = process.cwd();
   const temp = mkdtempSync(join(tmpdir(), 'candidate-'));
   const index = process.env.GIT_INDEX_FILE;
-  const manifest = json('packages/rust/package.json');
-  const dir = join(temp, 'artifacts');
-  const root = 'packages/rust';
-  const file = root + '/package.json';
   t.after(() => {
     process.chdir(cwd);
     if (index) process.env.GIT_INDEX_FILE = index;
@@ -651,6 +647,15 @@ test('reconstruct the approved tree, bind the record to the tag and reject a sta
   git('config', 'commit.gpgsign', 'false');
   git('config', 'tag.gpgsign', 'false');
   git('config', 'core.hooksPath', '/dev/null');
+  return temp;
+}
+
+test('reconstruct the approved tree, bind the record to the tag and reject a stale or altered candidate', (t) => {
+  const manifest = json('packages/rust/package.json');
+  const temp = temporaryRepository(t);
+  const dir = join(temp, 'artifacts');
+  const root = 'packages/rust';
+  const file = root + '/package.json';
   mkdirSync(root, { recursive: true });
   mkdirSync(join(dir, 'package'), { recursive: true });
   writeFileSync(file, JSON.stringify({ ...manifest, version: '0.0.0' }));
@@ -860,7 +865,7 @@ test('a later version on a different channel stops a stale upload', async () => 
   );
 });
 
-test('reuse only successful Main CI for the exact integrated tree and affected range', () => {
+test('reuse only successful Main CI for the exact integrated tree and affected range', (t) => {
   const { sourceCI, sourceOnly } = require('../release/checks.cjs');
   const main = workflow('main');
   const env = main.jobs.checks.steps.find(
@@ -869,7 +874,16 @@ test('reuse only successful Main CI for the exact integrated tree and affected r
   assert.equal(main['run-name'], 'Main CI ' + env.NX_BASE + '..' + env.NX_HEAD);
   assert.equal(env.NX_BASE, '${{ github.event.pull_request.base.sha }}');
   assert.equal(env.NX_HEAD, '${{ github.sha }}');
-  const parent = git('rev-parse', 'HEAD^');
+  // An Nx agent can have only the tested commit. Own the comparison range.
+  temporaryRepository(t);
+  git('commit', '--allow-empty', '-m', 'base');
+  const parent = git('rev-parse', 'HEAD');
+  const lookup = t.mock.fn();
+  assert.equal(sourceCI('HEAD', lookup), undefined);
+  assert.equal(lookup.mock.callCount(), 0);
+  writeFileSync('app.txt', 'integrated change');
+  git('add', 'app.txt');
+  git('commit', '-m', 'integrate change');
   const tree = git('rev-parse', 'HEAD^{tree}');
   const result = {
     display_title: 'Main CI ' + parent + '..' + sha,
