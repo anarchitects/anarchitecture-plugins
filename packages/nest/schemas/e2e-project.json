@@ -1,0 +1,24 @@
+{
+  "$schema": "http://json-schema.org/schema",
+  "$id": "NestE2eProject",
+  "title": "Nest HTTP E2E project",
+  "description": "Add an independent HTTP E2E project for an existing Nest application.",
+  "type": "object",
+  "properties": {
+    "project": {
+      "type": "string",
+      "description": "Name of the independent Nest application."
+    },
+    "e2eDirectory": {
+      "type": "string",
+      "description": "Workspace-relative E2E directory. Defaults to the application directory with -e2e appended."
+    },
+    "e2eTestRunner": {
+      "type": "string",
+      "enum": ["vitest", "jest"],
+      "description": "Use a declared runner. Defaults to Vitest for ESM or Jest for CommonJS."
+    }
+  },
+  "required": ["project"],
+  "additionalProperties": false
+}

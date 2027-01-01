@@ -174,6 +174,23 @@ export function httpConsumerMatrix(
         generated
       );
 
+      // Reuse two installed consumers at the lower Nx and Node boundary.
+      if (
+        laneName === 'node22' &&
+        ((platform === 'fastify' && type === 'esm') ||
+          (platform === 'node' && type === 'cjs'))
+      ) {
+        run([
+          'nx',
+          'g',
+          '@anarchitects/nest:e2e-project',
+          '--project=api',
+          '--no-interactive',
+        ]);
+        run(['nx', 'run', 'api-e2e:e2e']);
+        rmSync(join(root, 'packages/api-e2e'), { recursive: true });
+      }
+
       // Exercise an existing root owner as well as nested package owners. Moving
       // the consumer's native app is an explicit fixture setup, not a generator migration.
       let owner = 'packages/api';

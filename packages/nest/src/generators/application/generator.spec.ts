@@ -97,6 +97,9 @@ describe('native Nest application generator', () => {
     );
     const {
       skipInstall,
+      e2eProject,
+      e2eTestRunner,
+      e2eDirectory,
       platform,
       linter,
       oxlintSharedConfig,
@@ -105,6 +108,10 @@ describe('native Nest application generator', () => {
       typescriptProject,
       ...properties
     } = wrapper.properties;
+    expect(e2eProject.enum).toEqual(['native', 'separate']);
+    expect(e2eProject.default).toBeUndefined();
+    expect(e2eTestRunner.enum).toEqual(['vitest', 'jest']);
+    expect(e2eDirectory.type).toBe('string');
     expect(typescriptProject.enum).toEqual(['standalone', 'solution']);
     expect(typescriptProject.default).toBeUndefined();
     expect(unitTestRunner.enum).toEqual(['native', 'vitest']);
@@ -119,6 +126,20 @@ describe('native Nest application generator', () => {
     expect(platform.default).toBeUndefined();
     expect(properties).toEqual(native.properties);
     expect(wrapper.required).toEqual(native.required);
+  });
+
+  it('rejects conflicting HTTP options and runner or directory conflicts atomically', () => {
+    runApplication(`
+      const app = {name:'api',directory:'apps/api',skipInstall:true};
+      const separate = {...app,e2eProject:'separate'};
+      const before=snapshotNxTree(tree);
+      await assert.rejects(applicationGenerator(tree,{...app,e2eDirectory:'checks'}),/separate/);
+      await assert.rejects(applicationGenerator(tree,{...app,e2eTestRunner:'jest'}),/separate/);
+      await assert.rejects(applicationGenerator(tree,{...separate,spec:false}),/no-spec/);
+      await assert.rejects(applicationGenerator(tree,{...separate,e2eTestRunner:'jest',type:'esm'}),/Declare jest/);
+      await assert.rejects(applicationGenerator(tree,{...separate,e2eDirectory:'apps/api/e2e'}),/Cannot add/);
+      assert.deepEqual(snapshotNxTree(tree),before);
+    `);
   });
 
   it('enrolls a fresh app without writing root references and preserves edits on repeat', () => {

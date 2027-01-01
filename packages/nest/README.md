@@ -168,6 +168,80 @@ To select enrollment for future apps, set `nx.json` → `generators` → `@anarc
 
 For rollback, revert the enrollment changes to the app's two TS configs and its `typescriptProject` metadata in `project.json`. Restore the prior membership in root `tsconfig.json`, preserving unrelated references. Review and remove obsolete app checker outputs, then run `nx sync:check` and rebuild. Running the application generator against an existing standalone app is outside the enrollment workflow. This feature was verified on Nx 24.1.1 with Yarn workspaces. [Enrollment and rollback proof](https://github.com/anarchitects/anarchitecture-plugins/blob/main/docs/audits/nest-646-typescript-enrollment/README.md)
 
+### Test the running application from a separate Nx project
+
+The default `--e2eProject=native` keeps the Nest in-process suite and its
+`test:e2e` script. Use `separate` to **also** exercise the compiled bootstrap,
+HTTP adapter and public routes. Start with one of these alternatives.
+
+```sh
+# New independent app
+yarn nx g @anarchitects/nest:application api --directory=apps/api --e2eProject=separate
+
+# Existing independent app with custom test location
+yarn nx g @anarchitects/nest:e2e-project --project=api --e2eDirectory=checks/api
+```
+
+Both generate `api-e2e`. The default directory is `apps/api-e2e`. Use an
+unused workspace-relative directory outside other projects. Preview with
+`--dry-run`. Repeating the same E2E configuration preserves edits to the test.
+For an existing app use `e2e-project`, which only writes the sibling. Changing
+the directory, runner or build mapping requires reconciling the old project first.
+
+CLI flags override defaults under `generators` in `nx.json` for the selected
+generator. For example, set `"@anarchitects/nest:application": { "e2eProject": "separate" }`
+to opt in across a workspace. On `application`, `--e2eDirectory` and
+`--e2eTestRunner` require `separate`. Use the full TypeScript template with
+specs. `--no-spec` alone retains Nest behavior and conflicts with `separate`.
+
+The sibling uses Vitest for ESM or Jest for CommonJS independently of
+`--unitTestRunner`. Override with `--e2eTestRunner=vitest` or
+`--e2eTestRunner=jest`. Declare and install the chosen runner (Vitest 4 or 5,
+Jest 30) in the app or workspace. The standard templates already declare their
+respective runner. No extra Nx test plugin or app script is needed.
+
+```sh
+yarn nx run api:test:e2e
+yarn nx run api-e2e:e2e
+yarn nx affected -t e2e --base=origin/main --head=HEAD
+```
+
+Edit `src/app.http.mjs` or `src/app.http.cjs` in the sibling to check your
+endpoint. The example expects `GET /` to return `Hello World!`. Use
+`process.env.NEST_E2E_URL` for the origin. Keep the `.http` naming and
+`suite.config` files so native test patterns and Nx unit plugins leave these tests alone.
+
+The explicit `e2e` target records the app, runner and inferred build prerequisite.
+The project dependency selects the suite when the app changes. A test-only
+edit leaves the app build eligible for cache reuse. With `compile` and `serve`,
+Nx schedules `compile`. The executor launches the compiled entry directly so
+`serve` stays an independent, uncached continuous command and no second
+compiler writes to the same output. The live test always runs uncached.
+Schedule it on a regular CI runner outside [Nx distributed execution](https://nx.dev/docs/reference/project-configuration#cache).
+
+Use an independent app below the workspace root with a local package,
+Nest-managed build and start targets, and one compiled entry under the local
+output directory or its `src` subdirectory. A plain HTTP bootstrap must
+honor `process.env.PORT`. In the child process the executor restricts the HTTP
+listener to loopback and requests an OS-assigned port. It waits for the
+listening event (30 seconds by default, configurable via `--startupTimeout`
+in milliseconds) and stops its own processes after success or failure.
+Use isolated test services and credentials. Startup runs real application code.
+Fixed ports, HTTPS, multiple services and native monorepo members need a
+different setup. To roll back, remove the sibling directory and its CI
+selection and undo any workspace defaults you set.
+
+Packed checks cover ESM/Vitest and CommonJS/Jest with Node 24 and Nx 24,
+plus Node 22.22.3 and Nx 23.2.0. The native CommonJS Jest restrictions still
+apply to in-process tests. The Nx 24.0.1 compatibility job exercises custom
+lifecycle names on Linux, macOS and Windows. These are samples of the supported ranges.
+
+The [Nx Node application generator](https://unpkg.com/@nx/node@24.2.1/dist/src/generators/application/application.js)
+creates the app together with its tests. In `@nx/node` 23.2.0 and 24.2.1 the
+standalone E2E generator is internal. Its lifecycle assumptions include
+`serve` and port-based cleanup. This plugin uses public Nx project configuration
+to support existing apps, custom target names and process-owned cleanup.
+
 ### Select Nx Vitest for a new ESM app
 
 For a new independent full TypeScript ESM app, select Nx Vitest on stable Nx
@@ -544,6 +618,8 @@ yarn nx g @anarchitects/nest:application legacy-api --directory=packages/legacy-
 | Option                                                            | Behavior                                                                          |
 | ----------------------------------------------------------------- | --------------------------------------------------------------------------------- |
 | `--type=esm` / `--type=cjs`                                       | ESM with Vitest is the default; CommonJS uses Jest. Both use the native scaffold. |
+| `--e2eProject=separate` / `--e2eProject=native`                   | Add a sibling HTTP project or keep just native testing.                           |
+| `--e2eDirectory` / `--e2eTestRunner`                              | Select the sibling directory and Vitest or Jest.                                  |
 | `--unitTestRunner=vitest` / `--unitTestRunner=native`             | Select Nx Vitest or native scaffold testing.                                      |
 | `--typescriptProject=standalone` / `--typescriptProject=solution` | Select standalone TypeScript or enroll a fresh ESM app in the existing solution.  |
 | `--vitestSharedConfig=<path>`                                     | Workspace-relative shared Vitest unit config module.                              |
@@ -874,6 +950,7 @@ All framework scaffolding follows stable NestJS 12 conventions.
 | Generator                       | Alias    | Purpose                                                     |
 | ------------------------------- | -------- | ----------------------------------------------------------- |
 | `init`                          | —        | Validate Nest versions and register inference.              |
+| `e2e-project`                   | —        | Add a sibling HTTP suite for an independent Nest app.       |
 | `check-ownership-configuration` | —        | Configure a workspace-wide check on one existing project.   |
 | `application`                   | —        | Independent Nest application/package.                       |
 | `sub-app`                       | `app`    | Application member of a native Nest owner.                  |

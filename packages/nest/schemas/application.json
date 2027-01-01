@@ -146,6 +146,20 @@
       "type": "boolean",
       "default": false,
       "description": "Skip the workspace dependency install after generation."
+    },
+    "e2eProject": {
+      "type": "string",
+      "enum": ["native", "separate"],
+      "description": "Keep native tests (default) or also generate an Nx HTTP E2E project."
+    },
+    "e2eDirectory": {
+      "type": "string",
+      "description": "Workspace-relative E2E directory. Defaults to the application directory with -e2e appended."
+    },
+    "e2eTestRunner": {
+      "type": "string",
+      "enum": ["vitest", "jest"],
+      "description": "Use a declared runner. Defaults to Vitest for ESM or Jest for CommonJS."
     }
   },
   "required": ["name"],
