@@ -31,6 +31,8 @@
   "files": [
     "dist",
     "README.md",
+    "LICENSE",
+    "NOTICE",
     "!**/*.tsbuildinfo"
   ],
   "publishConfig": {

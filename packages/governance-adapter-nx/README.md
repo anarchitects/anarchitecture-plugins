@@ -145,6 +145,13 @@ const capabilities = createNxCanonicalCapabilities({
 - Nx / `@nx/devkit`: >=19 and <25, including Nx 24.
 - Uses the public `@anarchitects/governance-core` contracts (`^0.4.7`).
 
+### Nx host dependencies
+
+Declare matching `nx` and `@nx/devkit` versions in your workspace. These are
+peer dependencies so the plugin uses your existing host toolchain. When
+upgrading from a release that installed devkit transitively, add it explicitly
+at your workspace's Nx version before installing this release.
+
 ## FAQ
 
 ### Should workspace users call this package directly?
@@ -169,11 +176,6 @@ missing-domain and missing-layer rules apply.
 
 Copyright © 2026 Optimalist BV and Anarchitects contributors.
 
-Licensed under the Apache License, Version 2.0. See the repository [LICENSE](../../LICENSE) and [NOTICE](../../NOTICE) files.
-
-### Nx host dependencies
-
-Declare matching `nx` and `@nx/devkit` versions in your workspace. These are
-peer dependencies so the plugin uses your existing host toolchain. When
-upgrading from a release that installed devkit transitively, add it explicitly
-at your workspace's Nx version before installing this release.
+This package includes the [Apache License, Version 2.0](https://github.com/anarchitects/anarchitecture-plugins/blob/main/packages/governance-adapter-nx/LICENSE)
+and [notices](https://github.com/anarchitects/anarchitecture-plugins/blob/main/packages/governance-adapter-nx/NOTICE).
+For the installed version, see `LICENSE` and `NOTICE` alongside this README.
