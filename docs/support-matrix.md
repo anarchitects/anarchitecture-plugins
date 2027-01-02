@@ -17,6 +17,24 @@ checks use separate host versions.
 coverage follows the adapter. Neutral governance packages do not acquire an Nx
 peer dependency.
 
+## Governance Foundation
+
+The host, adapter and extension use `@anarchitects/governance-core@^0.4.7`.
+The lockfile selects 0.4.7. Existing Nx peer ranges and project configuration
+stay unchanged. The packed matrix reads a real Nx project graph, checks
+that each installed package resolves the same Core, and verifies that a
+missing scan remains unverified through Core's public architecture API.
+
+Core 0.4.7 selects its bundled Node-API addon on macOS ARM64 with Node
+24.24.0, Node-API 10 and synchronous ESM loading. Other Node configurations
+use bundled WebAssembly. Both use the same Rust operations. Keep WebAssembly
+enabled for the portable path. No platform-specific Nx options are needed.
+On macOS ARM64 with Node 24.24.0, the addon and a separate Core process
+with `--no-addons` produced identical reports for a missing-evidence check.
+Linux and Windows verification for the upgrade remains with native CI.
+
+## Nest
+
 The current Nest development line requires stable Nest CLI `>=12.0.0 <13` and
 Node.js `^22.22.3 || ^24.15.0 || >=26.0.0`. See its
 [compatibility contract](../packages/nest/README.md#compatibility).
@@ -47,15 +65,17 @@ checks but were not exercised in this packed run. Other platforms and package
 managers remain unverified for this combination. Native scaffolding remains
 the default.
 
-**Breaking installation change:** governance, TypeORM, the Nx adapter and JS
-now declare host-owned `nx` / `@nx/devkit` as peers; JS also peers on `@nx/js`.
+## Upgrading from older Nx installations
+
+Governance, TypeORM, the Nx adapter and JS
+declare host-owned `nx` / `@nx/devkit` as peers. JS also peers on `@nx/js`.
 Declare matching versions in the consumer workspace. This prevents silently
 installing a newer devkit underneath an older Nx host.
 
-**Breaking support correction:** governance and TypeORM previously advertised
+Governance and TypeORM previously advertised
 Nx 19.0, but use `createNodesFromFiles` / `createNodesV2`, introduced in Nx 19.2.
-Their minimum is now 19.2.0. Upgrade older hosts before installing the next
-release. This requires release notes and breaking-change version treatment.
+Their minimum remains 19.2.0. Upgrade older hosts first. The standalone
+Governance adapter still supports Nx 19.0 and 19.1.
 
 The [portability and compatibility ADR](adr/adr-plugin-portability-and-compatibility.md)
 sets coverage goals for all plugins. Use the ranges and tested

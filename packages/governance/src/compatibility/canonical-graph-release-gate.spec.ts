@@ -77,7 +77,7 @@ describe('canonical graph epic release gate', () => {
     }
   });
 
-  it('pins governance-core to the current canonical plugin-side version', () => {
+  it('uses the same compatible Foundation Core range on all three surfaces', () => {
     const packagePaths = [
       path.join(repoRoot, 'packages', 'governance', 'package.json'),
       path.join(repoRoot, 'packages', 'governance-adapter-nx', 'package.json'),
@@ -95,7 +95,7 @@ describe('canonical graph epic release gate', () => {
       };
 
       expect(manifest.dependencies?.['@anarchitects/governance-core']).toBe(
-        '0.4.1'
+        '^0.4.7'
       );
     }
   });

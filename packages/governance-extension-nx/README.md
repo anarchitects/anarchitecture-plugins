@@ -15,13 +15,19 @@ Use this package when you want to register Nx-specific rules, metrics, recommend
 
 ## Installation
 
-Install through the host package for normal Nx usage:
+For normal workspace checks, install the Nx host:
 
 ```bash
 yarn nx add @anarchitects/nx-governance
 ```
 
-Direct installation is useful when consuming extension definitions in custom tooling.
+The host does not install this optional extension. For the API below,
+run `yarn add @anarchitects/governance-extension-nx`. To enable it in an
+existing Nx Governance host, register it once:
+
+```bash
+yarn nx g @anarchitects/nx-governance:add-extension @anarchitects/governance-extension-nx
+```
 
 ## Quick Start
 
@@ -82,8 +88,6 @@ flowchart TD
   D[@anarchitects/governance-extension-nx] --> C
 ```
 
-More implementation-oriented architecture notes are available in ../../docs/architecture/governance-plugin-side-packages.md.
-
 ## Responsibilities
 
 This package owns:
@@ -138,8 +142,10 @@ This package has no standalone configuration file format. Configuration is provi
 
 ## Compatibility
 
-- Depends on @anarchitects/governance-core.
-- Intended for composition through @anarchitects/nx-governance in Nx environments.
+- Uses Governance Foundation's public `@anarchitects/governance-core` extension
+  contracts (`^0.4.7`). The extension has no direct Nx peer dependency.
+- The JavaScript host invokes callbacks. Core owns portable evaluation and
+  scoring. Use an Nx workspace inventory for Nx-specific contributions.
 
 ## FAQ
 

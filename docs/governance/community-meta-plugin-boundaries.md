@@ -1,4 +1,4 @@
-# Community, Meta, and Plugin Boundaries
+# Governance Foundation and Nx plugin boundaries
 
 ## Purpose
 
@@ -7,18 +7,12 @@ This repository is the Nx host and composition layer for Governance.
 Use this note as the short boundary reference for current ownership across:
 
 - Meta architecture guidance
-- Community Governance packages
+- Governance Foundation Core and external integrations
 - Nx plugin packages in this repository
 
-It complements, but does not replace:
-
-- the Meta ADR for cooperative enrichment:
-  <https://github.com/anarchitects/anarchitecture-meta/blob/main/adr/0001-cooperative-governance-enrichment.md>
-- the Community Governance boundary issues:
-  - <https://github.com/anarchitects/anarchitecture-community/issues/357>
-  - <https://github.com/anarchitects/anarchitecture-community/issues/371>
-- the plugin-side audit in
-  [`community-contract-alignment-audit.md`](./community-contract-alignment-audit.md)
+The [historical alignment audit](./community-contract-alignment-audit.md)
+predates Foundation ownership. The [distribution decision](../architecture/governance-plugin-side-packages.md)
+covers the current public package paths.
 
 ## Ownership Model
 
@@ -29,7 +23,7 @@ It complements, but does not replace:
 - cooperative enrichment principles
 - repository relationship guidance
 
-### Community Core owns
+### Governance Foundation Core owns
 
 - the canonical governance model
 - canonical profile policy
@@ -37,14 +31,14 @@ It complements, but does not replace:
 - applicability semantics
 - capability concepts
 
-### Community adapters own
+### Adapters own
 
 - source-system discovery
 - extraction and parsing
 - normalization into canonical facts
 - projection into extension-owned expansion contracts
 
-### Community extensions own
+### Extensions own
 
 - technology-specific interpretation
 - technology-specific diagnostics
@@ -71,7 +65,7 @@ Cross-source enrichment is valid and desirable when it happens through:
 
 Examples:
 
-- Nx graph facts may enrich Community TypeScript facts.
+- Nx graph facts may enrich TypeScript facts.
 - Nx graph facts may enrich future Angular facts.
 - Nx graph facts may enrich dbt, GitHub, repository, or other governance facts.
 
@@ -82,7 +76,7 @@ The Nx host must not achieve that enrichment by:
 - importing private extension internals
 - assuming undocumented payload shapes
 - moving ecosystem-specific meaning into Core for convenience
-- embedding technology-specific discovery engines inside Nx plugin code when a Community adapter owns that concern
+- embedding technology-specific discovery engines inside Nx plugin code when another adapter owns that concern
 
 Angular is only a future adapter/extension pattern in this repository context.
 It is not documented here as implemented behavior.
@@ -91,27 +85,27 @@ It is not documented here as implemented behavior.
 
 Keep these layers separate:
 
-- canonical Community profile config
+- canonical Core profile config
 - Nx host runtime config
 - adapter discovery and projection config
 - extension interpretation config
 
 That means:
 
-- canonical Community profiles are not the place for Nx runtime options
+- keep Nx runtime options outside canonical profiles
 - extension activation belongs in `nx.json.governance`
 - Nx runtime rendering preferences belong in Nx runtime config, not canonical policy
 - adapter-specific discovery settings and extension-specific interpretation settings should stay in adapter or extension host surfaces, not in canonical policy
 
 ## Applicability and Ownership Notes
 
-- Canonical ownership semantics are Community-owned.
+- Foundation Core owns canonical ownership semantics.
 - Nx packages may surface ownership evidence, including adapter-local
   CODEOWNERS-derived evidence where supported, but they do not define
   ownership-gap semantics.
-- Missing-domain and missing-layer applicability is Community-owned.
+- Core determines whether missing-domain and missing-layer checks apply.
 - Infrastructure, runtime, or config nodes must not be documented as
-  automatically project-like governance subjects unless Community contracts
+  automatically project-like governance subjects unless Core contracts
   classify them that way.
 
 ## Local Reference Docs

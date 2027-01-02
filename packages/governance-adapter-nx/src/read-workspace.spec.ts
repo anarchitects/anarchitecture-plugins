@@ -128,6 +128,28 @@ describe('read-workspace adapter compatibility', () => {
     });
   });
 
+  it('omits absent Nx metadata without losing explicit falsy values', () => {
+    const graph = {
+      description: undefined,
+      documentation: false,
+      value: null,
+      count: 0,
+    };
+    const { metadata } = resolveProjectTagsAndMetadata(
+      'apps/db',
+      testRoot,
+      [],
+      graph
+    );
+
+    expect(metadata).toStrictEqual({
+      documentation: false,
+      value: null,
+      count: 0,
+    });
+    expect(graph).toHaveProperty('description');
+  });
+
   it('creates a Governance Core-compatible adapter result from a snapshot seam', () => {
     const snapshot: AdapterWorkspaceSnapshot = {
       root: '/workspace',

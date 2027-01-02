@@ -1,6 +1,6 @@
 # Nx Governance Architecture
 
-For the current short boundary reference across Meta, Community, and Plugins,
+For the current short boundary reference across Foundation and Plugins,
 see
 [`../../docs/governance/community-meta-plugin-boundaries.md`](../../docs/governance/community-meta-plugin-boundaries.md).
 
@@ -24,9 +24,9 @@ The deterministic Governance contracts and analysis live in
 Nx executors, generators, Project Crystal inference, runtime profiles,
 artifacts, and output routing.
 
-Community Governance owns governance semantics. Meta owns the broader
-cross-repository cooperative enrichment principles. This package does not act
-as a second governance engine.
+Governance Foundation owns portable semantics. The Nx host calls the public
+Core JavaScript facade, which selects Node-API or WebAssembly for Rust
+operations and retains JavaScript callbacks.
 
 ## 2. Product model
 
@@ -35,23 +35,20 @@ The intended package architecture is:
 - `@anarchitects/nx-governance` as the Nx host/runtime package
 - `@anarchitects/governance-adapter-nx` as the Nx extraction and mapping package
 - `@anarchitects/governance-extension-nx` as the Nx interpretation package
-- community-owned packages such as `@anarchitects/governance-core`,
-  `@anarchitects/governance-cli`, and
-  `@anarchitects/governance-adapter-typescript` /
-  `@anarchitects/governance-extension-typescript` as the owners for portable
-  Core semantics, standalone CLI behavior, and generic TypeScript discovery and
-  interpretation
+- Foundation's `@anarchitects/governance-core` for portable semantics
+- independent CLI and language packages for standalone commands and
+  generic TypeScript discovery and interpretation
 
 This keeps the Nx host focused and prevents it from accumulating Core,
 standalone CLI, generic TypeScript adapter, Angular-, React-, JVM-, or
 .NET-specific runtime logic.
 
-## 3. Meta, Community, and Plugin Relationship
+## 3. Foundation and plugin responsibilities
 
 Meta owns ecosystem-level cooperative enrichment principles across
 repositories.
 
-Community owns the governance semantics and package boundaries:
+The integration separates three responsibilities:
 
 - Core owns the canonical model, canonical profile policy, generic semantics,
   applicability, and capability concepts.
@@ -106,7 +103,7 @@ These belong in extension plugins:
 
 ## 4. Core vs extension responsibilities
 
-Community Core owns:
+Governance Foundation Core owns:
 
 - the canonical governance model
 - canonical profile policy
@@ -159,10 +156,10 @@ registration, stdout/logging, and artifact behavior remain host concerns.
 External system context such as GitHub, Jira, Linear, CI, or framework-specific
 intelligence belongs in adapters or extensions, not in the delivery-impact core.
 
-Community adapters own discovery, parsing, extraction, normalization, and
+Adapters own discovery, parsing, extraction, normalization, and
 projection into extension-owned contracts.
 
-Community extensions own technology-specific interpretation, diagnostics,
+Extensions own technology-specific interpretation, diagnostics,
 rules, signals, metrics, recommendations, and extension-owned contracts.
 
 `@anarchitects/nx-governance` owns:
@@ -238,7 +235,7 @@ This preserves one governance truth while keeping extraction, Core analysis,
 host orchestration, and extension interpretation in separate bounded contexts.
 
 It also means the Nx host must not duplicate TypeScript discovery, adapter
-normalization, or extension interpretation when Community packages already own
+normalization, or extension interpretation when other packages already own
 those responsibilities.
 
 Exception-backed findings already have explicit report shapes in the core
@@ -307,13 +304,13 @@ is the example pattern, not an implemented guarantee in this repository.
 The intended package model is:
 
 - `@anarchitects/nx-governance` as the shared platform
-- a future Community-owned Angular adapter/extension pair for Angular-specific
+- a future Angular integration for Angular-specific
   discovery and interpretation
 - optional Nx-host composition that consumes those public packages
 
 Any future Angular package should contribute Angular-specific interpretation
 through shared contracts. It should not duplicate the governance model,
-scoring pipeline, reporting infrastructure, or Community-owned discovery.
+scoring pipeline, reporting infrastructure, or existing discovery.
 
 This establishes the reference pattern for future ecosystems such as Angular,
 TypeScript, React, Maven, Gradle, and .NET.

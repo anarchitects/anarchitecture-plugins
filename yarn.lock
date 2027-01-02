@@ -9,7 +9,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@anarchitects/governance-adapter-nx@workspace:packages/governance-adapter-nx"
   dependencies:
-    "@anarchitects/governance-core": "npm:0.4.1"
+    "@anarchitects/governance-core": "npm:^0.4.7"
     "@nx/devkit": "npm:24.0.1"
     nx: "npm:24.0.1"
     tslib: "npm:^2.3.0"
@@ -19,10 +19,10 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@anarchitects/governance-core@npm:0.4.1":
-  version: 0.4.1
-  resolution: "@anarchitects/governance-core@npm:0.4.1"
-  checksum: 10c0/1b862f2070e7b316abb40ecc2c970c449ff3bfc5fcffce5d0c9b5dc5ad5f7987a20ec736ce1ce63677c126a9670c311c7d27430b3979070d9416edd010f599f1
+"@anarchitects/governance-core@npm:^0.4.7":
+  version: 0.4.7
+  resolution: "@anarchitects/governance-core@npm:0.4.7"
+  checksum: 10c0/ffbeeed84dfdbc548b3d33aa1062c99a458437868de6746d91612c62cc4d58eff6c118431c870c738718affb65cccfb4e944cef758b020b715b1d29887d3ff49
   languageName: node
   linkType: hard
 
@@ -30,7 +30,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@anarchitects/governance-extension-nx@workspace:packages/governance-extension-nx"
   dependencies:
-    "@anarchitects/governance-core": "npm:0.4.1"
+    "@anarchitects/governance-core": "npm:^0.4.7"
     tslib: "npm:^2.3.0"
   languageName: unknown
   linkType: soft
@@ -70,7 +70,7 @@ __metadata:
   resolution: "@anarchitects/nx-governance@workspace:packages/governance"
   dependencies:
     "@anarchitects/governance-adapter-nx": "npm:0.3.0"
-    "@anarchitects/governance-core": "npm:0.4.1"
+    "@anarchitects/governance-core": "npm:^0.4.7"
     "@nx/devkit": "npm:24.0.1"
     minimatch: "npm:9.0.5"
     nx: "npm:24.0.1"

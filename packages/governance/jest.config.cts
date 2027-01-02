@@ -11,7 +11,7 @@ module.exports = {
   preset: '../../jest.preset.cjs',
   testEnvironment: 'node',
   transform: {
-    '^.+\\.[tj]s$': ['@swc/jest', swcJestConfig],
+    '^.+\\.(?:[tj]s|mjs)$': ['@swc/jest', swcJestConfig],
   },
   transformIgnorePatterns: [
     'node_modules/(?!(?:@anarchitects/governance-core|@anarchitects/governance-adapter-nx)/)',

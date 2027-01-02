@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import {
+  copyFileSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -75,6 +76,17 @@ function write(root, path, value) {
   );
 }
 const read = (root, path) => JSON.parse(readFileSync(join(root, path), 'utf8'));
+
+function checkGovernance(root) {
+  // Resolve the public Node facade and read the real consumer graph outside Jest.
+  const fixture = 'installed-core.mjs';
+  copyFileSync(
+    join(repository, 'packages/governance-e2e/fixtures', fixture),
+    join(root, fixture)
+  );
+  run(process.execPath, [fixture], root);
+}
+
 try {
   const packages = {};
   for (const directory of [
@@ -184,15 +196,7 @@ try {
     const generate = (...args) => nx('generate', ...args, '--no-interactive');
     if (adapterOnly) {
       write(root, 'apps/db/project.json', { name: 'db', root: 'apps/db' });
-      run(
-        process.execPath,
-        [
-          '--input-type=module',
-          '-e',
-          `import assert from 'node:assert/strict'; import {readNxWorkspaceSnapshot} from '@anarchitects/governance-adapter-nx'; await import('@anarchitects/governance-extension-nx'); const snapshot=await readNxWorkspaceSnapshot(); assert(snapshot.projects.some(p=>p.name==='db'));`,
-        ],
-        root
-      );
+      checkGovernance(root);
       console.log(`[Nx ${version}] PASS (adapter/extension only)`);
       continue;
     }
@@ -259,16 +263,7 @@ try {
       '--failOnViolation=false'
     );
     nx('run', 'consumer:typeorm-version');
-    // Read the live graph through the packed adapter, not a mock graph.
-    run(
-      process.execPath,
-      [
-        '--input-type=module',
-        '-e',
-        `import assert from 'node:assert/strict'; import {readNxWorkspaceSnapshot} from '@anarchitects/governance-adapter-nx'; const snapshot=await readNxWorkspaceSnapshot(); assert(snapshot.projects.some(p=>p.name==='db'));`,
-      ],
-      root
-    );
+    checkGovernance(root);
     if (js) {
       console.log(
         `[Nx ${version}] JS secondary entry point and real tsc build`

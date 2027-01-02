@@ -4,6 +4,12 @@
   "include": [],
   "references": [
     {
+      "path": "../governance-extension-nx"
+    },
+    {
+      "path": "../governance-adapter-nx"
+    },
+    {
       "path": "./tsconfig.spec.json"
     }
   ],

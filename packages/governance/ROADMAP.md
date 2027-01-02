@@ -1,16 +1,19 @@
 # Nx Governance Roadmap — Architecture-Aware Host
 
-Status: **current proposed Nx integration plan** (2026-11-19). Historical Nx-only signal/score roadmap replaced; existing functionality is not presumed removed or delivered solely from checklist completion.
+The November 2026 plan below records proposed phases. See the [package
+guide](README.md) for available commands and the [support matrix](../../docs/support-matrix.md)
+for compatible releases.
 
 **Product North Star:** [Community #781](https://github.com/anarchitects/anarchitecture-community/issues/781). Does implemented software still conform to intended approved architecture, how do we know, what changed, and where/in which order should we act?
 
-Nx Governance is the **Nx host and developer-workflow integration** of Community Governance Core, not an independent canonical graph, generic rules engine or alternative to Nx Graph, Conformance/Owners, Polygraph or Nx Cloud.
+Nx Governance connects Governance Foundation to Nx Graph and developer workflows.
+It complements Nx Conformance, Owners and Nx Cloud.
 
 ## Current ownership and technical baseline
 
-- **Community**: `@anarchitects/governance-core` canonical `GovernanceWorkspace` with nodes/relations, evidence/authority/confidence, assessment, metrics and drift; adapters and extensions for TypeScript and dbt. Composed `GovernanceEnvironment` is proposed in [Community #300](https://github.com/anarchitects/anarchitecture-community/issues/300), **not shipped**.
+- **Governance Foundation** owns `@anarchitects/governance-core`, including canonical workspaces, evidence, assessment, metrics and drift. Core 0.4.7 provides composed environment assessment through `@anarchitects/governance-core/architecture`. The plugin does not automatically invoke this API during graph construction.
 - **Community Modeling decision gate**: [#780](https://github.com/anarchitects/anarchitecture-community/issues/780). No unsupported claim of general Foundation external refs or unconditional direct Core → Foundation dependency.
-- **Plugins**: `@anarchitects/nx-governance` hosts Nx-facing discovery, executors and plugin-generated targets, consuming Community contracts; preserves CLI/reporting, legacy flows until intentionally retired and evidence verified.
+- **Plugins** owns Nx discovery, interpretation, executors and inferred targets. Preserve command and reporting compatibility when adopting new Core APIs.
 - **Meta**: [#39](https://github.com/anarchitects/anarchitecture-meta/issues/39) is the measurable product-proof workstream, [#36](https://github.com/anarchitects/anarchitecture-meta/issues/36) coordinates Polygraph feasibility. Project #26 is organization coordination; Project #23 remains Plugins Nx technical roadmap where applicable.
 
 ## Prioritized phases
