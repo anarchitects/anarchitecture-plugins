@@ -118,6 +118,9 @@ export function discover(
           profiles: member.stageBuilds,
         },
         nodeApi: member?.nodeApi ? { pkg, options: member.nodeApi } : undefined,
+        python: member?.python
+          ? { pkg, options: member.python, inferred }
+          : undefined,
         wasm: member?.wasm ? { pkg, options: member.wasm } : undefined,
         selection:
           member?.cacheBuilds &&

@@ -3,7 +3,8 @@
 Use Nx to select, order and run Cargo tasks in an existing workspace.
 The plugin discovers workspace members and local dependencies and infers
 six standard targets per crate. Cargo owns dependency resolution, compilation
-and testing. You can opt into Node-API and browser WASM builds for existing bindings.
+and testing. You can opt into Node-API and browser WASM builds or
+[map a Python distribution](#identify-a-python-distribution) to a PyO3 binding.
 You keep control of binding APIs, packaging and releases.
 
 The plugin has no generators or migrations.
@@ -550,10 +551,11 @@ is off or the current host skips a dependency. Each local pair contributes
 one implicit edge because workspace settings and locks can change resolution
 without changing a member manifest. Check the task schedule separately.
 
-Keep edges from npm or Python distributions to their input projects in
-the distribution's `implicitDependencies` unless you opt into the
-[Node-API tasks](#schedule-binding-tasks) below. Discovery alone adds no
-distribution edge. Keep project edges and task order separate. The following
+Keep explicit distribution edges in `implicitDependencies` unless you use
+[Python discovery](#identify-a-python-distribution),
+[Node-API tasks](#schedule-binding-tasks) or
+[WASM tasks](#schedule-browser-wasm-tasks) to supply them.
+Keep project edges and task order separate. The following
 layouts can all use the same Nx project name `core-native`.
 
 | Layout | Crate root                      | Consumer-owned relationships                                                                                                                      |
@@ -570,6 +572,84 @@ containing it. Declare shared inputs and producer targets explicitly on
 consumer tasks. Use `dependsOn` to wait for each binding build before
 assembly and for assembly before smoke tests. These are ordinary project
 relationships. The plugin supplies no Node-API, WASM or Python packaging.
+
+## Identify a Python distribution
+
+Releases through 0.0.7 do not recognize `python`. Install a
+[local archive](#choose-one-installation-method) of this build. Merge
+the following member into the existing plugin registration in `nx.json`.
+Leave ordinary Cargo and Python projects unconfigured.
+
+```json
+{
+  "plugins": [
+    {
+      "plugin": "@anarchitects/nx-rust",
+      "options": {
+        "members": {
+          "python/native/Cargo.toml": {
+            "projectName": "private-py",
+            "python": {
+              "pyproject": "python/pyproject.toml",
+              "semanticManifest": "core/Cargo.toml",
+              "consumers": ["reader"]
+            }
+          }
+        }
+      }
+    }
+  ]
+}
+```
+
+In this example the Nx project `wheel` owns `python/`. The project
+`reader` uses that distribution. The private PyO3 crate depends on a
+local runtime which in turn depends on the core library. The Python
+project keeps its own name, version and import module.
+
+```toml
+[project]
+name = "Sample_Lib"
+version = "1.2.3"
+
+[build-system]
+requires = ["maturin>=1.9,<2"]
+build-backend = "maturin"
+
+[tool.maturin]
+bindings = "pyo3"
+module-name = "sample._native"
+manifest-path = "native/Cargo.toml"
+```
+
+- Member paths and `python` options start at the Nx root. Maturin resolves
+  `manifest-path` from the directory of `pyproject.toml`. Use
+  `../bindings/py/Cargo.toml` for a sibling binding, updating the member
+  key too. Omit `manifest-path` for a colocated `Cargo.toml`. In that case
+  use the same Nx project for both roles and omit the extra binding name.
+- The member needs `publish = false`, one `cdylib` and a direct normal
+  PyO3 dependency. Cargo resolves aliases and inherited workspace settings.
+  Omit `semanticManifest` for a single direct local normal dependency other
+  than PyO3. To select a deeper crate, include every intermediate member
+  in discovery and give the path to the intended crate.
+- Register one Nx project at the distribution root, for example through
+  `project.json` or a Python plugin. No npm manifest is required there.
+  Keep the Python name unique across selected distributions, including
+  case and punctuation variants. A dynamic version stays unresolved.
+  Inspect `metadata.nxRust.python` on the binding to see the mapping.
+- The distribution depends on the binding unless they share a project.
+  Optional `consumers` names existing Nx projects that depend on the
+  distribution. Omit it for edges already supplied by other tooling.
+  If a cycle is reported, check the direction of your explicit edges.
+  Run `yarn nx show projects --affected --files=python/pyproject.toml`
+  to check that the distribution and reader are selected.
+
+Discovery only reads metadata. It needs the [offline Cargo
+prerequisites](#offline-requirements-and-troubleshooting) and runs no
+Python interpreter or build backend. Keep your existing build, test and
+packaging targets. To roll back, restore the explicit project edges and
+remove `python` or set it to `false`. This leaves Python files, wheel
+metadata and publication channels untouched.
 
 ## Identify a browser WASM binding
 

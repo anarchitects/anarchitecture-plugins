@@ -194,6 +194,7 @@ export function verifyGraph({ root, bin, env, plugin, nx, core, metamodel }) {
   }
   nodeApiDiscovery(isolated, plugin, join(root, 'yarn.lock'));
   wasmDiscovery(isolated, join(root, 'yarn.lock'));
+  pythonDiscovery(isolated('python'), plugin);
   distributions(isolated('nested'), plugin);
   const split = isolated('split', {
     ...env,
@@ -255,6 +256,130 @@ export function verifyGraph({ root, bin, env, plugin, nx, core, metamodel }) {
   assert(owner.targets.verify);
   assert.equal(owner.metadata?.nxRust, undefined);
   if (nx === '24.1.1') boundaries(ws, registration, core, metamodel);
+}
+
+// Use an offline Cargo stand-in, as in the Node-API graph fixture. This
+// exercises resolved identity, aliases and graph selection, never compilation.
+export function pythonDiscovery(ws, plugin) {
+  const { write, graph, affected, cargo } = ws;
+  const section = readFileSync(
+    join(ws.root, 'node_modules', plugin, 'README.md'),
+    'utf8'
+  ).split('## Identify a Python distribution')[1];
+  const registration = JSON.parse(
+    section.split('```json\n')[1].split('\n```')[0]
+  );
+  const original =
+    registration.plugins[0].options.members['python/native/Cargo.toml'];
+  const { pyproject } = original.python;
+  const metadata = section.split('```toml\n')[1].split('\n```')[0];
+  write('core/Cargo.toml', manifest('core-lib'));
+  write('core/src/lib.rs', '');
+  write(
+    'runtime/Cargo.toml',
+    manifest('runtime') + '[dependencies]\ncore-lib = { path = "../core" }\n'
+  );
+  write('runtime/src/lib.rs', '');
+  write('support/Cargo.toml', manifest('pyo3'));
+  write('support/src/lib.rs', '');
+  write('python/project.json', { name: 'wheel' });
+  write(
+    'python/src/sample/__init__.py',
+    'raise RuntimeError("unexpected import")'
+  );
+  write('reader/project.json', { name: 'reader' });
+  write('npm/project.json', {
+    name: 'npm',
+    implicitDependencies: ['rust-core-lib'],
+  });
+  write('sibling/project.json', { name: 'sibling' });
+  write('sibling/pyproject.toml', 'ignored = [');
+  let previous;
+  for (const dir of ['python/native', 'bindings/py', 'python']) {
+    if (previous) {
+      mkdirSync(join(ws.root, dir), { recursive: true });
+      for (const file of ['Cargo.toml', 'build.rs', 'lib.rs'])
+        renameSync(join(ws.root, previous, file), join(ws.root, dir, file));
+    } else {
+      write(
+        dir + '/build.rs',
+        'compile_error!("discovery ran a build script");'
+      );
+      write(dir + '/lib.rs', '');
+      write(
+        dir + '/Cargo.toml',
+        `[package]
+name = "private-bridge"
+version.workspace = true
+edition.workspace = true
+publish = false
+[lib]
+path = "lib.rs"
+name = "_native"
+crate-type = ["cdylib"]
+[dependencies]
+shim.workspace = true
+bridge.workspace = true
+`
+      );
+    }
+    previous = dir;
+    write(
+      'Cargo.toml',
+      `[workspace]
+members = ["core","runtime","support","${dir}"]
+resolver = "3"
+[workspace.package]
+version = "0.5.0"
+edition = "2024"
+[workspace.dependencies]
+shim = { package = "runtime", path = "runtime" }
+bridge = { package = "pyo3", path = "support" }
+`
+    );
+    const colocated = dir === 'python';
+    const binding = colocated ? 'wheel' : 'private-py';
+    const member = colocated ? { python: original.python } : original;
+    const options = { members: { [dir + '/Cargo.toml']: member } };
+    write('nx.json', { plugins: [{ plugin, options }] });
+    write(
+      pyproject,
+      colocated
+        ? metadata.replace(/^manifest-path = .*$/m, '')
+        : metadata.replace(
+            'native/Cargo.toml',
+            relative('python', dir).replaceAll('\\', '/') + '/Cargo.toml'
+          )
+    );
+    cargo('generate-lockfile', '--offline');
+    const actual = graph();
+    const info = actual.nodes[binding].data.metadata.nxRust.python;
+    assert.equal(info.semantic.project, 'rust-core-lib');
+    assert.deepEqual(info.distribution, {
+      pyproject,
+      name: 'Sample_Lib',
+      version: '1.2.3',
+      moduleName: 'sample._native',
+    });
+    assert.deepEqual(targets(actual, binding), ['rust-pyo3', 'rust-runtime']);
+    if (!colocated) assert.deepEqual(targets(actual, 'wheel'), [binding]);
+    assert.deepEqual(targets(actual, 'reader'), ['wheel']);
+    const downstream = colocated
+      ? ['wheel', 'reader']
+      : [binding, 'wheel', 'reader'];
+    affected('core/src/lib.rs', [
+      'rust-core-lib',
+      'npm',
+      'rust-runtime',
+      ...downstream,
+    ]);
+    affected('runtime/src/lib.rs', ['rust-runtime', ...downstream]);
+    affected(dir + '/lib.rs', downstream);
+    affected('python/src/sample/__init__.py', ['wheel', 'reader']);
+    affected(pyproject, ['wheel', 'reader']);
+    assert(!existsSync(join(ws.root, 'target')));
+    console.log('Verified Python graph at', dir);
+  }
 }
 
 // Exercise the packed guide against real Cargo resolution. A local stand-in
