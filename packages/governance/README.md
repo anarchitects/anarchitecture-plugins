@@ -359,4 +359,6 @@ Discovering a project alone does not verify its evidence requirements.
 
 Copyright © 2026 Optimalist BV and Anarchitects contributors.
 
-Licensed under the Apache License, Version 2.0. See the repository [LICENSE](../../LICENSE) and [NOTICE](../../NOTICE) files.
+This package includes the [Apache License, Version 2.0](https://github.com/anarchitects/anarchitecture-plugins/blob/main/packages/governance/LICENSE)
+and [notices](https://github.com/anarchitects/anarchitecture-plugins/blob/main/packages/governance/NOTICE).
+For the installed version, see `LICENSE` and `NOTICE` alongside this README.
