@@ -15,6 +15,7 @@ export function renderJsonReport(input: GovernanceRendererInput): string {
   return JSON.stringify(
     {
       ...model.assessment,
+      nativeConformance: input.nativeConformance,
       nodes: model.nodes,
       relations: model.relations,
       signals: model.signals,

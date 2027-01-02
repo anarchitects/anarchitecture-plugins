@@ -11,6 +11,20 @@ describe('shared governance executor orchestration', () => {
     jest.resetAllMocks();
   });
 
+  it.each([true, undefined])(
+    'rejects live checks with cache %s',
+    async (cache) => {
+      await expect(
+        runGovernanceExecutor(
+          { nativeConformance: true },
+          { target: { cache } } as never,
+          'health'
+        )
+      ).rejects.toThrow('cache: false');
+      expect(runGovernance).not.toHaveBeenCalled();
+    }
+  );
+
   it.each(['health', 'boundaries', 'ownership', 'architecture'] as const)(
     'delegates %s runs through the host governance entrypoint',
     async (reportType) => {

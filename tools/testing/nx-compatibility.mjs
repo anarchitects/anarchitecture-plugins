@@ -19,7 +19,7 @@ import { packageArchive, runNpm } from './package-archive.mjs';
 const repository = process.cwd();
 const versions = (
   process.argv.find((arg) => arg.startsWith('--versions='))?.split('=')[1] ??
-  '19.0.0,19.2.0,20.0.0,21.6.4,22.0.0,23.2.0,24.0.1'
+  '19.0.0,19.2.0,20.0.0,21.6.4,22.0.0,23.2.0,24.0.1,24.1.0'
 ).split(',');
 assert(
   versions.every((version) => /^\d+\.\d+\.\d+$/.test(version)),
@@ -77,9 +77,8 @@ function write(root, path, value) {
 }
 const read = (root, path) => JSON.parse(readFileSync(join(root, path), 'utf8'));
 
-function checkGovernance(root) {
+function checkGovernance(root, fixture = 'installed-core.mjs') {
   // Resolve the public Node facade and read the real consumer graph outside Jest.
-  const fixture = 'installed-core.mjs';
   copyFileSync(
     join(repository, 'packages/governance-e2e/fixtures', fixture),
     join(root, fixture)
@@ -108,9 +107,14 @@ try {
     const root = join(temporary, `nx-${version}`);
     const js = major >= 21;
     const nest = major >= 23;
+    const nativeGovernance = major === 24 && Number(version.split('.')[1]) >= 1;
     const dependencies = {
       nx: version,
       '@nx/devkit': version,
+      ...(nativeGovernance && {
+        '@nx/conformance': version,
+        '@nx/owners': version,
+      }),
       ...(!adapterOnly
         ? {
             '@anarchitects/nx-governance':
@@ -530,6 +534,10 @@ if (mode === 'mixed') {
           root
         );
       }
+    }
+    if (nativeGovernance) {
+      console.log(`[Nx ${version}] Native Conformance and Owners`);
+      checkGovernance(root, 'native-conformance.mjs');
     }
     console.log(`[Nx ${version}] PASS`);
   }

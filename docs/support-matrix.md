@@ -25,6 +25,14 @@ stay unchanged. The packed matrix reads a real Nx project graph, checks
 that each installed package resolves the same Core, and verifies that a
 missing scan remains unverified through Core's public architecture API.
 
+The optional [native Governance check](../packages/governance/README.md#native-checks-on-nx-241-and-later)
+uses matched stable `nx`, `@nx/devkit`, `@nx/js`, `@nx/conformance` and
+`@nx/owners` versions `>=24.1.0 <25`. The portable host still supports
+`>=19.2.0 <25`. The [installed example](../packages/governance-e2e/fixtures/native-conformance.mjs)
+exercises a TypeScript-to-Python dependency, CODEOWNERS sync, enforced and
+advisory findings, and recovery. Run it through
+`yarn nx run @anarchitecture-plugins/source:nx-compatibility --versions=24.1.0,24.2.1`.
+
 Core 0.4.7 selects its bundled Node-API addon on macOS ARM64 with Node
 24.24.0, Node-API 10 and synchronous ESM loading. Other Node configurations
 use bundled WebAssembly. Both use the same Rust operations. Keep WebAssembly
@@ -350,8 +358,8 @@ temporary and will be removed when TypeScript 5 support is deprecated.
 The `<25` upper bound is intentional. Nx 25 support requires a new compatibility
 pass. Keep `nx` and first-party `@nx/*` packages aligned in consumer workspaces.
 
-The repeatable matrix covers Nx 19.0.0 (adapter/extension only), 19.2.0, 20.0.0, 21.6.4, 22.0.0, 23.2.0 and
-24.0.1 on Node 24. It installs only the plugins supporting each host, runs init
+The repeatable matrix covers Nx 19.0.0 (adapter/extension only), 19.2.0, 20.0.0, 21.6.4, 22.0.0, 23.2.0,
+24.0.1 and 24.1.0 on Node 24. It installs only the plugins supporting each host, runs init
 twice, builds project graphs, executes governance and TypeORM tasks, reads the
 live graph through the adapter, and builds generated JS entries. Nx 23/24 also
 exercise Nest generation and real inferred Vite/Rollup builds. This is sampled

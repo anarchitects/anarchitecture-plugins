@@ -1,3 +1,7 @@
+export interface HealthExecutorOptions extends GovernanceExecutorOptions {
+  nativeConformance?: boolean;
+}
+
 export interface GovernanceExecutorOptions {
   profile?: string;
   output?: 'cli' | 'json';

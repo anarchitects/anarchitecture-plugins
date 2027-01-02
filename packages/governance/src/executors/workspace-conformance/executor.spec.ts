@@ -19,6 +19,24 @@ describe('workspace-conformance executor', () => {
     ).toBe('Findings: 7\nErrors: 3\nWarnings: 2');
   });
 
+  it('refuses to certify an imported native report even with zero findings', async () => {
+    const info = jest.fn();
+    const result = await runWorkspaceConformanceExecutor(
+      { conformanceJson: 'report.json' },
+      {
+        readSnapshot: jest.fn().mockReturnValue({
+          findings: [],
+          native: { revision: 'hash', status: 'unverified' },
+        }),
+        summarize: () => ({ total: 0, errors: 0, warnings: 0 }),
+        info,
+        error: jest.fn(),
+      }
+    );
+    expect(result.success).toBe(false);
+    expect(info).toHaveBeenCalledWith(expect.stringContaining('unverified'));
+  });
+
   it('prints finding, error, and warning counts from conformance summary', async () => {
     const info = jest.fn();
     const error = jest.fn();

@@ -66,6 +66,20 @@ export function renderCliReport(input: GovernanceRendererInput): string {
   lines.push(`Nodes: ${model.nodes.length}`);
   lines.push(`Relations: ${model.relations.length}`);
   lines.push(`Violations: ${assessment.violations.length}`);
+  if ('nativeConformance' in input && input.nativeConformance) {
+    const { status, rules, findings, revision } = input.nativeConformance;
+    const checked = rules.filter((rule) => rule.status !== 'disabled').length;
+    lines.push(
+      `Nx Conformance: ${status} (${checked}/${rules.length} rules checked, ${revision})`
+    );
+    for (const finding of findings) {
+      lines.push(
+        `  ${finding.ruleId} [${finding.metadata?.resolvedStatus}] ${
+          finding.nodeId ?? finding.metadata?.file ?? 'workspace'
+        }: ${finding.message}`
+      );
+    }
+  }
 
   const attentionDiagnostics = selectAttentionDiagnostics(
     model.diagnostics,
