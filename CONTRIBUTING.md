@@ -234,6 +234,11 @@ tasks can reuse local Nx results. Live history, archive smoke checks, publicatio
 and registry verification run fresh.
 
 A separate runner reconstructs the tree and checks the archive contents.
+When Nx bumps an exact dependency on another releasing workspace, preparation
+checks the Yarn workspace descriptor and the dependent's pin against the base
+lockfile. Inspection and protected approval independently reconstruct those
+edits from the release manifests. Any other lockfile change stops the release.
+Resolve unrelated dependency changes through a separate PR before preparing again.
 Review the **candidate** artifact, linked results, packaged README, licenses,
 notices and channel. Verify the quick start and changed executable examples
 against the archive in an independent consumer. Reuse matching compatibility
