@@ -3,8 +3,9 @@
 Issue: Plugins #402
 
 This document records the plugins-side Governance package cleanup after the
-Phase 2 split. Community-owned Governance behavior is not implemented in this
-repository.
+Phase 2 split. Governance Foundation now owns the portable Core. See the
+[current package boundaries](../architecture/governance-plugin-side-packages.md)
+for the distribution decision and compatibility requirements.
 
 ## Package Ownership
 

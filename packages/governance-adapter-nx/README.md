@@ -6,8 +6,8 @@
 
 Use this package when you need programmatic access to canonical Nx governance inputs, capabilities, and adapter results.
 
-For the current repository-level boundary model, see
-[`../../docs/governance/community-meta-plugin-boundaries.md`](../../docs/governance/community-meta-plugin-boundaries.md).
+Governance Foundation owns the canonical model and evaluation. The adapter
+maps facts from the public Nx graph into that model.
 
 ## Key Concepts
 
@@ -23,7 +23,9 @@ Most users install @anarchitects/nx-governance (the Nx host package):
 yarn nx add @anarchitects/nx-governance
 ```
 
-Direct dependency installation is intended for package consumers integrating the adapter API.
+For the API below, install `yarn add @anarchitects/governance-adapter-nx`
+directly and declare matching `nx` and `@nx/devkit` versions. You can use
+this API independently of the plugin's executors.
 
 ## Quick Start
 
@@ -49,8 +51,6 @@ flowchart LR
 	B --> C[@anarchitects/governance-core]
 	D[@anarchitects/nx-governance] --> B
 ```
-
-More implementation-oriented architecture notes are available in ../../docs/architecture/governance-plugin-side-packages.md.
 
 ## Responsibilities
 
@@ -78,7 +78,7 @@ This package does not own:
 - `tsconfig` parsing
 - TypeScript path-alias or import-graph analysis
 - TypeScript-specific diagnostics, signals, metrics, or recommendations
-- Community TypeScript adapter or extension semantics
+- TypeScript adapter or extension semantics
 
 ## Public API
 
@@ -125,7 +125,10 @@ const capabilities = createNxCanonicalCapabilities({
 - Reads workspace data through Nx APIs.
 - Discovers governance profiles under tools/governance/profiles/\*.json.
 - Supports JSON graph fallback input when consuming exported Nx graph JSON.
-- Treats TypeScript source discovery as an external Community-owned concern.
+- Leaves TypeScript source discovery to the TypeScript adapter.
+- Merges package, project and graph metadata in that order. Absent top-level
+  values such as an undefined Nx description are omitted. Explicit values
+  such as `false` remain part of the evidence.
 - Surfaces Nx ownership evidence, including adapter-local CODEOWNERS mapping
   where supported, but does not decide canonical ownership semantics itself.
 
@@ -134,13 +137,13 @@ const capabilities = createNxCanonicalCapabilities({
 - @anarchitects/nx-governance: composes this adapter into Nx executors and generators.
 - @anarchitects/governance-core: target contract model and deterministic governance logic.
 - @anarchitects/governance-extension-nx: consumes adapter capabilities for Nx-specific governance interpretation.
-- @anarchitects/governance-adapter-typescript: Community-owned TypeScript discovery and normalization.
-- @anarchitects/governance-extension-typescript: Community-owned TypeScript interpretation.
+- @anarchitects/governance-adapter-typescript: TypeScript discovery and normalization.
+- @anarchitects/governance-extension-typescript: TypeScript interpretation.
 
 ## Compatibility
 
 - Nx / `@nx/devkit`: >=19 and <25, including Nx 24.
-- Depends on @anarchitects/governance-core.
+- Uses the public `@anarchitects/governance-core` contracts (`^0.4.7`).
 
 ## FAQ
 
@@ -154,14 +157,13 @@ No. It extracts and maps Nx data; rule and metric evaluation belongs to Governan
 
 ### Does this package parse tsconfig files or build a TypeScript import graph?
 
-No. Those responsibilities belong to the Community TypeScript adapter. This
+No. Those responsibilities belong to the TypeScript adapter. This
 package only extracts Nx-owned workspace and graph context.
 
 ### Does this package make every Nx node a project-like governance subject?
 
-No. Community contracts own generic applicability. The adapter supplies Nx facts
-and canonical mapping, but missing-domain and missing-layer applicability
-remain Community-owned.
+No. The adapter supplies Nx facts. Foundation Core determines whether
+missing-domain and missing-layer rules apply.
 
 ## License
 

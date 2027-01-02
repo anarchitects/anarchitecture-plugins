@@ -206,13 +206,20 @@ export function resolveProjectTagsAndMetadata(
   const projectJsonTags = toStringArray(projectConfig?.tags);
   const projectJsonMetadata = asRecord(projectConfig?.metadata) ?? {};
 
+  // Nx 20 can supply e.g. description: undefined. Omit absent fields
+  // after applying precedence so Core receives portable graph metadata.
+  const metadata = {
+    ...packageMetadata,
+    ...projectJsonMetadata,
+    ...graphMetadata,
+  };
+  for (const key of Object.keys(metadata)) {
+    if (metadata[key] === undefined) delete metadata[key];
+  }
+
   return {
     tags: uniqueStrings([...packageTags, ...projectJsonTags, ...graphTags]),
-    metadata: {
-      ...packageMetadata,
-      ...projectJsonMetadata,
-      ...graphMetadata,
-    },
+    metadata,
   };
 }
 

@@ -26,11 +26,13 @@ payloads that intentionally describe the upstream Nx project graph.
 - no legacy Core project/dependency contracts in the canonical runtime or root shell sources
 - no `workspace.projects` / `workspace.dependencies` or `inventory.projects` / `inventory.dependencies` in those sources
 - no stale `Omit<GovernanceWorkspace, 'projects' | 'dependencies'>` typing
-- all plugin-side packages depending on `@anarchitects/governance-core` are pinned to `0.4.1`
+- all three plugin-side packages declare the same Foundation Core range
+  (`^0.4.7`). The original gate checked the then-current `0.4.1` pin.
 
 ## Raw Audit Scans
 
-Run these from the repo root before closing `#427`:
+These scans document the historical `#427` audit. For current dependency
+versions, use `yarn why @anarchitects/governance-core`.
 
 ```bash
 rg "GovernanceProjectInput|GovernanceDependencyInput|GovernanceProject|GovernanceDependency|GovernanceCompatibilityWorkspace" packages --glob '!**/*.md'

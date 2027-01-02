@@ -6,6 +6,7 @@ import {
   mkdirSync,
   readFileSync,
   rmSync,
+  writeFileSync,
 } from 'fs';
 import { dirname, join } from 'path';
 
@@ -19,9 +20,21 @@ export function createInitializedGovernanceWorkspace(
   const governancePackagePath = join(workspaceRoot, 'packages/governance');
 
   try {
+    // Install only the host. Resolve its transitive adapter from this build
+    // so the published adapter cannot silently supply an earlier Core.
+    const manifestPath = join(projectDirectory, 'package.json');
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+    const adapter = join(workspaceRoot, 'packages/governance-adapter-nx');
+    manifest.resolutions = {
+      ...manifest.resolutions,
+      '@anarchitects/governance-adapter-nx':
+        'file:' + adapter.replaceAll('\\', '/'),
+    };
+    writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
     runYarn(projectDirectory, [
       'add',
       '-D',
+      '@nx/devkit@' + manifest.devDependencies.nx,
       '@anarchitects/nx-governance@file:' +
         governancePackagePath.replaceAll('\\', '/'),
     ]);
