@@ -67,6 +67,15 @@ The implementation is intentionally split between concrete preset modules and a
 neutral built-in preset registry so no single preset module acts as the central
 runtime entrypoint.
 
+### Nx plugin options
+
+The Governance plugin owns `profileGlob` and `extensions` in its single
+`nx.json.plugins[].options` entry. Nx owns Conformance, Owners and sync.
+The host composes its own adapter and loads only explicitly requested
+extensions. See [migration and validation](../../packages/governance/README.md#upgrade-an-existing-workspace).
+The `init --migrateOnly` mode updates only the plugin registration and
+removes the old top-level block after validation.
+
 ### Executor options
 
 Executor options are runtime controls. They may:

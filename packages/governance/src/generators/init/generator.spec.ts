@@ -42,6 +42,64 @@ describe('governance initGenerator', () => {
     warnSpy.mockRestore();
   });
 
+  it.each([
+    '@anarchitects/nx-governance',
+    '@anarchitects/nx-governance/plugin',
+  ])('migrates only nx.json and reuses %s', async (plugin) => {
+    const extensions = [
+      { package: 'custom', optional: false, options: { level: 'strict' } },
+    ];
+    const other = {
+      owners: { format: 'github' },
+      sync: { globalGenerators: ['@nx/owners:sync-codeowners-file'] },
+      conformance: { rules: [{ rule: '@nx/owners/ensure-owners' }] },
+    };
+    tree.write(
+      'nx.json',
+      JSON.stringify({
+        ...other,
+        plugins: ['@nx/owners', plugin],
+        governance: { legacyPluginProbing: false, extensions },
+      })
+    );
+    const before = tree.read('package.json', 'utf8');
+    await initGenerator(tree, { migrateOnly: true });
+    const first = tree.read('nx.json', 'utf8');
+    await initGenerator(tree, { migrateOnly: true });
+    expect(tree.read('nx.json', 'utf8')).toEqual(first);
+    expect(readJson(tree, 'nx.json')).toEqual({
+      ...other,
+      plugins: ['@nx/owners', { plugin, options: { extensions } }],
+    });
+    expect(tree.read('package.json', 'utf8')).toEqual(before);
+    expect(tree.exists('tools/governance/profiles/frontend-layered.json')).toBe(
+      false
+    );
+  });
+
+  it.each([
+    { governance: { legacyPluginProbing: true } },
+    { governance: { unknown: true } },
+    { governance: { extensions: [{ package: 'a', unknown: true }] } },
+    {
+      plugins: [
+        '@anarchitects/nx-governance',
+        '@anarchitects/nx-governance/plugin',
+      ],
+    },
+    {
+      plugins: [
+        { plugin: '@anarchitects/nx-governance', options: { extensions: [] } },
+      ],
+      governance: { extensions: [] },
+    },
+  ])('leaves conflicting or ambiguous settings untouched %#', async (json) => {
+    tree.write('nx.json', JSON.stringify(json));
+    const before = tree.listChanges();
+    await expect(initGenerator(tree, { skipFormat: true })).rejects.toThrow();
+    expect(tree.listChanges()).toEqual(before);
+  });
+
   it('defaults to the minimal repo-health-plus-governance-graph target preset', async () => {
     await initGenerator(tree, {
       configureEslint: false,

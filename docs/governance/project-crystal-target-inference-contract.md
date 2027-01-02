@@ -317,12 +317,18 @@ Intended plugin options interface for #206:
 ```ts
 export interface GovernancePluginOptions {
   profileGlob?: string;
+  extensions?: Array<{
+    package: string;
+    optional?: boolean;
+    options?: Record<string, unknown>;
+  }>;
 }
 ```
 
-| Option        | Type     | Default                            | Purpose                                                                                |
-| ------------- | -------- | ---------------------------------- | -------------------------------------------------------------------------------------- |
-| `profileGlob` | `string` | `tools/governance/profiles/*.json` | Advanced override for the authoritative profile discovery glob used by `createNodesV2` |
+| Option        | Type     | Default                            | Purpose                                                                           |
+| ------------- | -------- | ---------------------------------- | --------------------------------------------------------------------------------- |
+| `profileGlob` | `string` | `tools/governance/profiles/*.json` | Narrows the files supplied to `createNodesV2`                                     |
+| `extensions`  | array    | `[]`                               | Ordered registrations for assessments. Graph discovery never loads these modules. |
 
 Explicitly not included in MVP:
 
@@ -457,6 +463,11 @@ Minimal plugin options interface for #206:
 ```ts
 export interface GovernancePluginOptions {
   profileGlob?: string;
+  extensions?: Array<{
+    package: string;
+    optional?: boolean;
+    options?: Record<string, unknown>;
+  }>;
 }
 ```
 

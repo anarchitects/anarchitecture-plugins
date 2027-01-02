@@ -143,6 +143,7 @@ describe('governance plugin createNodesV2', () => {
       ],
       {
         profileGlob: 'tools/governance/profiles/backend-*.json',
+        extensions: [{ package: 'uninstalled-during-graph-creation' }],
       },
       context
     );

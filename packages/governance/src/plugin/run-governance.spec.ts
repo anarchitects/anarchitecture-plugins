@@ -1319,7 +1319,14 @@ describe('runGovernance', () => {
     jest.spyOn(fs, 'readFileSync').mockImplementation(((filePath, encoding) => {
       if (path.resolve(String(filePath)) === nxJsonPath) {
         return JSON.stringify({
-          plugins: ['test-plugin'],
+          plugins: [
+            {
+              plugin: '@anarchitects/nx-governance',
+              options: {
+                extensions: [{ package: 'test-plugin/governance-extension' }],
+              },
+            },
+          ],
         });
       }
 

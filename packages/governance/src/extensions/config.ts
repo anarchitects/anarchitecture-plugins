@@ -6,16 +6,13 @@ export interface GovernanceExtensionRegistration {
 
 export interface GovernanceExtensionConfig {
   extensions: GovernanceExtensionRegistration[];
-  legacyPluginProbing?: boolean;
 }
 
 export interface GovernanceExtensionConfigInput {
   extensions?: unknown;
-  legacyPluginProbing?: unknown;
 }
 
 export type GovernanceExtensionConfigDiagnosticCode =
-  | 'invalid-legacy-plugin-probing'
   | 'invalid-extensions'
   | 'invalid-extension-entry'
   | 'invalid-extension-package'
@@ -35,48 +32,20 @@ export interface GovernanceExtensionConfigParseResult {
 }
 
 export function validateGovernanceExtensionConfig(
-  input: GovernanceExtensionConfigInput = {}
+  input: GovernanceExtensionConfigInput = {},
+  location = 'governance'
 ): GovernanceExtensionConfigParseResult {
   const diagnostics: GovernanceExtensionConfigDiagnostic[] = [];
   const extensions = input.extensions;
-  const legacyPluginProbing =
-    typeof input.legacyPluginProbing === 'boolean'
-      ? input.legacyPluginProbing
-      : undefined;
-  const rawLegacyPluginProbing = input.legacyPluginProbing;
-
-  if (
-    rawLegacyPluginProbing !== undefined &&
-    typeof rawLegacyPluginProbing !== 'boolean'
-  ) {
-    diagnostics.push({
-      code: 'invalid-legacy-plugin-probing',
-      path: 'governance.legacyPluginProbing',
-      message:
-        'Invalid governance extension config: governance.legacyPluginProbing must be a boolean when provided.',
-    });
-  }
-
   if (extensions === undefined) {
-    return diagnostics.length > 0
-      ? { diagnostics }
-      : {
-          diagnostics: [],
-          config: {
-            extensions: [],
-            ...(legacyPluginProbing !== undefined
-              ? { legacyPluginProbing }
-              : {}),
-          },
-        };
+    return { diagnostics, config: { extensions: [] } };
   }
 
   if (!Array.isArray(extensions)) {
     diagnostics.push({
       code: 'invalid-extensions',
-      path: 'governance.extensions',
-      message:
-        'Invalid governance extension config: governance.extensions must be an array.',
+      path: `${location}.extensions`,
+      message: `Invalid governance extension config: ${location}.extensions must be an array.`,
     });
 
     return {
@@ -88,7 +57,7 @@ export function validateGovernanceExtensionConfig(
   const seenPackages = new Set<string>();
 
   for (const [index, entry] of extensions.entries()) {
-    const parsedRegistration = parseRegistration(entry, index);
+    const parsedRegistration = parseRegistration(entry, index, location);
 
     if ('diagnostic' in parsedRegistration) {
       diagnostics.push(parsedRegistration.diagnostic);
@@ -98,7 +67,7 @@ export function validateGovernanceExtensionConfig(
     if (seenPackages.has(parsedRegistration.registration.package)) {
       diagnostics.push({
         code: 'duplicate-extension-package',
-        path: `governance.extensions[${index}].package`,
+        path: `${location}.extensions[${index}].package`,
         message: `Invalid governance extension config: duplicate extension package "${parsedRegistration.registration.package}" is not allowed.`,
       });
       continue;
@@ -118,15 +87,15 @@ export function validateGovernanceExtensionConfig(
     diagnostics: [],
     config: {
       extensions: registrations,
-      ...(legacyPluginProbing !== undefined ? { legacyPluginProbing } : {}),
     },
   };
 }
 
 export function parseGovernanceExtensionConfig(
-  input: GovernanceExtensionConfigInput = {}
+  input: GovernanceExtensionConfigInput = {},
+  location = 'governance'
 ): GovernanceExtensionConfig {
-  const result = validateGovernanceExtensionConfig(input);
+  const result = validateGovernanceExtensionConfig(input, location);
   const diagnostic = result.diagnostics[0];
 
   if (diagnostic) {
@@ -138,7 +107,8 @@ export function parseGovernanceExtensionConfig(
 
 function parseRegistration(
   entry: unknown,
-  index: number
+  index: number,
+  location: string
 ):
   | {
       registration: GovernanceExtensionRegistration;
@@ -152,8 +122,23 @@ function parseRegistration(
     return {
       diagnostic: {
         code: 'invalid-extension-entry',
-        path: `governance.extensions[${index}]`,
-        message: `Invalid governance extension config: governance.extensions[${index}] must be an object.`,
+        path: `${location}.extensions[${index}]`,
+        message: `Invalid governance extension config: ${location}.extensions[${index}] must be an object.`,
+      },
+    };
+  }
+
+  const extras = Object.keys(record).filter(
+    (key) => !['package', 'optional', 'options'].includes(key)
+  );
+  if (extras.length) {
+    return {
+      diagnostic: {
+        code: 'invalid-extension-entry',
+        path: `${location}.extensions[${index}]`,
+        message: `Invalid governance extension config: ${location}.extensions[${index}] has unsupported fields: ${extras.join(
+          ', '
+        )}.`,
       },
     };
   }
@@ -163,8 +148,8 @@ function parseRegistration(
     return {
       diagnostic: {
         code: 'invalid-extension-package',
-        path: `governance.extensions[${index}].package`,
-        message: `Invalid governance extension config: governance.extensions[${index}].package must be a non-empty string.`,
+        path: `${location}.extensions[${index}].package`,
+        message: `Invalid governance extension config: ${location}.extensions[${index}].package must be a non-empty string.`,
       },
     };
   }
@@ -174,14 +159,14 @@ function parseRegistration(
     return {
       diagnostic: {
         code: 'invalid-extension-optional',
-        path: `governance.extensions[${index}].optional`,
-        message: `Invalid governance extension config: governance.extensions[${index}].optional must be a boolean when provided.`,
+        path: `${location}.extensions[${index}].optional`,
+        message: `Invalid governance extension config: ${location}.extensions[${index}].optional must be a boolean when provided.`,
       },
     };
   }
 
   const registration: GovernanceExtensionRegistration = {
-    package: packageName,
+    package: packageName.trim(),
   };
 
   if (optional !== undefined) {
@@ -194,8 +179,8 @@ function parseRegistration(
       return {
         diagnostic: {
           code: 'invalid-extension-options',
-          path: `governance.extensions[${index}].options`,
-          message: `Invalid governance extension config: governance.extensions[${index}].options must be an object when provided.`,
+          path: `${location}.extensions[${index}].options`,
+          message: `Invalid governance extension config: ${location}.extensions[${index}].options must be an object when provided.`,
         },
       };
     }

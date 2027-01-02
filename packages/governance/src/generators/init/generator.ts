@@ -1,3 +1,4 @@
+import { updateRegistration } from '../registration.js';
 import { formatFiles, logger, Tree, updateJson, writeJson } from '@nx/devkit';
 import {
   GOVERNANCE_DEFAULT_PROFILE_NAME,
@@ -15,6 +16,7 @@ import {
 import { eslintIntegrationGenerator } from '../eslint-integration/generator.js';
 
 interface InitSchema {
+  migrateOnly?: boolean;
   configureEslint?: boolean;
   eslintConfigPath?: string;
   governanceHelperPath?: string;
@@ -37,14 +39,6 @@ interface RootTargetConfig {
   metadata?: Record<string, unknown>;
   [key: string]: unknown;
 }
-
-interface NxJson {
-  plugins?: Array<
-    string | { plugin: string; options?: Record<string, unknown> }
-  >;
-}
-
-const GOVERNANCE_PLUGIN_NAME = '@anarchitects/nx-governance';
 
 interface ResolvedInitOptions {
   configureEslint: boolean;
@@ -283,9 +277,10 @@ export async function initGenerator(
   tree: Tree,
   options: InitSchema
 ): Promise<void> {
+  if (options.migrateOnly) return updateRegistration(tree);
   const resolved = resolveInitOptions(options);
 
-  ensureNxPluginRegistration(tree);
+  updateRegistration(tree);
   ensureRootPackageJsonFile(tree);
   ensureRootTargets(tree, resolved);
   ensureProfileConfig(tree, resolved);
@@ -424,26 +419,6 @@ function buildStarterProfileSeeds(
   }
 
   return seeds;
-}
-
-function ensureNxPluginRegistration(tree: Tree): void {
-  updateJson<NxJson>(tree, 'nx.json', (json) => {
-    const plugins = Array.isArray(json.plugins) ? [...json.plugins] : [];
-    const alreadyRegistered = plugins.some((entry) =>
-      typeof entry === 'string'
-        ? entry === GOVERNANCE_PLUGIN_NAME
-        : entry.plugin === GOVERNANCE_PLUGIN_NAME
-    );
-
-    if (!alreadyRegistered) {
-      plugins.push({ plugin: GOVERNANCE_PLUGIN_NAME });
-    }
-
-    return {
-      ...json,
-      plugins,
-    };
-  });
 }
 
 function ensureRootPackageJsonFile(tree: Tree): void {

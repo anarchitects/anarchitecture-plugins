@@ -36,7 +36,7 @@ export interface GovernanceProfileRuntimeConfig {
 }
 
 // Deprecated compatibility shape for legacy runtime profile files. Extension
-// activation now belongs under nx.json.governance rather than profile policy.
+// activation now belongs in the Governance plugin options rather than profile policy.
 export interface GovernanceLegacyProfileComposition {
   extensions?: GovernanceProfileExtensionRegistration[];
   renderers?: GovernanceProfileRendererRegistration[];

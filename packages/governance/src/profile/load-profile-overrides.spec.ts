@@ -185,7 +185,7 @@ describe('loadProfileOverrides', () => {
         `Governance profile at ${path.join(
           workspaceRoot,
           'tools/governance/profiles/frontend-layered.json'
-        )} contains deprecated composition-based extension activation. Move extensions and legacyPluginProbing into nx.json.governance; profile-level extension loading is ignored.`,
+        )} contains deprecated composition-based extension activation. Move extensions into the Governance plugin options.extensions in nx.json and remove legacyPluginProbing. Profile-level extension loading is ignored.`,
         `Governance profile at ${path.join(
           workspaceRoot,
           'tools/governance/profiles/frontend-layered.json'

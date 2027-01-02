@@ -3,6 +3,10 @@
   "title": "Nx Governance Init",
   "type": "object",
   "properties": {
+    "migrateOnly": {
+      "type": "boolean",
+      "description": "Migrate only the Governance registration in nx.json, preserving profiles, targets and ESLint."
+    },
     "configureEslint": {
       "type": "boolean",
       "default": true,

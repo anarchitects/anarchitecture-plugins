@@ -11,7 +11,7 @@ Current implementation status:
 - the current MVP infers `repo-health`, `repo-boundaries`,
   `repo-ownership`, and `repo-architecture`
 - `governance-graph` remains explicit-only
-- the only current plugin option is `profileGlob?: string`
+- `profileGlob` narrows file discovery. The host reads `extensions` only when running assessments.
 
 ## Problem Statement
 

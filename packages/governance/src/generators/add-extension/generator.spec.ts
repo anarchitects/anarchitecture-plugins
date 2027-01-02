@@ -17,7 +17,7 @@ describe('addExtensionGenerator', () => {
     tree = createTreeWithEmptyWorkspace();
   });
 
-  it('creates governance.extensions in a minimal nx.json', async () => {
+  it('creates native plugin options in a minimal nx.json', async () => {
     tree.write('nx.json', '{}\n');
 
     await addExtensionGenerator(tree, {
@@ -26,14 +26,19 @@ describe('addExtensionGenerator', () => {
     });
 
     expect(readJson(tree, 'nx.json')).toEqual({
-      governance: {
-        extensions: [
-          {
-            package: '@anarchitects/governance-extension-angular',
-            optional: true,
+      plugins: [
+        {
+          plugin: '@anarchitects/nx-governance',
+          options: {
+            extensions: [
+              {
+                package: '@anarchitects/governance-extension-angular',
+                optional: true,
+              },
+            ],
           },
-        ],
-      },
+        },
+      ],
     });
   });
 
@@ -63,7 +68,7 @@ describe('addExtensionGenerator', () => {
     });
 
     expect(
-      readJson(tree, 'nx.json').governance.extensions.map(
+      readJson(tree, 'nx.json').plugins[0].options.extensions.map(
         (entry: { package: string }) => entry.package
       )
     ).toEqual([
@@ -96,7 +101,7 @@ describe('addExtensionGenerator', () => {
       skipFormat: true,
     });
 
-    expect(readJson(tree, 'nx.json').governance.extensions).toEqual([
+    expect(readJson(tree, 'nx.json').plugins[0].options.extensions).toEqual([
       {
         package: '@anarchitects/governance-extension-angular',
         optional: false,
@@ -129,7 +134,7 @@ describe('addExtensionGenerator', () => {
       skipFormat: true,
     });
 
-    expect(readJson(tree, 'nx.json').governance.extensions).toEqual([
+    expect(readJson(tree, 'nx.json').plugins[0].options.extensions).toEqual([
       {
         package: '@anarchitects/governance-extension-angular',
         optional: false,
@@ -148,48 +153,47 @@ describe('addExtensionGenerator', () => {
     );
   });
 
-  it('preserves unrelated nx.json fields', async () => {
-    tree.write(
-      'nx.json',
-      `${JSON.stringify(
+  it('refuses to merge competing extension lists without modifying the tree', async () => {
+    const original = JSON.stringify({
+      plugins: [
+        { plugin: '@anarchitects/nx-governance', options: { extensions: [] } },
+      ],
+      governance: { extensions: [{ package: 'existing' }] },
+    });
+    tree.write('nx.json', original);
+    await expect(
+      addExtensionGenerator(tree, { package: 'new', skipFormat: true })
+    ).rejects.toThrow('Conflicting');
+    expect(tree.read('nx.json', 'utf8')).toEqual(original);
+  });
+
+  it('preserves filters, native rules and registration options on repeated updates', async () => {
+    const original = {
+      plugins: [
+        '@nx/owners',
         {
-          plugins: ['@nx/jest/plugin'],
-          targetDefaults: {
-            build: {
-              dependsOn: ['^build'],
-            },
-          },
-          governance: {
-            mode: 'legacy',
+          plugin: '@anarchitects/nx-governance/plugin',
+          include: ['tools/**'],
+          options: {
+            profileGlob: 'tools/governance/profiles/test*.json',
+            extensions: [
+              {
+                package: 'test',
+                optional: false,
+                options: { custom: { enabled: true } },
+              },
+            ],
           },
         },
-        null,
-        2
-      )}\n`
-    );
-
-    await addExtensionGenerator(tree, {
-      package: '@anarchitects/governance-extension-angular',
-      skipFormat: true,
-    });
-
-    expect(readJson(tree, 'nx.json')).toEqual({
-      plugins: ['@nx/jest/plugin'],
-      targetDefaults: {
-        build: {
-          dependsOn: ['^build'],
-        },
-      },
-      governance: {
-        mode: 'legacy',
-        extensions: [
-          {
-            package: '@anarchitects/governance-extension-angular',
-            optional: true,
-          },
-        ],
-      },
-    });
+      ],
+      conformance: { rules: [{ rule: '@nx/owners/ensure-owners' }] },
+      owners: { format: 'github' },
+      targetDefaults: { build: { dependsOn: ['^build'] } },
+    };
+    tree.write('nx.json', JSON.stringify(original));
+    for (let i = 0; i < 2; i++)
+      await addExtensionGenerator(tree, { package: 'test', skipFormat: true });
+    expect(readJson(tree, 'nx.json')).toEqual(original);
   });
 });
 

@@ -38,6 +38,67 @@ you need their specific output.
 yarn nx repo-health
 ```
 
+## Plugin options and migration
+
+Keep one Governance entry in `nx.json`. Both `@anarchitects/nx-governance`
+and `@anarchitects/nx-governance/plugin` are supported. Reuse the spelling
+already installed. The host includes the Nx adapter. Extra extensions are
+optional and require an explicit registration.
+
+```json
+{
+  "plugins": [
+    {
+      "plugin": "@anarchitects/nx-governance",
+      "options": {
+        "profileGlob": "tools/governance/profiles/*.json",
+        "extensions": []
+      }
+    }
+  ]
+}
+```
+
+`profileGlob` narrows the discovered profile files. The host loads
+`extensions` in order during governance runs. An empty list selects none.
+Keep native Conformance and Owners settings in their existing Nx sections.
+
+### Upgrade an existing workspace
+
+If your previous setup relied on automatic probing, check the old health
+report's `extensionDiagnostics` for loaded modules before upgrading. Include
+each module you want to retain in the explicit list, using its full import
+path such as `my-plugin/governance-extension`. Probing has been retired.
+If `legacyPluginProbing` was true, add these entries to the old list and
+set the flag to false before running the migration.
+
+```bash
+yarn nx g @anarchitects/nx-governance:init --migrateOnly --no-interactive --dry-run
+yarn nx g @anarchitects/nx-governance:init --migrateOnly --no-interactive
+yarn nx repo-health --output=json
+```
+
+Compare loaded extensions and findings with the previous run. The migration
+only updates `nx.json`. It moves `governance.extensions` into the existing
+plugin options, removes the old block and preserves filters, entry order and
+extension settings. It also converts a bare plugin string to an object.
+The runtime reads an old explicit list with a migration warning. Consolidate
+duplicate plugin entries or competing lists manually before retrying.
+To roll back, restore the previous `nx.json`, manifest and lockfile together.
+
+To add an extension, install its package first. For example, to opt into
+the additional Nx rules and metrics, run
+
+```bash
+yarn add -D @anarchitects/governance-extension-nx
+yarn nx g @anarchitects/nx-governance:add-extension @anarchitects/governance-extension-nx --optional=false
+```
+
+`add-extension` updates only the configuration. It defaults new registrations
+to optional and preserves an existing flag unless explicitly changed.
+See the [extension guide](https://github.com/anarchitects/anarchitecture-plugins/blob/main/packages/governance/EXTENSIONS.md)
+for custom settings and failure behavior.
+
 ## Native checks on Nx 24.1 and later
 
 For workspace-wide checks, let [Nx Conformance](https://nx.dev/docs/reference/conformance/overview)
@@ -55,7 +116,13 @@ Python project's name in the app's `implicitDependencies`.
 
 ```json
 {
-  "plugins": ["@anarchitects/nx-governance/plugin", "@nx/owners"],
+  "plugins": [
+    {
+      "plugin": "@anarchitects/nx-governance",
+      "options": { "extensions": [] }
+    },
+    "@nx/owners"
+  ],
   "owners": {
     "format": "github",
     "patterns": [{ "projects": ["*"], "owners": ["@example/ui"] }]
