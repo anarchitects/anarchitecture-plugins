@@ -651,6 +651,68 @@ packaging targets. To roll back, restore the explicit project edges and
 remove `python` or set it to `false`. This leaves Python files, wheel
 metadata and publication channels untouched.
 
+## Schedule Python wheel tasks
+
+If your Python project already builds a wheel, reuse that target. For
+the example above, add this object as `python.tasks` on the binding.
+
+```json
+{
+  "producerProject": "wheel",
+  "producer": "build-wheel"
+}
+```
+
+Keep the producer's working directory in the original Cargo workspace.
+For example, a project using uv and the Maturin backend can define
+`build-wheel` in `python/project.json` as follows. This project requires a
+Rust check before packaging. Keep any prerequisites on the producer so
+they also run when you invoke it directly.
+
+```json
+{
+  "executor": "nx:run-commands",
+  "options": {
+    "cwd": "python",
+    "command": "uv build --no-sources --wheel --out-dir dist"
+  },
+  "dependsOn": [{ "projects": ["private-py"], "target": "cargo-check" }],
+  "outputs": ["{projectRoot}/dist"],
+  "cache": false
+}
+```
+
+| Key       | Default binding target | Waits for                                           |
+| --------- | ---------------------- | --------------------------------------------------- |
+| `build`   | `python-build`         | The selected wheel producer                         |
+| `test`    | `python-test`          | The binding's host Cargo test target                |
+| `prepare` | `python-prepare`       | The build, or the producer when `build` is disabled |
+
+These uncached aliases write no files. The producer owns one declared
+output directory. Keep other writers outside it. Omit `producerProject`
+for a producer on the binding itself. With colocated projects, use
+`wheel` in place of `private-py` in task dependencies. A Python Nx
+plugin is optional. Keep your Python tests, dependencies and build
+commands with their existing owners.
+
+On the reader's existing wheel check, add
+`{ "projects": ["private-py"], "target": "python-prepare" }` to
+`dependsOn`. Have that check read the wheel from `python/dist`.
+Use `{ "dependentTasksOutputFiles": "**/*.whl", "transitive": true }`
+in its inputs to reach the producer through the aliases. Inspect
+`yarn nx run reader:check-wheel --graph`. You should see the Rust check,
+one wheel build, then preparation and your check. Never make the
+producer depend on preparation. Nx rejects that cycle before execution.
+
+Rename any alias with a literal target name or set it to `false`.
+Explicit binding targets and included scripts take precedence. If the
+binding already owns `python-build` with a declared wheel output, use
+`"tasks": {}`. The plugin schedules the selected target without inspecting
+wheel contents, staging files or managing its cache. Keep wheel tasks
+uncached until you can verify restoration and invalidation for your
+toolchain. To revert, restore direct dependencies on the original producer
+and remove `tasks` or set it to `false`. Discovery stays enabled.
+
 ## Identify a browser WASM binding
 
 Releases through 0.0.3 reject the `wasm` option. Install a

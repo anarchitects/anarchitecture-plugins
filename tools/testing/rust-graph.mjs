@@ -361,6 +361,7 @@ bridge = { package = "pyo3", path = "support" }
     );
     cargo('generate-lockfile', '--offline');
     const actual = graph();
+    assert(!actual.nodes[binding].data.targets['python-build']);
     const info = actual.nodes[binding].data.metadata.nxRust.python;
     assert.equal(info.semantic.project, 'rust-core-lib');
     assert.deepEqual(info.distribution, {
@@ -385,9 +386,121 @@ bridge = { package = "pyo3", path = "support" }
     affected(dir + '/lib.rs', downstream);
     affected('python/src/sample/__init__.py', ['wheel', 'reader']);
     affected(pyproject, ['wheel', 'reader']);
+    pythonTasks(ws, section, binding, dir);
     assert(!existsSync(join(ws.root, 'target')));
     console.log('Verified Python graph at', dir);
   }
+}
+
+// Exercise the installed guide and Nx's scheduler without a Python toolchain.
+function pythonTasks(ws, section, binding, dir) {
+  const { write, read, graph, tasks, check } = ws;
+  const examples = section
+    .split('## Schedule Python wheel tasks')[1]
+    .split('```json\n');
+  const config = read('nx.json');
+  const python = config.plugins[0].options.members[dir + '/Cargo.toml'].python;
+  python.tasks = JSON.parse(examples[1].split('\n```')[0]);
+  const producer = JSON.parse(examples[2].split('\n```')[0]);
+  producer.dependsOn[0].projects = [binding];
+  const wheel = { name: 'wheel', targets: { 'build-wheel': producer } };
+  const reader = {
+    name: 'reader',
+    targets: {
+      'check-wheel': {
+        command: 'python verify.py python/dist',
+        dependsOn: [{ projects: [binding], target: 'python-prepare' }],
+        inputs: [
+          'default',
+          { dependentTasksOutputFiles: '**/*.whl', transitive: true },
+        ],
+        cache: false,
+      },
+    },
+  };
+  write('python/project.json', wheel);
+  write('reader/project.json', reader);
+  write('nx.json', config);
+  const { nodes } = graph();
+  const build = nodes.wheel.data.targets['build-wheel'];
+  assert.equal(build.options.command, producer.options.command);
+  assert.equal(build.options.cwd, 'python');
+  assert.deepEqual(build.outputs, producer.outputs);
+  assert.deepEqual(
+    nodes.reader.data.targets['check-wheel'].inputs,
+    reader.targets['check-wheel'].inputs
+  );
+  const order = tasks('reader', 'check-wheel');
+  assert.deepEqual(order, {
+    'reader:check-wheel': [binding + ':python-prepare'],
+    [binding + ':python-prepare']: [binding + ':python-build'],
+    [binding + ':python-build']: ['wheel:build-wheel'],
+    'wheel:build-wheel': [binding + ':cargo-check'],
+    [binding + ':cargo-check']: [],
+  });
+  assert.deepEqual(tasks(binding, 'python-test')[binding + ':python-test'], [
+    binding + ':cargo-test',
+  ]);
+
+  if (dir === 'bindings/py') {
+    // Substitute markers for native tools. Request the producer both directly
+    // and through the reader. Exclusive writes fail if Nx runs either twice.
+    write(dir + '/project.json', {
+      name: binding,
+      targets: { 'cargo-check': { command: 'node prerequisite.cjs' } },
+    });
+    write(
+      'prerequisite.cjs',
+      'require("node:fs").writeFileSync("ready", "ok", { flag: "wx" });'
+    );
+    write(
+      'python/produce.cjs',
+      `
+      const fs = require('node:fs');
+      fs.mkdirSync('dist', { recursive: true });
+      fs.writeFileSync('dist/sample.whl', fs.readFileSync('../ready'), { flag: 'wx' });
+    `
+    );
+    write(
+      'consume.cjs',
+      `
+      const fs = require('node:fs');
+      fs.writeFileSync('received', fs.readFileSync('python/dist/sample.whl'), { flag: 'wx' });
+    `
+    );
+    producer.options.command = 'node produce.cjs';
+    reader.targets['check-wheel'].command = 'node consume.cjs';
+    write('python/project.json', wheel);
+    write('reader/project.json', reader);
+    check(
+      ['run-many', '-p', 'wheel', 'reader', '-t', 'build-wheel', 'check-wheel'],
+      0
+    );
+    assert.equal(readFileSync(join(ws.root, 'received'), 'utf8'), 'ok');
+
+    // Let Nx resolve the entire task cycle before it can launch any tool.
+    producer.options.command = 'node guard.cjs';
+    write(
+      'python/guard.cjs',
+      'require("node:fs").writeFileSync("started", "unexpected");'
+    );
+    producer.dependsOn = reader.targets['check-wheel'].dependsOn;
+    write('python/project.json', wheel);
+    assert.match(
+      check(['run', binding + ':python-prepare'], 1),
+      /circular dependency|cycle detected/i
+    );
+    assert(!existsSync(join(ws.root, 'python/started')));
+    unlinkSync(join(ws.root, dir, 'project.json'));
+  }
+  write('python/project.json', { name: 'wheel' });
+  write('reader/project.json', { name: 'reader' });
+  python.tasks = false;
+  write('nx.json', config);
+  const manual = graph();
+  assert(!manual.nodes[binding].data.targets['python-prepare']);
+  assert(manual.nodes[binding].data.metadata.nxRust.python);
+  console.log('Verified Python wheel task order at', dir);
 }
 
 // Exercise the packed guide against real Cargo resolution. A local stand-in

@@ -31,8 +31,13 @@ export const wasmDefaults = {
 export type BindingTasks = Partial<
   Record<keyof typeof nodeDefaults, string | false>
 > & {
-  /** Existing binding target that produces the files for assembly. */
+  /** Existing target that produces the files for assembly. */
   producer?: string;
+};
+
+export type PythonTasks = BindingTasks & {
+  /** Defaults to the binding. Use the distribution's Nx name for a separate producer. */
+  producerProject?: string;
 };
 
 interface LocalCache {
@@ -73,7 +78,7 @@ export interface RustMemberOptions {
   enabled?: boolean;
   projectName?: string;
   targetNames?: TargetNames;
-  /** Map a private PyO3 member to an existing Python project. No wheel tasks. */
+  /** Map a private PyO3 member to an existing Python project. */
   python?:
     | false
     | {
@@ -81,6 +86,8 @@ export interface RustMemberOptions {
         semanticManifest?: string;
         /** Additional Nx projects that consume this distribution. */
         consumers?: string[];
+        /** Schedule an existing wheel target on the binding or its distribution. */
+        tasks?: false | PythonTasks;
       };
   /** Map this private binding to its distribution. Both paths are Nx-root-relative. */
   nodeApi?:
@@ -152,9 +159,25 @@ function validateName(value: unknown, context: string) {
     throw new Error(`${context} must be a nonempty name`);
 }
 
-function validateBindingTasks(context: string, tasks: BindingTasks) {
-  fields(tasks, context + '.tasks', [...Object.keys(nodeDefaults), 'producer']);
+function validateBindingTasks(
+  context: string,
+  tasks: BindingTasks,
+  python = false
+) {
+  fields(tasks, context + '.tasks', [
+    ...Object.keys(nodeDefaults),
+    'producer',
+    ...(python ? ['producerProject'] : []),
+  ]);
   for (const [key, value] of Object.entries(tasks)) {
+    if (key === 'producerProject') {
+      validateName(value, context + '.tasks.producerProject');
+      if (!tasks.producer || /[\s:*?!^,[\]{}()]/.test(String(value)))
+        throw new Error(
+          `${context}.tasks.producerProject needs a literal Nx project name and producer.`
+        );
+      continue;
+    }
     if (key !== 'producer' && value === false) continue;
     validateName(value, context + '.tasks.' + key);
     if (value === '__proto__' || /[\s:*?!^,]/.test(String(value))) {
@@ -297,8 +320,11 @@ export function selectors(
         'pyproject',
         'semanticManifest',
         'consumers',
+        'tasks',
       ]);
-      const { pyproject, semanticManifest, consumers } = member.python;
+      const { pyproject, semanticManifest, consumers, tasks } = member.python;
+      if (tasks !== undefined && tasks !== false)
+        validateBindingTasks(context, tasks, true);
       validateName(pyproject, context + '.pyproject');
       if (semanticManifest !== undefined)
         validateName(semanticManifest, context + '.semanticManifest');

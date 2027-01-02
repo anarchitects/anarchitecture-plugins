@@ -107,16 +107,17 @@ export const createNodes: CreateNodes<RustPluginOptions> = [
       const { file, root, cargo } = member;
       const { project } = owner;
       const binding = bindingMetadata(workspaceRoot, member, ownerAt);
-      const { targets, actions, staged, nodeTasks, wasmTasks } = inferTargets(
-        member,
-        owner,
-        ownerAt,
-        {
-          ...defaults,
-          ...options.targetNames,
-        },
-        binding.wasm?.target
-      );
+      const { targets, actions, staged, nodeTasks, wasmTasks, pythonTasks } =
+        inferTargets(
+          member,
+          owner,
+          ownerAt,
+          {
+            ...defaults,
+            ...options.targetNames,
+          },
+          binding.wasm?.target
+        );
       checkRegistrations(
         nxJsonConfiguration.plugins,
         name,
@@ -142,6 +143,7 @@ export const createNodes: CreateNodes<RustPluginOptions> = [
                   ...binding,
                   ...(nodeTasks && { nodeTasks }),
                   ...(wasmTasks && { wasmTasks }),
+                  ...(pythonTasks && { pythonTasks }),
                 },
               },
             },
