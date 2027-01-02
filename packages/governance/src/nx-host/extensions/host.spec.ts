@@ -82,13 +82,19 @@ describe('registerGovernanceExtensions', () => {
   it('loads explicitly configured extension packages directly', async () => {
     const registry = await registerGovernanceExtensions(baseContext, {
       nxJson: {
-        governance: {
-          extensions: [
-            {
-              package: '@anarchitects/governance-extension-angular',
+        plugins: [
+          'plugin-b',
+          {
+            plugin: '@anarchitects/nx-governance',
+            options: {
+              extensions: [
+                {
+                  package: '@anarchitects/governance-extension-angular',
+                },
+              ],
             },
-          ],
-        },
+          },
+        ],
       },
       moduleLoader: async (specifier) => {
         if (specifier === '@anarchitects/governance-extension-angular') {
@@ -111,39 +117,43 @@ describe('registerGovernanceExtensions', () => {
     });
   });
 
-  it('loads explicitly configured extensions before legacy plugin-discovered extensions', async () => {
-    const registrationOrder: string[] = [];
+  it('does not import unrelated plugins and warns users of implicit discovery', async () => {
+    const moduleLoader = jest.fn();
+    await registerGovernanceExtensions(baseContext, {
+      nxJson: { plugins: ['plugin-a', { plugin: 'plugin-b' }] },
+      moduleLoader,
+    });
+    expect(moduleLoader).not.toHaveBeenCalled();
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.stringContaining('options.extensions')
+    );
+  });
 
+  it('passes registration options only to the intended extension', async () => {
+    const received: unknown[] = [];
     await registerGovernanceExtensions(baseContext, {
       nxJson: {
-        governance: {
-          legacyPluginProbing: true,
-          extensions: [
-            {
-              package: '@anarchitects/governance-extension-angular',
+        plugins: [
+          {
+            plugin: '@anarchitects/nx-governance/plugin',
+            options: {
+              extensions: [
+                { package: 'first', options: { level: 2 } },
+                { package: 'second' },
+              ],
             },
-          ],
-        },
-        plugins: ['plugin-b'],
+          },
+        ],
       },
-      moduleLoader: async (specifier) => {
-        if (specifier === '@anarchitects/governance-extension-angular') {
-          return createGovernanceExtension('angular', () => {
-            registrationOrder.push('explicit');
-          });
-        }
-
-        if (specifier === 'plugin-b/governance-extension') {
-          return createGovernanceExtension('plugin-b', () => {
-            registrationOrder.push('legacy');
-          });
-        }
-
-        throw new Error(`Unexpected specifier ${specifier}`);
-      },
+      moduleLoader: async (id) =>
+        createGovernanceExtension(id, (host) => {
+          received.push(host.context.options.extensionOptions);
+          expect(host.context.options.output).toBe('cli');
+          expect(Object.isFrozen(host.context)).toBe(true);
+          host.registerMetricProvider(id);
+        }),
     });
-
-    expect(registrationOrder).toEqual(['explicit', 'legacy']);
+    expect(received).toEqual([{ level: 2 }, undefined]);
   });
 
   it('does not probe legacy plugins by default when explicit extensions are configured', async () => {
@@ -151,14 +161,19 @@ describe('registerGovernanceExtensions', () => {
 
     await registerGovernanceExtensions(baseContext, {
       nxJson: {
-        governance: {
-          extensions: [
-            {
-              package: '@anarchitects/governance-extension-angular',
+        plugins: [
+          'plugin-b',
+          {
+            plugin: '@anarchitects/nx-governance',
+            options: {
+              extensions: [
+                {
+                  package: '@anarchitects/governance-extension-angular',
+                },
+              ],
             },
-          ],
-        },
-        plugins: ['plugin-b'],
+          },
+        ],
       },
       moduleLoader: async (specifier) => {
         loadedSpecifiers.push(specifier);
@@ -177,22 +192,24 @@ describe('registerGovernanceExtensions', () => {
     expect(logger.warn).not.toHaveBeenCalled();
   });
 
-  it('discovers extensions from string and object plugin entries and registers them in nx.json order', async () => {
+  it('registers explicit extension subpaths in nx.json order', async () => {
     const registrationOrder: string[] = [];
 
     const registry = await registerGovernanceExtensions(baseContext, {
       nxJson: {
         plugins: [
-          '@nx/jest/plugin',
-          { plugin: 'plugin-a' },
-          { plugin: 'plugin-b', options: { ignored: true } },
+          {
+            plugin: '@anarchitects/nx-governance',
+            options: {
+              extensions: [
+                { package: 'plugin-a/governance-extension' },
+                { package: 'plugin-b/governance-extension' },
+              ],
+            },
+          },
         ],
       },
       moduleLoader: async (specifier) => {
-        if (specifier === '@nx/jest/plugin/governance-extension') {
-          throw createMissingModuleError(specifier);
-        }
-
         if (specifier === 'plugin-a/governance-extension') {
           return {
             governanceExtension: {
@@ -232,9 +249,7 @@ describe('registerGovernanceExtensions', () => {
     });
 
     expect(registrationOrder).toEqual(['plugin-a', 'plugin-b']);
-    expect(logger.warn).toHaveBeenCalledWith(
-      'Legacy governance extension probing from nx.json.plugins is deprecated. Register governance extensions explicitly under nx.json.governance.extensions instead.'
-    );
+    expect(logger.warn).not.toHaveBeenCalled();
     expect(registry).toEqual({
       metricProviders: [{ pluginId: 'plugin-a', contribution: 'metric-a' }],
       signalProviders: [{ pluginId: 'plugin-b', contribution: 'signal-b' }],
@@ -251,7 +266,14 @@ describe('registerGovernanceExtensions', () => {
 
     await registerGovernanceExtensions(baseContext, {
       nxJson: {
-        plugins: ['plugin-a'],
+        plugins: [
+          {
+            plugin: '@anarchitects/nx-governance',
+            options: {
+              extensions: [{ package: 'plugin-a/governance-extension' }],
+            },
+          },
+        ],
       },
       moduleLoader: async () => ({
         governanceExtension: {
@@ -285,14 +307,20 @@ describe('registerGovernanceExtensions', () => {
     await expect(
       registerGovernanceExtensions(baseContext, {
         nxJson: {
-          governance: {
-            extensions: [
-              {
-                package: '@anarchitects/governance-extension-angular',
-                optional: true,
+          plugins: [
+            'plugin-b',
+            {
+              plugin: '@anarchitects/nx-governance',
+              options: {
+                extensions: [
+                  {
+                    package: '@anarchitects/governance-extension-angular',
+                    optional: true,
+                  },
+                ],
               },
-            ],
-          },
+            },
+          ],
         },
         moduleLoader: async (specifier) => {
           throw createMissingModuleError(specifier);
@@ -310,13 +338,19 @@ describe('registerGovernanceExtensions', () => {
     await expect(
       registerGovernanceExtensions(baseContext, {
         nxJson: {
-          governance: {
-            extensions: [
-              {
-                package: '@anarchitects/governance-extension-angular',
+          plugins: [
+            'plugin-b',
+            {
+              plugin: '@anarchitects/nx-governance',
+              options: {
+                extensions: [
+                  {
+                    package: '@anarchitects/governance-extension-angular',
+                  },
+                ],
               },
-            ],
-          },
+            },
+          ],
         },
         moduleLoader: async (specifier) => {
           throw createMissingModuleError(specifier);
@@ -327,179 +361,36 @@ describe('registerGovernanceExtensions', () => {
     );
   });
 
-  it('ignores plugins without a governance extension entrypoint', async () => {
-    await expect(
-      registerGovernanceExtensions(baseContext, {
-        nxJson: {
-          plugins: ['plugin-a'],
-        },
-        moduleLoader: async (specifier) => {
-          throw createMissingModuleError(specifier);
-        },
-      })
-    ).resolves.toEqual({
-      metricProviders: [],
-      signalProviders: [],
-      rulePacks: [],
-      enrichers: [],
-    });
-  });
-
-  it('enables legacy probing alongside explicit extensions when legacyPluginProbing is true', async () => {
-    const loadedSpecifiers: string[] = [];
-
+  it('never probes other plugins when the native list is empty', async () => {
+    const moduleLoader = jest.fn();
     await registerGovernanceExtensions(baseContext, {
       nxJson: {
-        governance: {
-          extensions: [
-            {
-              package: '@anarchitects/governance-extension-angular',
-            },
-          ],
-          legacyPluginProbing: true,
-        },
-        plugins: ['plugin-b'],
+        plugins: [
+          'plugin-a',
+          {
+            plugin: '@anarchitects/nx-governance',
+            options: { extensions: [] },
+          },
+        ],
       },
-      moduleLoader: async (specifier) => {
-        loadedSpecifiers.push(specifier);
-
-        if (specifier === '@anarchitects/governance-extension-angular') {
-          return createGovernanceExtension('angular');
-        }
-
-        if (specifier === 'plugin-b/governance-extension') {
-          return createGovernanceExtension('plugin-b');
-        }
-
-        throw new Error(`Unexpected specifier ${specifier}`);
-      },
+      moduleLoader,
     });
-
-    expect(loadedSpecifiers).toEqual([
-      '@anarchitects/governance-extension-angular',
-      'plugin-b/governance-extension',
-    ]);
-    expect(logger.warn).toHaveBeenCalledTimes(1);
-  });
-
-  it('disables legacy probing when legacyPluginProbing is false', async () => {
-    const loadedSpecifiers: string[] = [];
-
-    await registerGovernanceExtensions(baseContext, {
-      nxJson: {
-        governance: {
-          extensions: [],
-          legacyPluginProbing: false,
-        },
-        plugins: ['plugin-b'],
-      },
-      moduleLoader: async (specifier) => {
-        loadedSpecifiers.push(specifier);
-        return createGovernanceExtension('plugin-b');
-      },
-    });
-
-    expect(loadedSpecifiers).toEqual([]);
+    expect(moduleLoader).not.toHaveBeenCalled();
     expect(logger.warn).not.toHaveBeenCalled();
-  });
-
-  it('does not load the same module specifier twice across explicit and legacy discovery', async () => {
-    const loadedSpecifiers: string[] = [];
-
-    await registerGovernanceExtensions(baseContext, {
-      nxJson: {
-        governance: {
-          extensions: [
-            {
-              package: 'plugin-a/governance-extension',
-            },
-          ],
-        },
-        plugins: ['plugin-a'],
-      },
-      moduleLoader: async (specifier) => {
-        loadedSpecifiers.push(specifier);
-        return createGovernanceExtension('plugin-a');
-      },
-    });
-
-    expect(loadedSpecifiers).toEqual(['plugin-a/governance-extension']);
-  });
-
-  it('emits the legacy probing deprecation warning only once per discovery run', async () => {
-    await registerGovernanceExtensions(baseContext, {
-      nxJson: {
-        governance: {
-          legacyPluginProbing: true,
-        },
-        plugins: ['plugin-a', 'plugin-b'],
-      },
-      moduleLoader: async (specifier) => {
-        if (specifier === 'plugin-a/governance-extension') {
-          return createGovernanceExtension('plugin-a');
-        }
-
-        if (specifier === 'plugin-b/governance-extension') {
-          return createGovernanceExtension('plugin-b');
-        }
-
-        throw new Error(`Unexpected specifier ${specifier}`);
-      },
-    });
-
-    expect(logger.warn).toHaveBeenCalledTimes(1);
-    expect(logger.warn).toHaveBeenCalledWith(
-      'Legacy governance extension probing from nx.json.plugins is deprecated. Register governance extensions explicitly under nx.json.governance.extensions instead.'
-    );
-  });
-
-  it('ignores plugins whose governance entrypoint subpath is not exported', async () => {
-    await expect(
-      registerGovernanceExtensions(baseContext, {
-        nxJson: {
-          plugins: ['@nx/jest/plugin'],
-        },
-        moduleLoader: async () => {
-          throw createErrorWithCode(
-            'Package subpath \'./plugin/governance-extension\' is not defined by "exports" in /repo/node_modules/@nx/jest/package.json',
-            'ERR_PACKAGE_PATH_NOT_EXPORTED'
-          );
-        },
-      })
-    ).resolves.toEqual({
-      metricProviders: [],
-      signalProviders: [],
-      rulePacks: [],
-      enrichers: [],
-    });
-  });
-
-  it('ignores absolute-path module lookup failures for missing governance entrypoints', async () => {
-    await expect(
-      registerGovernanceExtensions(baseContext, {
-        nxJson: {
-          plugins: ['@nx/playwright/plugin'],
-        },
-        moduleLoader: async () => {
-          throw createErrorWithCode(
-            "Cannot find module '/repo/node_modules/@nx/playwright/plugin/governance-extension/index.js' imported from /repo/dist/index.js",
-            'ERR_MODULE_NOT_FOUND'
-          );
-        },
-      })
-    ).resolves.toEqual({
-      metricProviders: [],
-      signalProviders: [],
-      rulePacks: [],
-      enrichers: [],
-    });
   });
 
   it('rethrows unrelated module resolution errors', async () => {
     await expect(
       registerGovernanceExtensions(baseContext, {
         nxJson: {
-          plugins: ['plugin-a'],
+          plugins: [
+            {
+              plugin: '@anarchitects/nx-governance',
+              options: {
+                extensions: [{ package: 'plugin-a/governance-extension' }],
+              },
+            },
+          ],
         },
         moduleLoader: async () => {
           throw createErrorWithCode(
@@ -515,7 +406,14 @@ describe('registerGovernanceExtensions', () => {
     await expect(
       registerGovernanceExtensions(baseContext, {
         nxJson: {
-          plugins: ['plugin-a'],
+          plugins: [
+            {
+              plugin: '@anarchitects/nx-governance',
+              options: {
+                extensions: [{ package: 'plugin-a/governance-extension' }],
+              },
+            },
+          ],
         },
         moduleLoader: async () => ({
           default: {
@@ -532,16 +430,22 @@ describe('registerGovernanceExtensions', () => {
     await expect(
       registerGovernanceExtensions(baseContext, {
         nxJson: {
-          governance: {
-            extensions: [
-              {
-                package: '@anarchitects/governance-extension-angular',
+          plugins: [
+            'plugin-b',
+            {
+              plugin: '@anarchitects/nx-governance',
+              options: {
+                extensions: [
+                  {
+                    package: '@anarchitects/governance-extension-angular',
+                  },
+                  {
+                    package: '@anarchitects/governance-extension-typescript',
+                  },
+                ],
               },
-              {
-                package: '@anarchitects/governance-extension-typescript',
-              },
-            ],
-          },
+            },
+          ],
         },
         moduleLoader: async (specifier) =>
           specifier === '@anarchitects/governance-extension-angular'
@@ -555,14 +459,20 @@ describe('registerGovernanceExtensions', () => {
     await expect(
       registerGovernanceExtensions(baseContext, {
         nxJson: {
-          governance: {
-            extensions: [
-              {
-                package: '@anarchitects/governance-extension-angular',
-                optional: true,
+          plugins: [
+            'plugin-b',
+            {
+              plugin: '@anarchitects/nx-governance',
+              options: {
+                extensions: [
+                  {
+                    package: '@anarchitects/governance-extension-angular',
+                    optional: true,
+                  },
+                ],
               },
-            ],
-          },
+            },
+          ],
         },
         moduleLoader: async () => {
           throw createErrorWithCode(
@@ -580,7 +490,14 @@ describe('registerGovernanceExtensions', () => {
     await expect(
       registerGovernanceExtensions(baseContext, {
         nxJson: {
-          plugins: ['plugin-a'],
+          plugins: [
+            {
+              plugin: '@anarchitects/nx-governance',
+              options: {
+                extensions: [{ package: 'plugin-a/governance-extension' }],
+              },
+            },
+          ],
         },
         moduleLoader: async () => ({
           governanceExtension: {
@@ -944,13 +861,19 @@ describe('registerGovernanceExtensionsWithDiagnostics', () => {
       baseContext,
       {
         nxJson: {
-          governance: {
-            extensions: [
-              {
-                package: '@anarchitects/governance-extension-angular',
+          plugins: [
+            'plugin-b',
+            {
+              plugin: '@anarchitects/nx-governance',
+              options: {
+                extensions: [
+                  {
+                    package: '@anarchitects/governance-extension-angular',
+                  },
+                ],
               },
-            ],
-          },
+            },
+          ],
         },
         moduleLoader: async () => createGovernanceExtension('angular'),
       }
@@ -975,14 +898,20 @@ describe('registerGovernanceExtensionsWithDiagnostics', () => {
       baseContext,
       {
         nxJson: {
-          governance: {
-            extensions: [
-              {
-                package: '@anarchitects/governance-extension-angular',
-                optional: true,
+          plugins: [
+            'plugin-b',
+            {
+              plugin: '@anarchitects/nx-governance',
+              options: {
+                extensions: [
+                  {
+                    package: '@anarchitects/governance-extension-angular',
+                    optional: true,
+                  },
+                ],
               },
-            ],
-          },
+            },
+          ],
         },
         moduleLoader: async (specifier) => {
           throw createMissingModuleError(specifier);
@@ -1013,13 +942,19 @@ describe('registerGovernanceExtensionsWithDiagnostics', () => {
     await expect(
       registerGovernanceExtensionsWithDiagnostics(baseContext, {
         nxJson: {
-          governance: {
-            extensions: [
-              {
-                package: '@anarchitects/governance-extension-angular',
+          plugins: [
+            'plugin-b',
+            {
+              plugin: '@anarchitects/nx-governance',
+              options: {
+                extensions: [
+                  {
+                    package: '@anarchitects/governance-extension-angular',
+                  },
+                ],
               },
-            ],
-          },
+            },
+          ],
         },
         moduleLoader: async (specifier) => {
           throw createMissingModuleError(specifier);
@@ -1038,84 +973,18 @@ describe('registerGovernanceExtensionsWithDiagnostics', () => {
     });
   });
 
-  it('emits a legacy probing diagnostic once when compatibility probing is used', async () => {
-    const result = await registerGovernanceExtensionsWithDiagnostics(
-      baseContext,
-      {
-        nxJson: {
-          governance: {
-            legacyPluginProbing: true,
-          },
-          plugins: ['plugin-a', 'plugin-b'],
-        },
-        moduleLoader: async (specifier) => {
-          if (specifier === 'plugin-a/governance-extension') {
-            throw createMissingModuleError(specifier);
-          }
-
-          if (specifier === 'plugin-b/governance-extension') {
-            return createGovernanceExtension('plugin-b');
-          }
-
-          throw new Error(`Unexpected specifier ${specifier}`);
-        },
-      }
-    );
-
-    expect(
-      result.diagnostics.filter(
-        (diagnostic) =>
-          diagnostic.code === 'governance.extension.legacy_probing_used'
-      )
-    ).toEqual([
-      {
-        code: 'governance.extension.legacy_probing_used',
-        severity: 'warning',
-        message:
-          'Legacy governance extension probing from nx.json.plugins is deprecated. Register governance extensions explicitly under nx.json.governance.extensions instead.',
-        legacy: true,
-      },
-    ]);
-  });
-
-  it('emits a missing legacy entrypoint diagnostic and continues', async () => {
-    const result = await registerGovernanceExtensionsWithDiagnostics(
-      baseContext,
-      {
-        nxJson: {
-          plugins: ['plugin-a'],
-        },
-        moduleLoader: async (specifier) => {
-          throw createMissingModuleError(specifier);
-        },
-      }
-    );
-
-    expect(result.diagnostics).toEqual([
-      {
-        code: 'governance.extension.legacy_probing_used',
-        severity: 'warning',
-        message:
-          'Legacy governance extension probing from nx.json.plugins is deprecated. Register governance extensions explicitly under nx.json.governance.extensions instead.',
-        legacy: true,
-      },
-      {
-        code: 'governance.extension.legacy_entrypoint_missing',
-        severity: 'notice',
-        message:
-          'Skipped legacy governance extension probe for "plugin-a/governance-extension" because the governance entrypoint is missing.',
-        packageName: 'plugin-a',
-        moduleSpecifier: 'plugin-a/governance-extension',
-        legacy: true,
-      },
-    ]);
-  });
-
   it('emits an invalid-definition diagnostic before throwing', async () => {
     await expect(
       registerGovernanceExtensionsWithDiagnostics(baseContext, {
         nxJson: {
-          plugins: ['plugin-a'],
+          plugins: [
+            {
+              plugin: '@anarchitects/nx-governance',
+              options: {
+                extensions: [{ package: 'plugin-a/governance-extension' }],
+              },
+            },
+          ],
         },
         moduleLoader: async () => ({
           default: {
@@ -1126,14 +995,11 @@ describe('registerGovernanceExtensionsWithDiagnostics', () => {
     ).rejects.toMatchObject({
       diagnostics: [
         {
-          code: 'governance.extension.legacy_probing_used',
-        },
-        {
           code: 'governance.extension.invalid_definition',
           severity: 'error',
           moduleSpecifier: 'plugin-a/governance-extension',
-          packageName: 'plugin-a',
-          legacy: true,
+          packageName: 'plugin-a/governance-extension',
+          legacy: false,
         },
       ],
     });
@@ -1143,16 +1009,22 @@ describe('registerGovernanceExtensionsWithDiagnostics', () => {
     await expect(
       registerGovernanceExtensionsWithDiagnostics(baseContext, {
         nxJson: {
-          governance: {
-            extensions: [
-              {
-                package: '@anarchitects/governance-extension-angular',
+          plugins: [
+            'plugin-b',
+            {
+              plugin: '@anarchitects/nx-governance',
+              options: {
+                extensions: [
+                  {
+                    package: '@anarchitects/governance-extension-angular',
+                  },
+                  {
+                    package: '@anarchitects/governance-extension-typescript',
+                  },
+                ],
               },
-              {
-                package: '@anarchitects/governance-extension-typescript',
-              },
-            ],
-          },
+            },
+          ],
         },
         moduleLoader: async (specifier) =>
           specifier === '@anarchitects/governance-extension-angular'
@@ -1183,13 +1055,19 @@ describe('registerGovernanceExtensionsWithDiagnostics', () => {
     await expect(
       registerGovernanceExtensionsWithDiagnostics(baseContext, {
         nxJson: {
-          governance: {
-            extensions: [
-              {
-                package: '@anarchitects/governance-extension-angular',
+          plugins: [
+            'plugin-b',
+            {
+              plugin: '@anarchitects/nx-governance',
+              options: {
+                extensions: [
+                  {
+                    package: '@anarchitects/governance-extension-angular',
+                  },
+                ],
               },
-            ],
-          },
+            },
+          ],
         },
         moduleLoader: async () =>
           createGovernanceExtension('angular', () => {
@@ -1217,19 +1095,23 @@ describe('registerGovernanceExtensionsWithDiagnostics', () => {
       baseContext,
       {
         nxJson: {
-          governance: {
-            legacyPluginProbing: true,
-            extensions: [
-              {
-                package: '@anarchitects/governance-extension-angular',
+          plugins: [
+            'plugin-b',
+            {
+              plugin: '@anarchitects/nx-governance',
+              options: {
+                extensions: [
+                  {
+                    package: '@anarchitects/governance-extension-angular',
+                  },
+                  {
+                    package: '@anarchitects/governance-extension-typescript',
+                    optional: true,
+                  },
+                ],
               },
-              {
-                package: '@anarchitects/governance-extension-typescript',
-                optional: true,
-              },
-            ],
-          },
-          plugins: ['plugin-a'],
+            },
+          ],
         },
         moduleLoader: async (specifier) => {
           if (specifier === '@anarchitects/governance-extension-angular') {
@@ -1240,20 +1122,14 @@ describe('registerGovernanceExtensionsWithDiagnostics', () => {
             throw createMissingModuleError(specifier);
           }
 
-          if (specifier === 'plugin-a/governance-extension') {
-            throw createMissingModuleError(specifier);
-          }
-
           throw new Error(`Unexpected specifier ${specifier}`);
         },
       }
     );
 
     expect(result.diagnostics.map((diagnostic) => diagnostic.code)).toEqual([
-      'governance.extension.legacy_probing_used',
       'governance.extension.loaded',
       'governance.extension.skipped_optional_missing',
-      'governance.extension.legacy_entrypoint_missing',
     ]);
   });
 });

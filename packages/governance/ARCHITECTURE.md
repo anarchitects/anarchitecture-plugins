@@ -182,19 +182,13 @@ Extensions contribute intelligence. The core remains the place where that intell
 
 ## 5. Extension model
 
-The preferred registration model is explicit host config in
-`nx.json.governance.extensions`.
+The host reads its ordered `extensions` list from the Governance entry in
+`nx.json.plugins[].options`. The adapter is built in. Other Nx plugins
+are never probed. See [registration and migration](EXTENSIONS.md).
 
-If a plugin wants to extend governance, it should expose:
-
-```text
-<package>/governance-extension
-```
-
-That module must export a named `governanceExtension`.
-
-Legacy probing from `nx.json.plugins` still exists for compatibility, but it is
-host-owned fallback behavior rather than the primary extension model.
+Custom extensions export a named `governanceExtension` from the registered
+module. The published Nx extension also supports its existing
+`governanceExtensionNx` export.
 
 The public extension-facing contracts are exported from the package root:
 

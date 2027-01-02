@@ -13,7 +13,6 @@ describe('governance extension config parser', () => {
   it('parses valid governance extension registrations from raw config input', () => {
     expect(
       parseGovernanceExtensionConfig({
-        legacyPluginProbing: true,
         extensions: [
           {
             package: '@anarchitects/governance-extension-angular',
@@ -28,7 +27,6 @@ describe('governance extension config parser', () => {
         ],
       })
     ).toEqual({
-      legacyPluginProbing: true,
       extensions: [
         {
           package: '@anarchitects/governance-extension-angular',
@@ -47,7 +45,6 @@ describe('governance extension config parser', () => {
   it('returns deterministic diagnostics for invalid config input', () => {
     expect(
       validateGovernanceExtensionConfig({
-        legacyPluginProbing: 'yes',
         extensions: [
           {
             package: '',
@@ -60,12 +57,6 @@ describe('governance extension config parser', () => {
       })
     ).toEqual({
       diagnostics: [
-        {
-          code: 'invalid-legacy-plugin-probing',
-          path: 'governance.legacyPluginProbing',
-          message:
-            'Invalid governance extension config: governance.legacyPluginProbing must be a boolean when provided.',
-        },
         {
           code: 'invalid-extension-package',
           path: 'governance.extensions[0].package',
@@ -123,7 +114,6 @@ describe('governance extension config parser', () => {
 
   it('does not mutate the source config object', () => {
     const configInput = {
-      legacyPluginProbing: true,
       extensions: [
         {
           package: 'plugin-a',

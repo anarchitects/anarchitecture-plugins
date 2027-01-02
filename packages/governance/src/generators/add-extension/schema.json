@@ -6,7 +6,7 @@
   "properties": {
     "package": {
       "type": "string",
-      "description": "Package name to record under nx.json governance.extensions.",
+      "description": "Package name to record under the Governance plugin’s options.extensions in nx.json.",
       "$default": {
         "$source": "argv",
         "index": 0

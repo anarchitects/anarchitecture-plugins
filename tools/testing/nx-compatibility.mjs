@@ -220,6 +220,12 @@ try {
       '--skipFormat'
     );
     generate('@anarchitects/nx-typeorm:init', '--skipInstall', '--skipFormat');
+    assert.deepEqual(
+      read(root, 'nx.json').plugins.filter(
+        (entry) => entry.plugin === '@anarchitects/nx-governance'
+      ),
+      [{ plugin: '@anarchitects/nx-governance', options: { extensions: [] } }]
+    );
     const initialized = [
       'package.json',
       'nx.json',

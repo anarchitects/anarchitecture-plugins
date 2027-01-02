@@ -239,9 +239,11 @@ describe('governance extension architecture boundaries', () => {
     );
 
     expect(nxHostExtensionConfigSource).toMatch(/@nx\/devkit/);
-    expect(nxHostExtensionHostSource).toMatch(/@nx\/devkit/);
+    expect(nxHostExtensionHostSource).toContain(
+      'loadGovernanceExtensionConfig(options)'
+    );
     expect(nxHostExtensionConfigSource).toContain('nx.json');
-    expect(nxHostExtensionHostSource).toContain('nx.json');
+    expect(nxHostExtensionHostSource).not.toContain('nx.json');
     expect(nxHostExtensionConfigSource).not.toContain('profileComposition');
     expect(nxHostExtensionHostSource).not.toContain('profileComposition');
     expect(nxHostExtensionLoaderSource).toContain('import(specifier)');

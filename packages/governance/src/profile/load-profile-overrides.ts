@@ -218,7 +218,7 @@ function normalizeProfileRuntimeConfig(
     legacyComposition.legacyPluginProbing !== undefined
   ) {
     warnings.push(
-      `Governance profile at ${filePath} contains deprecated composition-based extension activation. Move extensions and legacyPluginProbing into nx.json.governance; profile-level extension loading is ignored.`
+      `Governance profile at ${filePath} contains deprecated composition-based extension activation. Move extensions into the Governance plugin options.extensions in nx.json and remove legacyPluginProbing. Profile-level extension loading is ignored.`
     );
   }
 

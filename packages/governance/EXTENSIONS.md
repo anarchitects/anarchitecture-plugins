@@ -9,50 +9,51 @@ For the architecture-level model and roadmap context, see:
 
 ## Registering an extension
 
-The preferred registration model is explicit governance config in `nx.json`:
+The host reads `options.extensions` on its single `nx.json` plugin entry.
+Use the [migration steps](README.md#upgrade-an-existing-workspace) for older
+top-level registration or implicit probing. Keep `@anarchitects/nx-governance/plugin`
+if your workspace uses that alias.
 
 ```json
 {
-  "governance": {
-    "extensions": [
-      {
-        "package": "@anarchitects/governance-extension-angular",
-        "optional": true,
-        "options": {}
+  "plugins": [
+    {
+      "plugin": "@anarchitects/nx-governance",
+      "options": {
+        "extensions": [
+          {
+            "package": "@anarchitects/governance-extension-nx",
+            "optional": false
+          }
+        ]
       }
-    ],
-    "legacyPluginProbing": false
-  }
+    }
+  ]
 }
 ```
 
-You can write that config manually or use the generator:
+Install only the extensions you intend to use. The Nx adapter already
+comes with the host. For the additional Nx extension shown above, run
 
 ```bash
-nx g @anarchitects/nx-governance:add-extension @anarchitects/governance-extension-angular
+yarn add -D @anarchitects/governance-extension-nx
+yarn nx g @anarchitects/nx-governance:add-extension @anarchitects/governance-extension-nx --optional=false
 ```
 
-The generator:
-
-- writes config only
-- does not install packages
-- does not validate package existence
-- does not load packages during generation
+The generator writes configuration without installing or importing the
+package. It preserves the list order and any existing per-package settings.
+New entries default to optional. An entry written by hand without
+`optional` is required.
 
 ## Loading behavior
 
-Current loading behavior is deterministic:
-
-1. explicit `nx.json.governance.extensions`
-2. legacy compatibility probing from `nx.json.plugins`, when enabled
-
-Important details:
-
-- explicit extension packages are imported directly from their configured `package` value
-- legacy probing uses `<plugin>/governance-extension`
-- explicit registration takes precedence
-- duplicate module specifiers are not loaded twice
-- duplicate extension ids still fail
+Each entry names a package or exported subpath. The host imports only the
+listed modules in order. Other Nx plugins are never probed. Duplicate
+package names or extension IDs fail. A custom extension may supply a JSON
+object under `options` in its entry. Its `register` callback can read that
+object as `host.context.options.extensionOptions`. Capture the settings
+there for use in later callbacks. Each extension receives its own settings.
+The host preserves the shared executor options.
 
 ## Optional vs required extensions
 
@@ -65,17 +66,9 @@ Current behavior:
 - invalid installed extension: fails
 - registration failure inside an installed extension: fails
 
-## Legacy probing compatibility
-
-Legacy probing still exists for compatibility, but it is no longer the preferred model.
-
-Behavior:
-
-- if no explicit governance extensions are configured, legacy probing is enabled by default
-- if explicit governance extensions are configured, legacy probing is disabled by default
-- set `legacyPluginProbing: true` to force compatibility probing alongside explicit registration
-
-Legacy probing still safely skips missing governance entrypoints on ordinary Nx plugins.
+Missing dependencies inside an installed extension still fail the run.
+Check `extensionDiagnostics` in the JSON health report for loaded and skipped
+registrations.
 
 ## Minimal extension authoring example
 

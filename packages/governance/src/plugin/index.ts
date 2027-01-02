@@ -1,3 +1,4 @@
+import type { GovernanceExtensionRegistration } from '../extensions/config.js';
 import {
   createNodesFromFiles,
   type CreateNodesResult,
@@ -22,6 +23,7 @@ const INFERRED_TARGET_NAMES = [
 
 export interface GovernancePluginOptions {
   profileGlob?: string;
+  extensions?: GovernanceExtensionRegistration[];
 }
 
 export const name = '@anarchitects/nx-governance/inference';

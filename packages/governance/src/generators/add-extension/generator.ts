@@ -1,9 +1,5 @@
-import { formatFiles, Tree, updateJson } from '@nx/devkit';
-
-import {
-  parseGovernanceExtensionConfig,
-  type GovernanceExtensionRegistration,
-} from '../../extensions/config.js';
+import { formatFiles, Tree } from '@nx/devkit';
+import { updateRegistration } from '../registration.js';
 import type { AddExtensionGeneratorSchema } from './schema.js';
 
 export default async function addExtensionGenerator(
@@ -13,11 +9,7 @@ export default async function addExtensionGenerator(
   const packageName = normalizePackageName(schema.package);
   const shouldUpdateOptional = schema.optional !== undefined;
 
-  updateJson(tree, 'nx.json', (nxJson) => {
-    const config = parseGovernanceExtensionConfig(
-      asRecord(asRecord(nxJson)?.governance)
-    );
-    const extensions = [...config.extensions];
+  updateRegistration(tree, (extensions) => {
     const existingIndex = extensions.findIndex(
       (entry) => entry.package === packageName
     );
@@ -33,17 +25,6 @@ export default async function addExtensionGenerator(
         optional: schema.optional,
       };
     }
-
-    const nxJsonRecord = asRecord(nxJson) ?? {};
-    const governance = asRecord(nxJsonRecord.governance) ?? {};
-
-    return {
-      ...nxJsonRecord,
-      governance: {
-        ...governance,
-        extensions: extensions.map(cloneRegistration),
-      },
-    };
   });
 
   if (!schema.skipFormat) {
@@ -57,28 +38,4 @@ function normalizePackageName(packageName: string): string {
   }
 
   return packageName.trim();
-}
-
-function cloneRegistration(
-  registration: GovernanceExtensionRegistration
-): GovernanceExtensionRegistration {
-  return {
-    package: registration.package,
-    ...(registration.optional !== undefined
-      ? {
-          optional: registration.optional,
-        }
-      : {}),
-    ...(registration.options !== undefined
-      ? {
-          options: { ...registration.options },
-        }
-      : {}),
-  };
-}
-
-function asRecord(value: unknown): Record<string, unknown> | undefined {
-  return value && typeof value === 'object' && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : undefined;
 }

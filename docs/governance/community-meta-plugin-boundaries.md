@@ -93,7 +93,7 @@ Keep these layers separate:
 That means:
 
 - keep Nx runtime options outside canonical profiles
-- extension activation belongs in `nx.json.governance`
+- extension activation belongs in the Governance entry's `nx.json.plugins[].options.extensions`
 - Nx runtime rendering preferences belong in Nx runtime config, not canonical policy
 - adapter-specific discovery settings and extension-specific interpretation settings should stay in adapter or extension host surfaces, not in canonical policy
 

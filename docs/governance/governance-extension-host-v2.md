@@ -17,12 +17,7 @@ Governance Extension Host v2 is the current transitional implementation that mov
 - adapter-owned capabilities instead of adapter internals in extension context
 - deterministic loading and contribution ordering
 - structured extension-loading diagnostics
-- compatibility with older `nx.json.plugins` probing during migration
-
-It does not mean the Governance package has already been physically split. Boundary hardening and package split readiness continue later in:
-
-- #328 Governance Boundary Hardening and Package Split Readiness
-- #329 Governance Ecosystem Physical Package Split
+- explicit migration from the old top-level block and implicit probing
 
 ## Responsibility Split
 
@@ -42,86 +37,19 @@ In short:
 
 ## Implemented Configuration Model
 
-The supported explicit registration shape is `nx.json.governance`:
+Use the Governance entry in `nx.json.plugins[].options`. The
+[registration guide](../../packages/governance/EXTENSIONS.md) describes the
+supported shape. The existing `init` and `add-extension` generators use
+the same validation and migration path. See the [upgrade procedure](../../packages/governance/README.md#upgrade-an-existing-workspace).
 
-```json
-{
-  "governance": {
-    "extensions": [
-      {
-        "package": "@anarchitects/governance-extension-angular",
-        "optional": true,
-        "options": {}
-      }
-    ],
-    "legacyPluginProbing": false
-  }
-}
-```
+1. Resolve one host entry, allowing the package root or its `/plugin` alias.
+2. Validate its `extensions` list and reject conflicting sources before loading modules.
+3. Load explicit package specifiers in declared order during assessment.
+4. Register valid definitions with Foundation Core. Duplicate extension IDs fail.
 
-Current behavior:
-
-- Explicit extension packages are imported directly from the configured `package` value.
-- Legacy compatibility probing still uses `<plugin>/governance-extension`.
-- Explicit extensions load before any legacy compatibility probing.
-- If explicit extensions are configured, legacy probing is disabled by default unless `legacyPluginProbing: true` is set.
-- If no explicit extensions are configured, legacy probing remains enabled for compatibility.
-
-Validation rules for `nx.json.governance.extensions`:
-
-- each entry must be an object
-- `package` must be a non-empty string
-- duplicate package names are rejected
-- `optional`, when provided, must be a boolean
-- `options`, when provided, must be an object
-
-## Registration Generator
-
-The package includes an explicit registration generator:
-
-```bash
-nx g @anarchitects/nx-governance:add-extension @anarchitects/governance-extension-angular
-```
-
-What it does:
-
-- writes `nx.json.governance.extensions`
-- preserves existing `nx.json` fields
-- avoids duplicate config entries
-- can update the `optional` flag when explicitly provided
-
-What it does not do:
-
-- install npm packages
-- validate that the package exists
-- load the package
-- change runtime discovery semantics
-
-Package installation remains the workspace/package-manager responsibility.
-
-## Discovery and Loading Behavior
-
-Current extension loading order is deterministic:
-
-1. Parse `nx.json.governance.extensions`.
-2. Load explicit extension packages directly, in config order.
-3. Optionally probe legacy `nx.json.plugins` entries, in normalized plugin order.
-4. Register extension contributions in discovered order.
-
-Legacy probing normalization still:
-
-- supports string plugin entries and object plugin entries with a `plugin` field
-- skips blank plugin specifiers
-- skips `@anarchitects/nx-governance`
-- skips local plugin specifiers starting with `.`, `/`, or `file:`
-
-### Explicit vs legacy precedence
-
-- Explicit registration is the preferred model.
-- Legacy probing is compatibility behavior.
-- When both are enabled, explicit packages are attempted first.
-- Duplicate module specifiers are only loaded once.
-- If different module specifiers produce the same extension `id`, registration fails.
+The old `nx.json.governance` block is accepted as a migration input with a
+warning. An enabled `legacyPluginProbing` requires manual identification of
+the modules to keep. The host never searches other plugin subpaths.
 
 ## Optional vs Required Extensions
 
@@ -133,7 +61,6 @@ Behavior summary:
 - configured required extension missing: diagnostic emitted, run fails
 - invalid installed extension definition: diagnostic emitted, run fails
 - registration-time error: diagnostic emitted, run fails
-- missing legacy `<plugin>/governance-extension` entrypoint: skipped, diagnostic emitted, run continues
 - unrelated module-resolution failure inside a loaded extension: run fails
 
 This keeps optional ecosystem intelligence non-fatal while preserving strict failure behavior for explicit required extensions.
@@ -271,43 +198,22 @@ Supported diagnostic codes:
 - `governance.extension.invalid_definition`
 - `governance.extension.duplicate_id`
 - `governance.extension.registration_failed`
-- `governance.extension.legacy_probing_used`
-- `governance.extension.legacy_entrypoint_missing`
 
 Current diagnostic behavior:
 
 - diagnostics are deterministic and ordered by discovery/registration flow
 - fatal cases still throw
-- optional and legacy skip behavior is observable through diagnostics
+- optional skip behavior is observable through diagnostics
 - diagnostics are currently local to extension loading, not a global diagnostics/reporting framework
 
 Future reporting and observability expansion is outside this issue.
-
-## Compatibility Behavior
-
-Legacy probing remains available because the implementation is still in transition.
-
-Current rules:
-
-- no explicit extensions configured: legacy probing is enabled by default
-- explicit extensions configured: legacy probing is disabled by default
-- `legacyPluginProbing: true`: enables compatibility probing alongside explicit registration
-- `legacyPluginProbing: false`: disables compatibility probing even if `nx.json.plugins` is populated
-
-When legacy probing is used:
-
-- a deprecation warning is emitted once per governance run
-- missing legacy governance entrypoints are skipped safely
-- `ERR_PACKAGE_PATH_NOT_EXPORTED` is skipped only when it matches the expected governance-entrypoint lookup
-- direct missing module lookups for the governance entrypoint are skipped only when they match the expected legacy lookup
-- unrelated module errors are rethrown
 
 ## Test Protection
 
 The implementation is now backed by dedicated regression coverage for:
 
 - explicit extension loading and precedence
-- legacy probing compatibility behavior
+- legacy migration, conflict handling and absence of implicit probes
 - deduplication behavior
 - optional vs required extension semantics
 - diagnostics ordering and fatal/non-fatal behavior
@@ -315,33 +221,3 @@ The implementation is now backed by dedicated regression coverage for:
 - capability-registry behavior
 - Nx-free extension contract boundaries
 - adapter-only production of `capability:nx`
-
-This protection is intentionally in place before:
-
-- #220 Standalone CLI MVP
-- #221 Generic TypeScript Adapter
-- #328 Boundary Hardening
-- #329 Physical Package Split
-
-## Non-goals
-
-The current Extension Host v2 work does not complete:
-
-- physical package split
-- standalone CLI completion
-- framework-specific extension package implementation
-- full diagnostics/reporting redesign
-- capability negotiation or version requirements
-- removal of Nx Governance compatibility
-- removal of legacy probing
-
-## Future Work
-
-Remaining follow-up areas include:
-
-- #220 Standalone CLI MVP
-- #221 Generic TypeScript Adapter
-- #328 Governance Boundary Hardening and Package Split Readiness
-- #329 Governance Ecosystem Physical Package Split
-
-Those issues continue the migration. This document should not be read as claiming that transitional internal coupling has been fully eliminated.
