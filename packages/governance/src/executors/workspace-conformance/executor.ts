@@ -46,6 +46,12 @@ export async function runWorkspaceConformanceExecutor(
     const summary = deps.summarize(snapshot);
 
     deps.info(renderWorkspaceConformanceSummary(summary));
+    if (snapshot.native) {
+      deps.info(
+        `Nx Conformance: unverified (import only, ${snapshot.native.revision}). Run repo-health with nativeConformance for a fresh check.`
+      );
+      return { success: false };
+    }
     return { success: true };
   } catch (error) {
     deps.error(toUserFriendlyConformanceError(error));

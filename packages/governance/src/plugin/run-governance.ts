@@ -75,6 +75,7 @@ import {
   exportAiHandoffArtifacts,
 } from '../ai-handoff/index.js';
 import { resolveConformanceInput } from './resolve-conformance-input.js';
+import { checkNativeConformance } from './check-native-conformance.js';
 import { readChangedFiles } from './pr-impact-host-context.js';
 import {
   renderAiCognitiveLoadCliReport,
@@ -105,6 +106,10 @@ import {
   type RuntimeGovernanceWorkspace,
 } from './compose-governance-runtime.js';
 
+interface HealthRunOptions extends GovernanceRunOptions {
+  nativeConformance?: boolean;
+}
+
 export interface GovernanceRunOptions {
   profile?: string;
   output?: 'cli' | 'json';
@@ -114,6 +119,7 @@ export interface GovernanceRunOptions {
 }
 
 export interface GovernanceRunResult {
+  nativeConformance?: GovernanceAssessmentArtifacts['nativeConformance'];
   assessment: GovernanceAssessment;
   rendered: string;
   success: boolean;
@@ -308,7 +314,7 @@ interface GovernanceAssessmentArtifactsOptions {
 }
 
 export async function runGovernance(
-  options: GovernanceRunOptions = {}
+  options: HealthRunOptions = {}
 ): Promise<GovernanceRunResult> {
   const artifacts = await buildAssessmentArtifacts(options);
   const { assessment } = artifacts;
@@ -325,11 +331,14 @@ export async function runGovernance(
     logger.info(rendered);
   }
 
+  const native = artifacts.nativeConformance;
   const success =
-    !options.failOnViolation || (assessment.violations?.length ?? 0) === 0;
+    (!native || native.status === 'passed' || native.status === 'advisory') &&
+    (!options.failOnViolation || (assessment.violations?.length ?? 0) === 0);
 
   return {
     assessment,
+    ...(native && { nativeConformance: native }),
     rendered,
     success,
   };
@@ -451,9 +460,9 @@ export async function runGovernanceDrift(
   };
 }
 
-export async function runGovernanceManagementInsights(
-  options: GovernanceManagementInsightsRunOptions = {}
-): Promise<GovernanceManagementInsightsRunResult> {
+async function buildManagementArtifacts(
+  options: GovernanceManagementInsightsRunOptions
+) {
   const { assessment } = await buildAssessmentArtifacts({
     profile: options.profile,
     output: options.output,
@@ -465,6 +474,14 @@ export async function runGovernanceManagementInsights(
     assessment,
     comparison,
   });
+  return { assessment, comparison, deliveryImpact };
+}
+
+export async function runGovernanceManagementInsights(
+  options: GovernanceManagementInsightsRunOptions = {}
+): Promise<GovernanceManagementInsightsRunResult> {
+  const { assessment, comparison, deliveryImpact } =
+    await buildManagementArtifacts(options);
 
   const rendered =
     options.output === 'json'
@@ -492,17 +509,8 @@ export async function runGovernanceManagementInsights(
 export async function runGovernanceAiManagementInsights(
   options: GovernanceAiManagementInsightsRunOptions = {}
 ): Promise<GovernanceAiManagementInsightsRunResult> {
-  const { assessment } = await buildAssessmentArtifacts({
-    profile: options.profile,
-    output: options.output,
-    failOnViolation: options.failOnViolation,
-    reportType: 'health',
-  });
-  const comparison = await resolveOptionalSnapshotComparison(options);
-  const deliveryImpact = buildDeliveryImpactAssessment({
-    assessment,
-    comparison,
-  });
+  const { assessment, comparison, deliveryImpact } =
+    await buildManagementArtifacts(options);
   const request = buildManagementInsightsAiRequest({
     deliveryImpact,
     assessment,
@@ -1305,14 +1313,14 @@ export async function runGovernanceAiOnboarding(
 }
 
 export async function buildGovernanceAssessmentArtifacts(
-  options: GovernanceRunOptions,
+  options: HealthRunOptions,
   artifactsOptions: GovernanceAssessmentArtifactsOptions = {}
 ): Promise<GovernanceAssessmentArtifacts> {
   return buildAssessmentArtifacts(options, artifactsOptions);
 }
 
 async function buildAssessmentArtifacts(
-  options: GovernanceRunOptions,
+  options: HealthRunOptions,
   artifactsOptions: GovernanceAssessmentArtifactsOptions = {}
 ): Promise<GovernanceAssessmentArtifacts> {
   const profileName = options.profile ?? GOVERNANCE_DEFAULT_PROFILE_NAME;
@@ -1348,10 +1356,15 @@ async function buildAssessmentArtifacts(
     },
   };
 
-  const resolvedConformanceInput = resolveConformanceInput(
-    options.conformanceJson
-  );
-  const conformanceSnapshot = loadConformanceSnapshot(resolvedConformanceInput);
+  if (options.nativeConformance && options.conformanceJson) {
+    throw new Error(
+      'Choose nativeConformance or an existing conformanceJson file.'
+    );
+  }
+  const conformanceSnapshot = options.nativeConformance
+    ? checkNativeConformance(workspaceRoot)
+    : loadConformanceSnapshot(resolveConformanceInput(options.conformanceJson));
+  const native = conformanceSnapshot?.native;
   const { adapterResult, artifacts } = await composeNxGovernanceRuntime({
     workspaceRoot,
     profileName,
@@ -1360,13 +1373,23 @@ async function buildAssessmentArtifacts(
     profileOverrides: overrides,
     warnings: overrides.runtimeWarnings,
     exceptions: overrides.exceptions,
-    conformanceFindings:
-      conformanceSnapshot?.findings.map(toGovernanceConformanceFinding) ?? [],
+    // Nx owns native violations. Only legacy input contributes scoring signals.
+    conformanceFindings: native
+      ? []
+      : conformanceSnapshot?.findings.map(toGovernanceConformanceFinding) ?? [],
     asOf: artifactsOptions.asOf,
   });
 
   return {
     ...artifacts,
+    ...(native &&
+      conformanceSnapshot && {
+        nativeConformance: {
+          ...native,
+          source: conformanceSnapshot.source,
+          findings: conformanceSnapshot.findings,
+        },
+      }),
     adapterResult,
     runtimeConfig: overrides.runtimeConfig,
     assessment: buildGovernanceAssessment({

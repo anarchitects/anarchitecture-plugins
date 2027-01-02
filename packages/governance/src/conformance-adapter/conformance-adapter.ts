@@ -26,6 +26,23 @@ export interface ConformanceSnapshot {
   findings: ConformanceFinding[];
   extractedAt: string;
   source: 'nx-conformance';
+  native?: NativeConformanceResult;
+}
+
+export interface NativeConformanceResult {
+  /** Digest of the source report. A standalone file cannot prove freshness. */
+  revision: string;
+  nxVersion?: string;
+  /** Checked-out baseline only. Uncommitted files may also affect the graph. */
+  workspaceRevision?: string;
+  status: 'unverified' | 'passed' | 'failed' | 'advisory';
+  rules: Array<{
+    ruleId: string;
+    status: 'enforced' | 'evaluated' | 'disabled';
+    reported: number;
+    filtered: number;
+    projects?: string[];
+  }>;
 }
 
 export interface ConformanceSummary {
@@ -121,9 +138,10 @@ export class ConformanceAdapter {
       : path.resolve(workspaceRoot, options.conformanceJson);
 
     let parsed: unknown;
+    let rawJson: string;
 
     try {
-      const rawJson = readFileSync(conformanceJsonPath, 'utf8');
+      rawJson = readFileSync(conformanceJsonPath, 'utf8');
       parsed = JSON.parse(rawJson);
     } catch (error) {
       if (isNodeError(error) && error.code === 'ENOENT') {
@@ -146,10 +164,21 @@ export class ConformanceAdapter {
       );
     }
 
-    return this.readSnapshotFromParsedInput(parsed);
+    return this.parseSnapshot(parsed, rawJson);
   }
 
   readSnapshotFromParsedInput(input: unknown): ConformanceSnapshot {
+    return this.parseSnapshot(input);
+  }
+
+  private parseSnapshot(input: unknown, rawJson?: string): ConformanceSnapshot {
+    const record = asRecord(input);
+    if (record && 'ruleResults' in record) {
+      return readNativeResults(
+        record.ruleResults,
+        digest(rawJson ?? JSON.stringify(input))
+      );
+    }
     const findings = extractRawFindings(input);
     const workspaceId = extractWorkspaceId(input);
 
@@ -166,6 +195,98 @@ export class ConformanceAdapter {
       source: 'nx-conformance',
     };
   }
+}
+
+function digest(value: string): string {
+  return 'sha256:' + createHash('sha256').update(value).digest('hex');
+}
+
+function invalidResult(): never {
+  throw new ConformanceAdapterError(
+    'Incomplete or invalid Nx Conformance ruleResults.',
+    'unsupported shape'
+  );
+}
+
+function readNativeResults(
+  results: unknown,
+  revision: string
+): ConformanceSnapshot {
+  if (!Array.isArray(results)) invalidResult();
+  const rules: NativeConformanceResult['rules'] = [];
+  const findings = new Map<string, ConformanceFinding>();
+  for (const result of results) {
+    const rule = asRecord(result);
+    const ruleId = asString(rule?.ruleSpecifier);
+    const status = rule?.resolvedStatus;
+    const severity = rule?.severity;
+    const violations = asArray(asRecord(rule?.details)?.violations);
+    const runner = asRecord(rule?.runnerData);
+    const filtered = runner?.countOfViolationsFilteredByProjects;
+    const original = runner?.countOfOriginalViolations;
+    const fixed = runner?.countOfViolationsFixedByGenerator;
+    if (
+      !ruleId?.trim() ||
+      !violations ||
+      (status !== 'disabled' &&
+        status !== 'enforced' &&
+        status !== 'evaluated') ||
+      (status === 'disabled'
+        ? severity !== null || violations.length !== 0
+        : severity !== 'high' && severity !== 'medium' && severity !== 'low') ||
+      typeof filtered !== 'number' ||
+      !Number.isSafeInteger(filtered) ||
+      filtered < 0 ||
+      typeof fixed !== 'number' ||
+      !Number.isSafeInteger(fixed) ||
+      fixed < 0 ||
+      original !== violations.length + filtered + fixed
+    )
+      invalidResult();
+    rules.push({ ruleId, status, reported: violations.length, filtered });
+    for (const item of violations) {
+      const violation = asRecord(item);
+      const message = asString(violation?.message);
+      const nodeId = asString(violation?.sourceProject);
+      const file = asString(violation?.file)?.replaceAll('\\', '/');
+      const workspace = violation?.workspaceViolation === true;
+      if (!message?.trim() || !(nodeId || file || workspace)) invalidResult();
+
+      // Exclude timings, severity, array positions and enforcement changes
+      // from identity. Keep distinct files and workspace-level violations.
+      const id = digest(
+        JSON.stringify([ruleId, nodeId, file, workspace, message])
+      );
+      const finding = normalizeFinding(
+        {
+          id,
+          ruleId,
+          nodeId,
+          message,
+          file,
+          workspaceViolation: workspace,
+          resolvedStatus: status,
+          severity:
+            severity === 'high'
+              ? 'error'
+              : severity === 'medium'
+              ? 'warning'
+              : 'info',
+        },
+        0
+      );
+      finding.category = mapRuleToCategory(ruleId);
+      if (findings.get(id)?.metadata?.resolvedStatus !== 'enforced') {
+        findings.set(id, finding);
+      }
+    }
+  }
+  return {
+    source: 'nx-conformance',
+    extractedAt: new Date().toISOString(),
+    native: { revision, status: 'unverified', rules },
+    findings: [...findings.values()].sort((a, b) => a.id.localeCompare(b.id)),
+  };
 }
 
 const defaultConformanceAdapter = new ConformanceAdapter();

@@ -30,12 +30,136 @@ is a separate package for hosts that explicitly request its contributions.
 
 ## Quick Start
 
+For a portable assessment, start with the inferred health target on the
+workspace root project. Run individual compatibility commands only when
+you need their specific output.
+
 ```bash
 yarn nx repo-health
-yarn nx repo-boundaries
-yarn nx repo-ownership
-yarn nx governance-graph
 ```
+
+## Native checks on Nx 24.1 and later
+
+For workspace-wide checks, let [Nx Conformance](https://nx.dev/docs/reference/conformance/overview)
+enforce graph boundaries across languages and [Nx Owners](https://nx.dev/docs/reference/owners/overview)
+maintain project ownership. This optional route requires stable Nx
+`>=24.1.0 <25`. Install `@nx/conformance`, `@nx/owners`, `@nx/js` and
+`@nx/devkit` at the same version as the workspace's `nx`. Older hosts can
+keep using the portable workflow without these optional checks.
+
+Merge the following entries into `nx.json`. Keep existing plugins, rules,
+owners and sync generators. Replace the example team and tags with yours.
+In this example a TypeScript project tagged `layer:ui` depends on a Python
+project tagged `layer:api`. If Nx cannot discover the edge, declare the
+Python project's name in the app's `implicitDependencies`.
+
+```json
+{
+  "plugins": ["@anarchitects/nx-governance/plugin", "@nx/owners"],
+  "owners": {
+    "format": "github",
+    "patterns": [{ "projects": ["*"], "owners": ["@example/ui"] }]
+  },
+  "sync": { "globalGenerators": ["@nx/owners:sync-codeowners-file"] },
+  "conformance": {
+    "rules": [
+      {
+        "rule": "@nx/conformance/enforce-project-boundaries",
+        "options": {
+          "depConstraints": [
+            {
+              "sourceTag": "layer:ui",
+              "onlyDependOnProjectsWithTags": ["layer:api"]
+            }
+          ]
+        }
+      },
+      { "rule": "@nx/owners/ensure-owners" }
+    ]
+  }
+}
+```
+
+Give each policy one owner. When Nx takes over layer and owner presence
+checks, merge these settings into `tools/governance/profiles/frontend-layered.json`.
+Keep separate domain rules enabled where they add a distinct constraint.
+Review existing exceptions and project exclusions before switching.
+
+```json
+{
+  "rules": {
+    "layer-boundary": { "enabled": false },
+    "ownership-presence": { "enabled": false }
+  }
+}
+```
+
+Add one target under `nx.targets` in the root `package.json` or `targets`
+in the root `project.json`. Use a unique target name.
+
+```json
+{
+  "verify": {
+    "executor": "@anarchitects/nx-governance:repo-health",
+    "cache": false,
+    "options": { "nativeConformance": true, "output": "json" }
+  }
+}
+```
+
+Review existing CODEOWNERS rules before enabling sync. Run `yarn nx sync`
+deliberately to generate the file and review the diff. Then use the same
+checks locally and in CI, replacing `consumer` with the root project name.
+
+```bash
+yarn nx sync:check
+yarn nx run consumer:verify
+```
+
+The target runs the workspace's `nx conformance:check` once without fixes.
+Omit any separate Conformance step or dependency. Keep the report path
+exclusive to this run. Nx writes `dist/conformance-result.json` by default.
+An explicit `conformance.outputPath` must be a writable workspace-relative
+file. Disabling output prevents verification. Use at least one active rule.
+Graph discovery runs no assessment.
+
+### Reading the result
+
+The `nativeConformance` section records the source, Nx version, SHA-256
+revision of the report, Git baseline when available, rule statuses, project
+selectors, filtered and reported counts, and unique findings. Local edits
+may differ from the Git baseline. Selectors describe configured scope.
+They do not certify every project. Finding IDs use the rule, project,
+normalized file path, workspace scope and message. A status change preserves
+identity. Native findings stay outside the portable score and signal counts.
+
+An enforced violation fails even at low severity and with `failOnViolation`
+off. Evaluated violations are advisory. Disabled rules provide no coverage.
+`failOnViolation` additionally gates portable policy violations. The live
+check rejects missing, stale, malformed or incomplete results and inconsistent
+exit codes. To test recovery, change the Python project's tag to `layer:core`,
+verify the failure, then restore `layer:api` and run the same target again.
+
+### Migrating existing workflows
+
+| Existing surface                                                  | Recommended use                                                                                                                                                                                   |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `init`, `add-extension`, `eslint-integration`                     | Keep profile setup, optional extensions and the ESLint helper. Keep Nx plugins, tag constraints and owner mappings in consumer configuration.                                                     |
+| `repo-boundaries`, `repo-ownership`                               | Replace equivalent enforcement with the native rules above. Use ESLint or Oxlint for supported source-level checks. Keep portable rules for distinct policies.                                    |
+| `workspace-graph`, `governance-graph`                             | Prefer `yarn nx graph` for dependencies. Retain the adapter summary and Governance-specific overlays when needed.                                                                                 |
+| `workspace-conformance`, `conformanceJson`                        | Retain legacy imports. A raw Nx `ruleResults` file is diagnostic only. Both the import command and health check report it as unverified and return failure. Choose either a live check or a file. |
+| `repo-health`, `repo-architecture`, `repo-snapshot`, `repo-drift` | Keep Foundation assessment, metrics, exceptions, snapshots and comparisons. Only the explicit live health target verifies native evidence.                                                        |
+| `repo-management-insights`, `repo-ai-*`                           | Keep analysis and handoffs on the shared portable assessment. These reports do not run native checks or authorize a pass.                                                                         |
+
+Use `yarn nx affected -t lint test` with a known base and head for
+project-level work. Run the full set when the base is uncertain. Keep
+cacheable project tasks separate from the live workspace check. The public
+[`createConformanceRule` API](https://nx.dev/docs/reference/conformance/create-conformance-rule)
+is useful for graph or file rules. Calling the health target from a rule
+would recurse into Conformance. Keep Foundation assessment in the target.
+
+Existing commands remain available. To roll back, restore the previous
+profile, targets, Nx configuration and ownership files together.
 
 ## Architecture
 
