@@ -73,6 +73,15 @@ export interface RustMemberOptions {
   enabled?: boolean;
   projectName?: string;
   targetNames?: TargetNames;
+  /** Map a private PyO3 member to an existing Python project. No wheel tasks. */
+  python?:
+    | false
+    | {
+        pyproject: string;
+        semanticManifest?: string;
+        /** Additional Nx projects that consume this distribution. */
+        consumers?: string[];
+      };
   /** Map this private binding to its distribution. Both paths are Nx-root-relative. */
   nodeApi?:
     | false
@@ -191,7 +200,7 @@ export function inside(root: string, path: string): boolean {
 export function manifestPath(
   root: string,
   file: string,
-  filename: 'Cargo.toml' | 'package.json' = 'Cargo.toml'
+  filename: 'Cargo.toml' | 'package.json' | 'pyproject.toml' = 'Cargo.toml'
 ): string {
   validateName(file, 'Manifest path');
   if (
@@ -280,7 +289,31 @@ export function selectors(
       'stageBuilds',
       'nodeApi',
       'wasm',
+      'python',
     ]);
+    if (member.python !== undefined && member.python !== false) {
+      const context = file + ' python';
+      fields(member.python, context, [
+        'pyproject',
+        'semanticManifest',
+        'consumers',
+      ]);
+      const { pyproject, semanticManifest, consumers } = member.python;
+      validateName(pyproject, context + '.pyproject');
+      if (semanticManifest !== undefined)
+        validateName(semanticManifest, context + '.semanticManifest');
+      if (consumers !== undefined) {
+        if (
+          !Array.isArray(consumers) ||
+          new Set(consumers).size !== consumers.length
+        )
+          throw new Error(
+            context + '.consumers requires distinct Nx project names'
+          );
+        for (const consumer of consumers)
+          validateName(consumer, context + '.consumers');
+      }
+    }
     if (member.wasm !== undefined && member.wasm !== false) {
       const context = file + ' wasm';
       fields(member.wasm, context, [

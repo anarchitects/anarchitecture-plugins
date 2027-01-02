@@ -759,6 +759,17 @@ it.each([
   [{ targetNames: { test: '' } }, /nonempty/],
   [{ targetNames: { test: '__proto__' } }, /different target name/],
   [{ members: { [nested]: { enabled: 0 } } }, /boolean/],
+  [{ members: { [nested]: { python: {} } } }, /python.pyproject/],
+  [
+    {
+      members: {
+        [nested]: {
+          python: { pyproject: 'pyproject.toml', consumers: ['app', 'app'] },
+        },
+      },
+    },
+    /distinct Nx project/,
+  ],
   [{ members: { [nested]: { nodeApi: true } } }, /nodeApi must be an object/],
   [{ members: { [nested]: { nodeApi: {} } } }, /nodeApi.packageJson/],
   [
@@ -1045,6 +1056,163 @@ describe('opt-in binding discovery', () => {
   beforeEach(() => {
     write(packageJson, '{"name":"@sample/js","nx":{"name":"distribution"}}');
     output = JSON.stringify(binding());
+  });
+
+  describe('Python distribution discovery', () => {
+    const pyproject = 'pyproject.toml';
+    const project = '[project]\nname="sample_name"\nversion="1.0"\n';
+    const backend = '[build-system]\nbuild-backend="maturin"\n[tool.maturin]\n';
+    const active = { members: { [manifest]: { python: { pyproject } } } };
+
+    beforeEach(() => {
+      write(pyproject, project + backend);
+      output = JSON.stringify(binding('pyo3'));
+    });
+
+    it('uses the existing project, resolves renamed dependencies and runs Cargo only', async () => {
+      write('project.json', '{"name":"py-host"}');
+      const { projects, edges } = await graph(active);
+      expect(projects['py-host'].metadata?.nxRust.python).toEqual({
+        target: 'adapter',
+        semantic: { manifest: nested, project: 'rust-lib' },
+        distribution: { pyproject, name: 'sample_name', version: '1.0' },
+        consumers: [],
+      });
+      expect(edges()).toEqual([
+        { source: 'py-host', target: 'rust-lib', type: 'implicit' },
+      ]);
+      expect(spawn.mock.calls.map(([cmd]) => cmd)).toEqual(['cargo', 'cargo']);
+    });
+
+    it('does not execute a backend or infer the Cargo version for dynamic metadata', async () => {
+      write(
+        pyproject,
+        project.replace('version="1.0"', 'dynamic=["version"]') + backend
+      );
+      const { projects } = await graph(active);
+      const info = projects['rust-parent'].metadata?.nxRust.python.distribution;
+      expect(info.dynamicVersion).toBe(true);
+      expect(info).not.toHaveProperty('version');
+    });
+
+    it('ignores malformed unselected metadata and recovers after correction', async () => {
+      write(pyproject, '[');
+      expect(() => nodes(active)).toThrow(/pyproject.*TOML/);
+      const disabled = await graph({
+        members: { [manifest]: { python: false } },
+      });
+      expect(
+        disabled.projects['rust-parent'].metadata?.nxRust
+      ).not.toHaveProperty('python');
+      write(pyproject, project + backend);
+      expect((await graph(active)).edges()).toHaveLength(1);
+    });
+
+    it.each([
+      [project, /maturin build backend/],
+      [project + backend + 'bindings="cffi"', /PyO3/],
+      [
+        project + backend + 'manifest-path="nested/lib/Cargo.toml"',
+        /manifest-path/,
+      ],
+      [project + backend + 'manifest-path="../Cargo.toml"', /Nx-root-relative/],
+      [project + backend + 'manifest-path="C:/Cargo.toml"', /manifest-path/],
+      [project + backend + 'module-name=42', /module-name/],
+      [project.replace('sample_name', 'bad name') + backend, /project.name/],
+      [project + 'dynamic=["version"]\n' + backend, /project.version/],
+    ] as const)('rejects invalid mapping %s', (value, error) => {
+      write(pyproject, value);
+      expect(() => nodes(active)).toThrow(error);
+    });
+
+    it('rejects an escaping Python symlink before parsing it', () => {
+      const outside = mkdtempSync(join(tmpdir(), 'external-python-'));
+      try {
+        writeFileSync(join(outside, pyproject), '[');
+        symlinkSync(outside, join(root, 'external'), 'dir');
+        expect(() =>
+          nodes({
+            members: {
+              [manifest]: { python: { pyproject: 'external/pyproject.toml' } },
+            },
+          })
+        ).toThrow(/inside the Nx root/);
+      } finally {
+        rmSync(outside, { recursive: true, force: true });
+      }
+    });
+
+    it('requires a private binding, a normal PyO3 dependency and a reachable semantic crate', () => {
+      output = JSON.stringify(binding('napi'));
+      expect(() => nodes(active)).toThrow(/normal pyo3/);
+      const data = binding('pyo3');
+      output = JSON.stringify(data);
+      expect(() =>
+        nodes({
+          members: {
+            [manifest]: { python: { pyproject, semanticManifest: manifest } },
+          },
+        })
+      ).toThrow(/reachable local normal/);
+      output = JSON.stringify({
+        ...data,
+        packages: data.packages.map((pkg) => ({ ...pkg, publish: null })),
+      });
+      expect(() => nodes(active)).toThrow(/publish = false/);
+    });
+
+    it('rejects two owners of the same normalized Python package name', async () => {
+      const { projects, edges } = await graph(active);
+      const other = projects['rust-lib'].metadata?.nxRust;
+      const python = projects['rust-parent'].metadata?.nxRust.python;
+      other.python = {
+        ...python,
+        distribution: {
+          ...python.distribution,
+          name: 'Sample..Name',
+          pyproject: 'nested/lib/pyproject.toml',
+        },
+      };
+      expect(edges).toThrow(/both claim Python distribution/);
+    });
+
+    it('rejects a distribution edge that closes a cycle through Cargo', async () => {
+      const file = 'nested/lib/pyproject.toml';
+      write(file, project + backend + 'manifest-path="../../Cargo.toml"');
+      const { edges } = await graph({
+        members: { [manifest]: { python: { pyproject: file } } },
+      });
+      expect(edges).toThrow(/rust-parent already depends on rust-lib.*python/);
+    });
+
+    it('uses final Nx project identities and preserves explicit edges without duplicates', async () => {
+      const file = 'dist-owner/pyproject.toml';
+      write(file, project + backend + 'manifest-path="../Cargo.toml"');
+      const { projects, edges } = await graph({
+        members: {
+          [manifest]: { python: { pyproject: file, consumers: ['client'] } },
+        },
+      });
+      expect(edges).toThrow(/exactly one Nx project/);
+      projects.wheel = {
+        root: 'dist-owner',
+        implicitDependencies: ['rust-parent'],
+      };
+      expect(edges).toThrow(/distinct Nx project/);
+      projects.client = { root: 'app' };
+      expect(edges()).toContainEqual({
+        source: 'client',
+        target: 'wheel',
+        type: 'implicit',
+      });
+      expect(edges()).toHaveLength(2);
+      projects.client.implicitDependencies = ['wheel'];
+      expect(edges()).toHaveLength(1);
+      projects['rust-lib'].implicitDependencies = ['client'];
+      expect(edges).toThrow(/cycle/);
+      projects.duplicate = { root: 'dist-owner' };
+      expect(edges).toThrow(/exactly one Nx project/);
+    });
   });
 
   describe('browser WASM', () => {

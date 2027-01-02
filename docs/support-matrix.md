@@ -151,6 +151,36 @@ Both use macOS ARM64, native `aarch64-apple-darwin`, Rust and Cargo
 cache restoration were checked. TypeScript 6.0.3 was present in these
 workspaces. The plugin does not require a TypeScript peer.
 
+### Python discovery in the source build
+
+[Python distribution mapping](../packages/rust/README.md#identify-a-python-distribution)
+uses frozen Cargo metadata and static Maturin configuration. The Nx peer
+range and Cargo discovery prerequisites above apply. Discovery runs
+without a Python interpreter, Maturin executable or Python Nx plugin.
+Python tests, wheel builds, cache restoration and publication remain with
+the explicit workflow.
+
+The [reference distribution](https://pypi.org/project/anarchitecture-dbt-governance/0.0.11/)
+declares Python `>=3.9,<4`. Its private binding uses PyO3 0.29.3 with
+`abi3-py39` and Maturin 1.17.1. The published `cp39-abi3` wheels cover
+macOS, Windows and glibc 2.28+ Linux on x64 and ARM64. These are upstream
+artifacts. Discovery does not enforce those exact versions or certify
+interpreter, ABI or wheel compatibility.
+[PyO3](https://github.com/PyO3/pyo3) and
+[Maturin](https://github.com/PyO3/maturin) each offer MIT or Apache-2.0
+licensing. Neither is bundled with the plugin.
+
+On macOS ARM64 with Node 24.24.0 and Rust/Cargo 1.101.0, the packed graph
+test verified affected selection for nested, split and colocated bindings
+with a local PyO3 stand-in on Nx and Devkit 24.1.0, 24.1.1 and 24.2.1.
+The 24.2.1 check also used the reference source archive with its real
+PyO3 dependency in a disposable Nx workspace. It verified the intermediate
+runtime edge, Python-only changes and opt-out without building a wheel.
+
+Use explicit project dependencies on unverified hosts. The Plugins
+maintainers track Linux and Windows discovery coverage through the
+existing portability checks.
+
 ### Browser WASM in the source build
 
 The [WASM assessment](audits/nx-rust-release-readiness/wasm.md) covers

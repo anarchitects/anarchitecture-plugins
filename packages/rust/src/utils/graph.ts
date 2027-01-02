@@ -6,10 +6,11 @@ import {
   type PluginConfiguration,
 } from '@nx/devkit';
 import { existsSync, realpathSync } from 'node:fs';
-import { dirname, join, matchesGlob, relative } from 'node:path';
+import { dirname, join, matchesGlob, posix, relative } from 'node:path';
 import { inside } from './options';
 import { outputValidator } from './outputs';
 import type { inferTargets } from './targets';
+import type { pythonMetadata } from './python';
 
 // Nx exposes the final identity, but not a name overwritten by a later
 // provider. Don't overwrite a possible earlier claim on a Cargo manifest.
@@ -131,24 +132,26 @@ function checkBindingTasks(
 
 // Check the return path of the new distribution edge only. Cargo permits
 // dev-dependency cycles elsewhere in the graph.
-function checkWasmCycles(
+type BindingEdge = { source: string; owner: string; option: string };
+
+function checkBindingCycles(
   projects: CreateDependenciesContext['projects'],
   edges: ImplicitDependency[],
-  bindings: Map<string, string>
+  bindings: BindingEdge[]
 ) {
-  if (!bindings.size) return;
+  if (!bindings.length) return;
   const dependencies = new Map<string, string[]>();
   for (const { source, target } of edges) {
     const targets = dependencies.get(source) ?? [];
     targets.push(target);
     dependencies.set(source, targets);
   }
-  for (const [source, owner] of bindings) {
+  for (const { source, owner, option } of bindings) {
     const pending = new Set([source]);
     for (const project of pending) {
       if (project === owner)
         throw new Error(
-          `${source} already depends on ${owner}. Remove the cycle before enabling wasm.tasks.`
+          `${source} already depends on ${owner}. Remove the cycle before enabling ${option}.`
         );
       for (const target of dependencies.get(project) ?? []) pending.add(target);
       for (const target of projects[project]?.implicitDependencies ?? [])
@@ -263,10 +266,65 @@ export function localEdges(
       connect(source, target);
     }
   }
-  const wasmBindings = new Map<string, string>();
+  const bindings: BindingEdge[] = [];
+  function link(owner: string, source: string) {
+    if (
+      !projects[owner].implicitDependencies?.includes(source) &&
+      !edges.some((edge) => edge.source === owner && edge.target === source)
+    ) {
+      connect(owner, source);
+    }
+  }
+  const pythonNames = new Map<string, string>();
   for (const source of sources) {
-    const { nodeApi, nodeTasks, wasm, wasmTasks } =
+    const { nodeApi, nodeTasks, wasm, wasmTasks, python } =
       projects[source].metadata?.nxRust ?? {};
+    if (python) {
+      const {
+        distribution,
+        consumers,
+        semantic,
+      }: ReturnType<typeof pythonMetadata> = python;
+      const { name, pyproject } = distribution;
+      // Resolve after all plugins have provided their Nx projects. Python
+      // distribution names, import modules and Nx names are independent.
+      const directory = posix.dirname(pyproject);
+      const matches = Object.keys(projects).filter(
+        (key) => projects[key].root === directory
+      );
+      if (matches.length !== 1)
+        throw new Error(
+          `${pyproject}: register exactly one Nx project at ${directory}.`
+        );
+      const [owner] = matches;
+      const normalized = name.toLowerCase().replace(/[-_.]+/g, '-');
+      const previous = pythonNames.get(normalized);
+      if (previous)
+        throw new Error(
+          `${pyproject} and ${previous} both claim Python distribution ${name}. Select one owner.`
+        );
+      pythonNames.set(normalized, pyproject);
+      if (owners.get(join(root, semantic.manifest)) !== semantic.project)
+        throw new Error(
+          `${pyproject}: check the Nx owner of ${semantic.manifest}.`
+        );
+      if (owner !== source) {
+        bindings.push({ source, owner, option: 'python' });
+        link(owner, source);
+      }
+      for (const consumer of consumers) {
+        if (!Object.hasOwn(projects, consumer) || consumer === owner)
+          throw new Error(
+            `${pyproject}: python.consumers requires a distinct Nx project, received ${consumer}.`
+          );
+        bindings.push({
+          source: owner,
+          owner: consumer,
+          option: 'python.consumers',
+        });
+        link(consumer, owner);
+      }
+    }
     if (!wasm && !nodeTasks) continue;
     const owner = distributionOwner(
       projects,
@@ -286,7 +344,7 @@ export function localEdges(
       );
     if (wasmTasks) {
       checkBindingTasks(context, source, owner, 'wasm', wasmTasks, providers);
-      wasmBindings.set(source, owner);
+      bindings.push({ source, owner, option: 'wasm.tasks' });
       if (wasmTasks.artifact)
         checkWasm(source, wasmTasks.artifact, wasm.outputPath);
     } else if (
@@ -296,13 +354,8 @@ export function localEdges(
         `${source} already depends on ${owner}. Separate the Cargo and distribution projects or remove nodeApi.tasks.`
       );
     }
-    if (
-      !projects[owner].implicitDependencies?.includes(source) &&
-      !edges.some((edge) => edge.source === owner && edge.target === source)
-    ) {
-      connect(owner, source);
-    }
+    link(owner, source);
   }
-  checkWasmCycles(projects, edges, wasmBindings);
+  checkBindingCycles(projects, edges, bindings);
   return edges;
 }

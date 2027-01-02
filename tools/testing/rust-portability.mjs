@@ -11,12 +11,14 @@ import {
   readFileSync,
   realpathSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { packageArchive, runNpm } from './package-archive.mjs';
+import { pythonDiscovery, workspace } from './rust-graph.mjs';
 
 const rust = resolve(import.meta.dirname, '../../packages/rust');
 const semver = createRequire(join(rust, 'package.json'))('semver');
@@ -477,6 +479,18 @@ try {
     hash,
     cached ? 'local restoration' : 'uncached'
   );
+  const pythonRoot = path('python graph');
+  mkdirSync(pythonRoot);
+  symlinkSync(
+    path('node_modules'),
+    join(pythonRoot, 'node_modules'),
+    'junction'
+  );
+  const bin = JSON.parse(readFileSync(path('node_modules/nx/package.json'))).bin
+    .nx;
+  const fixture = workspace(pythonRoot, path('node_modules/nx/' + bin), env);
+  fixture.write('package.json', { name: 'graph-consumer', private: true });
+  pythonDiscovery(fixture, manifest.name);
 } finally {
   rmSync(root, clean);
 }

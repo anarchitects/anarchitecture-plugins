@@ -4,6 +4,7 @@ import type { CargoMember } from './cargo';
 import type { discover } from './discovery';
 import { validateOutputPath } from './native';
 import { nxRelative, inside, manifestPath } from './options';
+import { pythonMetadata } from './python';
 import type { Owner } from './targets';
 
 type Member = ReturnType<typeof discover>[number];
@@ -44,7 +45,19 @@ export function bindingMetadata(
         );
     }
   }
-  return { ...(nodeApi && { nodeApi }), ...(wasm && { wasm }) };
+  const python = member.python
+    ? pythonMetadata(
+        root,
+        member.python,
+        ownerAt,
+        bindingTarget(member.python.pkg, member.file, 'python', 'pyo3')
+      )
+    : undefined;
+  return {
+    ...(nodeApi && { nodeApi }),
+    ...(wasm && { wasm }),
+    ...(python && { python }),
+  };
 }
 
 function resolveWasm(
@@ -111,6 +124,38 @@ function checkSharedDependencies(
   }
 }
 
+function bindingTarget(
+  pkg: CargoMember,
+  file: string,
+  kind: string,
+  dependency: string
+) {
+  const targets = Array.isArray(pkg.targets)
+    ? pkg.targets.filter(
+        (target) =>
+          Array.isArray(target?.kind) &&
+          target.kind.includes('cdylib') &&
+          Array.isArray(target.crate_types) &&
+          target.crate_types.includes('cdylib')
+      )
+    : [];
+  const target: unknown = targets[0]?.name;
+  if (
+    !Array.isArray(pkg.publish) ||
+    pkg.publish.length !== 0 ||
+    targets.length !== 1 ||
+    typeof target !== 'string' ||
+    !target.trim() ||
+    !pkg.dependencies.some((dep) => dep.normal && dep.name === dependency)
+  ) {
+    throw new Error(
+      `${file}: ${kind} requires publish = false, one cdylib library and a direct normal ${dependency} dependency. Check the binding manifest or remove ${kind}.`
+    );
+  }
+
+  return target;
+}
+
 // Use the member snapshot after all Nx names are known. A dependency's
 // resolved import name can differ from both its Cargo and Nx package names.
 function resolveBinding(
@@ -121,32 +166,9 @@ function resolveBinding(
 ) {
   const dependency = kind === 'nodeApi' ? 'napi' : 'wasm-bindgen';
   const file = nxRelative(root, pkg.manifest_path);
-  const targets = Array.isArray(pkg.targets)
-    ? pkg.targets.filter(
-        (target) =>
-          Array.isArray(target?.kind) &&
-          target.kind.includes('cdylib') &&
-          Array.isArray(target.crate_types) &&
-          target.crate_types.includes('cdylib')
-      )
-    : [];
-  const normal = pkg.dependencies.filter((dep) => dep.normal);
-  const target: unknown = targets[0]?.name;
-  if (
-    !Array.isArray(pkg.publish) ||
-    pkg.publish.length !== 0 ||
-    targets.length !== 1 ||
-    typeof target !== 'string' ||
-    !target.trim() ||
-    !normal.some((dep) => dep.name === dependency)
-  ) {
-    throw new Error(
-      `${file}: ${kind} requires publish = false, one cdylib library and a direct normal ${dependency} dependency. Check the binding manifest or remove ${kind}.`
-    );
-  }
-
-  const local = normal.filter(
-    (dep) => dep.source === null && dep.name !== dependency
+  const target = bindingTarget(pkg, file, kind, dependency);
+  const local = pkg.dependencies.filter(
+    (dep) => dep.normal && dep.source === null && dep.name !== dependency
   );
   const selected =
     options.semanticManifest && manifestPath(root, options.semanticManifest);
