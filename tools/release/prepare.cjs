@@ -3,6 +3,7 @@ const { execFileSync } = require('node:child_process');
 const { readFileSync, writeFileSync, mkdirSync } = require('node:fs');
 const { join } = require('node:path');
 const { sourceCI, sourceOnly, rustCheck } = require('./checks.cjs');
+const { manifestBumps, releaseLockfile } = require('./candidate.cjs');
 const { createProjectGraphAsync } = require('@nx/devkit');
 const { releaseVersion, releaseChangelog } = require('nx/release');
 const {
@@ -191,6 +192,22 @@ async function prepare() {
   }
   assert(items.length, 'Nx found no version changes');
   const paths = items.map((p) => p.root + '/package.json');
+  const originals = new Map();
+  const bumps = [];
+  for (const p of items) {
+    const path = p.root + '/package.json';
+    const original = JSON.parse(git('show', base + ':' + path));
+    originals.set(p.project, original);
+    bumps.push(...manifestBumps(original, json(path), p, items));
+  }
+  if (bumps.length) {
+    assert.equal(
+      hash(readFileSync('yarn.lock')),
+      hash(releaseLockfile(base, bumps)),
+      'Unexpected Yarn lockfile changes'
+    );
+    paths.push('yarn.lock');
+  }
   assert.deepEqual(
     git('diff', 'HEAD', '--name-only').split('\n').sort(),
     paths.sort(),
@@ -211,9 +228,7 @@ async function prepare() {
   nx('run-many', '-t', 'build', '-p', scope);
   mkdirSync(dir, { recursive: true });
   for (const p of items) {
-    const original = JSON.parse(
-      git('show', base + ':' + p.root + '/package.json')
-    );
+    const original = originals.get(p.project);
     const manifest = json(p.root + '/package.json');
     if (ci && affected.includes(p.project) && sourceOnly(original, manifest)) {
       p.sourceChecks = 'ci';

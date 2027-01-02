@@ -37,7 +37,11 @@ const {
   checkApproval,
   needsRelease,
 } = require('../release/release.cjs');
-const { inspect } = require('../release/candidate.cjs');
+const {
+  inspect,
+  manifestBumps,
+  releaseLockfile,
+} = require('../release/candidate.cjs');
 const workflow = (name) =>
   parse(readFileSync('.github/workflows/' + name + '.yml', 'utf8'));
 const release = workflow('release');
@@ -649,6 +653,75 @@ function temporaryRepository(t) {
   git('config', 'core.hooksPath', '/dev/null');
   return temp;
 }
+
+test('only an exact sibling bump can update the Yarn workspace and its dependent', (t) => {
+  const host = {
+    name: '@anarchitects/host',
+    root: 'packages/host',
+    previous: '0.2.0',
+    version: '0.2.1',
+  };
+  const dep = {
+    name: '@anarchitects/lib',
+    root: 'packages/lib',
+    previous: '0.1.0',
+    version: '0.1.1',
+  };
+  const original = {
+    version: '0.2.0',
+    dependencies: { [dep.name]: dep.previous },
+  };
+  const next = {
+    version: host.version,
+    dependencies: { [dep.name]: dep.version },
+  };
+  const bumps = manifestBumps(original, next, host, [host, dep]);
+  assert.deepEqual(bumps, [{ host, dep }]);
+  for (const bad of [original.dependencies, {}, { [dep.name]: '^0.1.1' }])
+    assert.throws(
+      () =>
+        manifestBumps(original, { ...next, dependencies: bad }, host, [dep]),
+      /manifest edit/
+    );
+  assert.throws(
+    () => manifestBumps(original, next, host, [host]),
+    /manifest edit/
+  );
+  assert.equal(releaseLockfile(sha, []), undefined);
+
+  temporaryRepository(t);
+  const lock = (
+    v
+  ) => `"@anarchitects/lib@npm:${v}, @anarchitects/lib@workspace:packages/lib":
+  resolution: "@anarchitects/lib@workspace:packages/lib"
+
+"@anarchitects/host@workspace:packages/host":
+  resolution: "@anarchitects/host@workspace:packages/host"
+  dependencies:
+    "@anarchitects/lib": "npm:${v}"
+    external: "npm:0.1.0"
+
+"other@workspace:packages/other":
+  resolution: "other@workspace:packages/other"
+  dependencies:
+    "@anarchitects/lib": "npm:0.1.0"
+`;
+  const before = lock(dep.previous);
+  function project(source) {
+    writeFileSync('yarn.lock', source);
+    git('add', 'yarn.lock');
+    return releaseLockfile(git('write-tree'), bumps);
+  }
+  assert.equal(project(before), lock(dep.version));
+  for (const bad of [
+    before.replace('lib@npm:0.1.0', 'lib@npm:0.0.9'),
+    before.replace('  dependencies:', '  peerDependencies:'),
+    before.replace('    "@anarchitects/lib": "npm:0.1.0"', ''),
+    before.replace('    external:', '    "@anarchitects/lib":'),
+    before + '\n' + before,
+  ])
+    assert.throws(() => project(bad), /Yarn/);
+});
 
 test('reconstruct the approved tree, bind the record to the tag and reject a stale or altered candidate', (t) => {
   const manifest = json('packages/rust/package.json');
