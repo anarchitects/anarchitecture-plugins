@@ -195,6 +195,36 @@ export function outputValidator(context: CreateDependenciesContext) {
       }
     }
   }
+  function checkWheel(source: string, target: string) {
+    const project = projects[source];
+    const task = project.targets?.[target];
+    const outputs = task && [...outputRoots(root, project.root, source, task)];
+    if (
+      !task ||
+      (!task.executor && !task.command) ||
+      task.continuous ||
+      task.executor === 'nx:noop' ||
+      task.executor === `${name}:cargo` ||
+      task.outputs?.length !== 1 ||
+      outputs?.length !== 1 ||
+      !outputs[0].literal
+    ) {
+      throw new Error(
+        `${source}:${target} must be a wheel producer with one declared output directory. Check python.tasks.producer.`
+      );
+    }
+    const directory = outputs[0].path;
+    if (
+      Object.values(projects).some(({ root: path }) =>
+        inside(directory, resolve(root, path))
+      )
+    )
+      throw new Error(
+        `${source}:${target} wheel output contains a project root. Use a dedicated directory.`
+      );
+    checkDestination(root, join(directory, 'file'));
+    checkClaim(source, target, directory);
+  }
   function checkWasm(source: string, target: string, outputPath: string) {
     const project = projects[source];
     const task = project.targets?.[target];
@@ -319,5 +349,5 @@ export function outputValidator(context: CreateDependenciesContext) {
       checkClaim(source, target, path);
     }
   }
-  return { checkOutputs, checkWasm };
+  return { checkOutputs, checkWasm, checkWheel };
 }

@@ -177,9 +177,29 @@ The 24.2.1 check also used the reference source archive with its real
 PyO3 dependency in a disposable Nx workspace. It verified the intermediate
 runtime edge, Python-only changes and opt-out without building a wheel.
 
-Use explicit project dependencies on unverified hosts. The Plugins
-maintainers track Linux and Windows discovery coverage through the
-existing portability checks.
+The [native discovery checks](https://github.com/anarchitects/anarchitecture-plugins/actions/runs/53329759003)
+also passed on Linux x64 and Windows x64.
+
+### Python wheel scheduling in the source build
+
+[Optional scheduling](../packages/rust/README.md#schedule-python-wheel-tasks)
+uses an existing wheel target on the binding or its Python distribution.
+The binding's test alias runs Cargo tests. The Python project retains its
+test runner and packaging tools.
+
+On macOS ARM64 with Node 24.24.0 and Rust/Cargo 1.101.0, the packed checks
+verified task order on Nx and Devkit 24.1.0, 24.1.1 and 24.2.1. Nested,
+split and colocated layouts used one explicit uv producer, a Rust
+prerequisite and a downstream reader. The split fixture used marker files
+to verify that the producer ran once even when requested twice.
+
+On 24.2.1 a separate graph check preserved an existing
+`@nxlv/python:run-commands` target (23.6.0) and a pytest command. These
+checks did not execute Python, uv or Maturin. Native wheel creation,
+installation, ABI validation and cache restoration remain unverified.
+
+Keep explicit task dependencies as the fallback. The Plugins maintainers
+track Linux and Windows scheduling through the native portability checks.
 
 ### Browser WASM in the source build
 

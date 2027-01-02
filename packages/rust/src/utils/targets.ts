@@ -11,6 +11,7 @@ import {
   nodeDefaults,
   wasmDefaults,
   type Action,
+  type PythonTasks,
 } from './options';
 import {
   type NativePlan,
@@ -26,6 +27,7 @@ type Names = Member['targetNames'];
 type BindingNames = Record<keyof typeof nodeDefaults, string | false> & {
   producer?: string;
 };
+type Dependency = string | { projects: string[]; target: string };
 
 export interface Owner {
   project: string;
@@ -145,6 +147,7 @@ export function inferTargets(
   }
   const node = member.nodeApi?.options;
   const wasm = member.wasm?.options;
+  const python = member.python?.options.tasks;
   const nodeNames =
     node?.tasks || node?.native
       ? { ...nodeDefaults, ...node.tasks }
@@ -170,10 +173,108 @@ export function inferTargets(
     staged: Object.keys(staged).length ? staged : undefined,
     nodeTasks: nodeNames && infer('nodeApi', nodeNames),
     wasmTasks: wasmNames && infer('wasm', wasmNames),
+    pythonTasks: python
+      ? inferPythonTasks(member, owner, targets, python)
+      : undefined,
   };
 }
 
 // Only the producer owns files. Scheduling aliases never claim another copy.
+function bindingAliases(
+  kind: 'wasm' | 'nodeApi' | 'python',
+  { build, test, prepare }: BindingNames,
+  member: Member,
+  owner: Owner,
+  targets: Record<string, TargetConfiguration>
+) {
+  const aliases: Record<string, Dependency> = {};
+  const inferred = new Set<string>();
+  const context = `${member.file} (${owner.project}) ${kind}.tasks`;
+  for (const target of [build, test, prepare]) {
+    if (!target) continue;
+    if (inferred.has(target) || Object.hasOwn(targets, target)) {
+      throw new Error(
+        `${context}: multiple actions claim ${target}. Rename or disable one action.`
+      );
+    }
+    inferred.add(target);
+  }
+  function schedule(
+    target: string | false,
+    dependency: Dependency | false,
+    description: string
+  ) {
+    if (!target || owner.explicit.has(target)) return;
+    if (!dependency || dependency === target) {
+      throw new Error(
+        `${context}: ${target} needs a distinct producer. Configure the underlying target or disable this action.`
+      );
+    }
+    aliases[target] = dependency;
+    targets[target] = {
+      executor: 'nx:noop',
+      dependsOn: [dependency],
+      cache: false,
+      outputs: [],
+      metadata: {
+        technologies: ['rust', kind === 'nodeApi' ? 'node' : kind],
+        description,
+      },
+    };
+  }
+  return { aliases, schedule, context, inferred };
+}
+
+function inferPythonTasks(
+  member: Member,
+  owner: Owner,
+  targets: Record<string, TargetConfiguration>,
+  tasks: PythonTasks
+) {
+  const names = {
+    build: 'python-build',
+    test: 'python-test',
+    prepare: 'python-prepare',
+    ...tasks,
+  };
+  const { build, test, prepare, producer, producerProject } = names;
+  const { aliases, schedule } = bindingAliases(
+    'python',
+    names,
+    member,
+    owner,
+    targets
+  );
+  // An explicit binding build takes precedence, just as for Node-API and WASM.
+  const explicit = build && owner.explicit.has(build) ? build : undefined;
+  const artifact = explicit ?? producer;
+  const project = explicit ? owner.project : producerProject ?? owner.project;
+  const dependency =
+    artifact && project !== owner.project
+      ? { projects: [project], target: artifact }
+      : artifact || false;
+  schedule(
+    build,
+    dependency,
+    'Build the wheel with the selected Python producer.'
+  );
+  schedule(
+    test,
+    member.targetNames.test,
+    'Run the binding’s host Cargo tests.'
+  );
+  schedule(
+    prepare,
+    build || dependency,
+    'Wait for the Python wheel before consumer checks.'
+  );
+  return {
+    aliases,
+    artifact: build || prepare ? artifact : undefined,
+    project,
+  };
+}
+
 function inferBindingTasks(
   kind: 'wasm' | 'nodeApi',
   names: BindingNames,
@@ -195,38 +296,13 @@ function inferBindingTasks(
   Object.values(names).forEach(checkClaim);
   const wasm = kind === 'wasm' ? member.wasm?.options : undefined;
   const binding = wasm ? 'WASM' : 'Node-API';
-  const aliases: Record<string, string> = {};
-  const inferred = new Set<string>();
-  const context = `${member.file} (${owner.project}) ${kind}.tasks`;
-  for (const target of [build, test, prepare]) {
-    if (!target) continue;
-    if (inferred.has(target) || Object.hasOwn(targets, target)) {
-      throw new Error(
-        `${context}: multiple actions claim ${target}. Rename or disable one action.`
-      );
-    }
-    inferred.add(target);
-  }
-  function schedule(
-    target: string | false,
-    dependency: string | false,
-    description: string
-  ) {
-    if (!target || owner.explicit.has(target)) return;
-    if (!dependency || dependency === target) {
-      throw new Error(
-        `${context}: ${target} needs a distinct producer. Configure the underlying target or disable this action.`
-      );
-    }
-    aliases[target] = dependency;
-    targets[target] = {
-      executor: 'nx:noop',
-      dependsOn: [dependency],
-      cache: false,
-      outputs: [],
-      metadata: { technologies: ['rust', wasm ? 'wasm' : 'node'], description },
-    };
-  }
+  const { aliases, schedule, context, inferred } = bindingAliases(
+    kind,
+    names,
+    member,
+    owner,
+    targets
+  );
   if (wasm?.execution && member.wasm) {
     if (!build || producer || owner.explicit.has(build) || member.selection)
       throw new Error(

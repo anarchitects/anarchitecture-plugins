@@ -17,6 +17,7 @@ import { dirname, join } from 'node:path';
 import type {
   NativeOptions,
   BindingTasks,
+  PythonTasks,
   RustPluginOptions,
 } from '../utils/options';
 import { createNodes, createNodesV2, createDependencies, name } from './plugin';
@@ -1067,6 +1068,164 @@ describe('opt-in binding discovery', () => {
     beforeEach(() => {
       write(pyproject, project + backend);
       output = JSON.stringify(binding('pyo3'));
+    });
+
+    const scheduled = (tasks: PythonTasks | false) => ({
+      members: { [manifest]: { python: { pyproject, tasks } } },
+    });
+    const wheel = {
+      executor: 'nx:run-commands',
+      options: { command: 'uv build --no-sources --wheel' },
+      outputs: ['{projectRoot}/dist'],
+      cache: false,
+    };
+
+    it('schedules a local wheel once and respects renamed Cargo and binding targets', async () => {
+      const { projects, edges } = await graph({
+        ...scheduled({
+          producer: 'pack',
+          build: 'assemble',
+          test: 'host',
+          prepare: 'ready',
+        }),
+        targetNames: { test: 'unit' },
+      });
+      const { targets } = projects['rust-parent'];
+      if (!targets) throw new Error('Expected Python tasks');
+      targets.pack = wheel;
+      expect(edges()).toHaveLength(1);
+      for (const [key, dependency] of [
+        ['assemble', 'pack'],
+        ['host', 'unit'],
+        ['ready', 'assemble'],
+      ]) {
+        expect(targets[key]).toMatchObject({
+          executor: 'nx:noop',
+          cache: false,
+          outputs: [],
+          dependsOn: [dependency],
+        });
+      }
+      expect(targets.pack).toBe(wheel);
+      expect(targets['python-build']).toBeUndefined();
+      targets.ready.dependsOn = ['pack'];
+      expect(edges).toThrow(/ready.*conflicts.*python.tasks/);
+    });
+
+    it('preserves explicit builds and package scripts even when a producer is configured', async () => {
+      write(
+        'project.json',
+        JSON.stringify({ name: 'host', targets: { 'python-build': wheel } })
+      );
+      write(
+        'package.json',
+        JSON.stringify({ scripts: { 'python-test': 'pytest' } })
+      );
+      const { projects, edges } = await graph(
+        scheduled({ producer: 'unused' })
+      );
+      const { targets } = projects.host;
+      if (!targets) throw new Error('Expected Python tasks');
+      expect(targets['python-test']).toBeUndefined();
+      expect(targets['python-build']).toBeUndefined();
+      expect(targets['python-prepare'].dependsOn).toEqual(['python-build']);
+      // Simulate the final target merged by the project.json provider.
+      targets['python-build'] = wheel;
+      expect(edges()).toHaveLength(1);
+    });
+
+    it('can schedule preparation directly on a Python provider without adding a reverse project edge', async () => {
+      const file = 'dist-owner/pyproject.toml';
+      write(file, project + backend + 'manifest-path="../Cargo.toml"');
+      const tasks = {
+        producer: 'package',
+        producerProject: 'host',
+        build: false,
+        test: false,
+      } as const;
+      const { projects, edges } = await graph({
+        members: { [manifest]: { python: { pyproject: file, tasks } } },
+      });
+      projects.host = {
+        root: 'dist-owner',
+        targets: {
+          package: { ...wheel, executor: '@nxlv/python:run-commands' },
+        },
+      };
+      const { targets } = projects['rust-parent'];
+      if (!targets) throw new Error('Expected Python tasks');
+      expect(targets['python-test']).toBeUndefined();
+      expect(targets['python-build']).toBeUndefined();
+      expect(targets['python-prepare'].dependsOn).toEqual([
+        { projects: ['host'], target: 'package' },
+      ]);
+      expect(edges()).toEqual([
+        { source: 'rust-parent', target: 'rust-lib', type: 'implicit' },
+        { source: 'host', target: 'rust-parent', type: 'implicit' },
+      ]);
+    });
+
+    it('keeps test-only and discovery-only registrations independent of wheel production', async () => {
+      const host = await graph(scheduled({ build: false, prepare: false }));
+      expect(
+        host.projects['rust-parent'].targets?.['python-test'].dependsOn
+      ).toEqual(['cargo-test']);
+      expect(host.edges()).toHaveLength(1);
+      const off = await graph(scheduled(false));
+      expect(
+        off.projects['rust-parent'].metadata?.nxRust.pythonTasks
+      ).toBeUndefined();
+      expect(off.edges()).toHaveLength(1);
+    });
+
+    it('rejects invalid producer selections and conflicting task names', async () => {
+      expect(() => nodes(scheduled({ producerProject: 'host' }))).toThrow(
+        /producerProject/
+      );
+      expect(() =>
+        nodes(scheduled({ producerProject: '*', producer: 'wheel' }))
+      ).toThrow(/literal/);
+      expect(() => nodes(scheduled({ producer: '^wheel' }))).toThrow(/literal/);
+      expect(() => nodes(scheduled({}))).toThrow(/distinct producer/);
+      expect(() => nodes(scheduled({ producer: 'python-build' }))).toThrow(
+        /distinct producer/
+      );
+      expect(() => nodes(scheduled({ build: 'cargo-build' }))).toThrow(
+        /multiple actions/
+      );
+      expect(() =>
+        nodes(scheduled({ build: 'wheel', prepare: 'wheel' }))
+      ).toThrow(/multiple actions/);
+      const other = await graph(
+        scheduled({ producer: 'pack', producerProject: 'rust-lib' })
+      );
+      expect(other.edges).toThrow(/producerProject must be/);
+    });
+
+    it('requires a single wheel output and detects overlapping writers in the merged graph', async () => {
+      const { projects, edges } = await graph(scheduled({ producer: 'pack' }));
+      const { targets } = projects['rust-parent'];
+      if (!targets) throw new Error('Expected Python tasks');
+      expect(edges).toThrow(/needs rust-parent:pack/);
+      for (const invalid of [
+        { outputs: [] },
+        { outputs: ['{projectRoot}/dist/*.whl'] },
+        { outputs: ['{projectRoot}/dist', '{projectRoot}/extra'] },
+        { executor: 'nx:noop' },
+        { executor: name + ':cargo' },
+        { continuous: true },
+      ]) {
+        targets.pack = { ...wheel, ...invalid };
+        expect(edges).toThrow(/wheel producer/);
+      }
+      targets.pack = { ...wheel, outputs: ['{workspaceRoot}/nested'] };
+      expect(edges).toThrow(/contains a project root/);
+      targets.pack = wheel;
+      const copy = { outputs: ['{workspaceRoot}/dist/wheels/**/*.whl'] };
+      projects.other = { root: 'other', targets: { copy } };
+      expect(edges).toThrow(/pack output.*overlaps other:copy/);
+      copy.outputs = ['{projectRoot}/dist'];
+      expect(edges()).toHaveLength(1);
     });
 
     it('uses the existing project, resolves renamed dependencies and runs Cargo only', async () => {

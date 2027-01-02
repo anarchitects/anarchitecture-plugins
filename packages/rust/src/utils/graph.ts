@@ -7,6 +7,7 @@ import {
 } from '@nx/devkit';
 import { existsSync, realpathSync } from 'node:fs';
 import { dirname, join, matchesGlob, posix, relative } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { inside } from './options';
 import { outputValidator } from './outputs';
 import type { inferTargets } from './targets';
@@ -86,7 +87,7 @@ function checkBindingTasks(
   context: CreateDependenciesContext,
   source: string,
   owner: string,
-  kind: 'wasm' | 'nodeApi',
+  kind: 'wasm' | 'nodeApi' | 'python',
   {
     aliases,
     artifact,
@@ -101,7 +102,7 @@ function checkBindingTasks(
       resolved.cache ||
       resolved.outputs?.length ||
       resolved.dependsOn?.length !== 1 ||
-      resolved.dependsOn[0] !== dependency ||
+      !isDeepStrictEqual(resolved.dependsOn[0], dependency) ||
       resolved.options?.command ||
       resolved.options?.commands
     ) {
@@ -111,9 +112,13 @@ function checkBindingTasks(
         )}. Rename or disable it in ${kind}.tasks, narrow targetDefaults or filter competing plugins.`
       );
     }
-    if (!Object.hasOwn(project.targets ?? {}, dependency)) {
+    const prerequisite =
+      typeof dependency === 'string' ? source : dependency.projects[0];
+    const task =
+      typeof dependency === 'string' ? dependency : dependency.target;
+    if (!Object.hasOwn(context.projects[prerequisite]?.targets ?? {}, task)) {
       throw new Error(
-        `${source}:${target} needs ${source}:${dependency}. Declare the target or adjust nodeApi.tasks.`
+        `${source}:${target} needs ${prerequisite}:${task}. Declare the target or adjust ${kind}.tasks.`
       );
     }
   }
@@ -171,7 +176,7 @@ export function localEdges(
   if (!sources.length) return [];
 
   const root = realpathSync(workspaceRoot);
-  const { checkOutputs, checkWasm } = outputValidator(context);
+  const { checkOutputs, checkWasm, checkWheel } = outputValidator(context);
   const selected = new Set<string>();
   const registrations = nxJsonConfiguration.plugins?.map((p) =>
     typeof p === 'string' ? p : p.plugin
@@ -277,7 +282,7 @@ export function localEdges(
   }
   const pythonNames = new Map<string, string>();
   for (const source of sources) {
-    const { nodeApi, nodeTasks, wasm, wasmTasks, python } =
+    const { nodeApi, nodeTasks, wasm, wasmTasks, python, pythonTasks } =
       projects[source].metadata?.nxRust ?? {};
     if (python) {
       const {
@@ -297,6 +302,22 @@ export function localEdges(
           `${pyproject}: register exactly one Nx project at ${directory}.`
         );
       const [owner] = matches;
+      if (pythonTasks) {
+        const { project, artifact } = pythonTasks;
+        if (project !== source && project !== owner)
+          throw new Error(
+            `${pyproject}: python.tasks.producerProject must be the binding ${source} or its distribution ${owner}.`
+          );
+        checkBindingTasks(
+          context,
+          source,
+          owner,
+          'python',
+          pythonTasks,
+          registrations ?? [provider]
+        );
+        if (artifact) checkWheel(project, artifact);
+      }
       const normalized = name.toLowerCase().replace(/[-_.]+/g, '-');
       const previous = pythonNames.get(normalized);
       if (previous)
