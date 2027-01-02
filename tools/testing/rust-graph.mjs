@@ -258,14 +258,22 @@ export function verifyGraph({ root, bin, env, plugin, nx, core, metamodel }) {
   if (nx === '24.1.1') boundaries(ws, registration, core, metamodel);
 }
 
+function bindingGuide(root, plugin) {
+  // npm packs the checkout's line endings. Normalize only the text used
+  // to extract fenced examples, leaving the installed archive untouched.
+  return readFileSync(
+    join(root, 'node_modules', plugin, 'README.md'),
+    'utf8'
+  ).replaceAll('\r\n', '\n');
+}
+
 // Use an offline Cargo stand-in, as in the Node-API graph fixture. This
 // exercises resolved identity, aliases and graph selection, never compilation.
 export function pythonDiscovery(ws, plugin) {
   const { write, graph, affected, cargo } = ws;
-  const section = readFileSync(
-    join(ws.root, 'node_modules', plugin, 'README.md'),
-    'utf8'
-  ).split('## Identify a Python distribution')[1];
+  const section = bindingGuide(ws.root, plugin).split(
+    '## Identify a Python distribution'
+  )[1];
   const registration = JSON.parse(
     section.split('```json\n')[1].split('\n```')[0]
   );
@@ -386,10 +394,7 @@ bridge = { package = "pyo3", path = "support" }
 // supplies only the napi package identity so discovery needs no registry.
 function nodeApiDiscovery(isolated, plugin, lockfile) {
   const { root, write, read, cargo, graph, check } = isolated('node-api');
-  const guide = readFileSync(
-    join(root, 'node_modules', plugin, 'README.md'),
-    'utf8'
-  );
+  const guide = bindingGuide(root, plugin);
   const section = guide.split('## Identify a Node-API binding')[1];
   const registration = JSON.parse(
     section.split('```json\n')[1].split('\n```')[0]
@@ -515,10 +520,7 @@ shared.workspace = true
 // identities only, so neither the registry nor a WASM compiler is needed.
 function wasmDiscovery(isolated, lockfile) {
   const { root, write, read, cargo, graph, check } = isolated('browser');
-  const guide = readFileSync(
-    join(root, 'node_modules/@anarchitects/nx-rust/README.md'),
-    'utf8'
-  );
+  const guide = bindingGuide(root, '@anarchitects/nx-rust');
   const registration = JSON.parse(
     guide
       .split('## Identify a browser WASM binding')[1]
